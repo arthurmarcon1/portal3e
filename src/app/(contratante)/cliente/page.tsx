@@ -1,9 +1,18 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ClipboardList, FileCheck, Users, Wallet } from "lucide-react";
 
 import { BadgeStatus } from "@/components/badge-status";
 import { BarraProgresso } from "@/components/barra-progresso";
+import { CartaoNumero } from "@/components/cartao-numero";
+import { lancamentosDoEscopo } from "@/features/alimentacoes/do-escopo";
+import {
+  competencias,
+  doMes,
+  rotuloDoMes,
+  total,
+  totaisPorRubrica,
+  type LancamentoDoEscopo,
+} from "@/features/alimentacoes/resumo";
 import {
   pendenciasDeCiencia,
   quadroDoContratante,
@@ -13,6 +22,7 @@ import {
 import { situacaoPorUnidade, totalDePessoas, type PessoaDoQuadro } from "@/features/contratante/quadro";
 import { formatarData } from "@/features/documentos/formato";
 import { hojeEmBrasilia } from "@/features/documentos/funcionario";
+import { formatarReais } from "@/features/financeiro/painel";
 import { temPermissao } from "@/lib/auth/sessao";
 import { paginaProtegida } from "@/lib/auth/pagina-protegida";
 
@@ -20,49 +30,76 @@ export const metadata: Metadata = { title: "Painel do cliente · Portal 3e" };
 
 /**
  * Painel do contratante (F5.1). Cada bloco aparece conforme o módulo do
- * perfil; o dado vem recortado pelo banco (0023) — o painel não filtra nada
- * por conta própria.
+ * perfil; o dado vem recortado pelo banco (0023, 0033) — o painel não filtra
+ * nada por conta própria. O produtor rural (0034) vê o mês das propriedades
+ * dele e o quadro; o cliente de contrato de serviço, quadro e pendências.
  */
 export default paginaProtegida(
   { tipo: "contratante" },
   async function PaginaContratante(_props, usuario) {
-    const [vePessoas, veDocumentos, veSolicitacoes] = await Promise.all([
+    const [veLancamentos, vePessoas, veDocumentos, veSolicitacoes] = await Promise.all([
+      temPermissao("alimentacoes", "ver"),
       temPermissao("pessoas", "ver"),
       temPermissao("documentos", "ver"),
       temPermissao("solicitacoes", "ver"),
     ]);
-    const [quadro, pendencias, abertas] = await Promise.all([
+    const [lancamentos, quadro, pendencias, abertas] = await Promise.all([
+      veLancamentos ? lancamentosDoEscopo() : null,
       vePessoas ? quadroDoContratante() : null,
       veDocumentos ? pendenciasDeCiencia() : null,
       veSolicitacoes ? solicitacoesAbertas(usuario.id) : null,
     ]);
+    const mes = lancamentos ? competencias(lancamentos)[0] : undefined;
+    const doMesAtual = lancamentos && mes ? doMes(lancamentos, mes) : [];
 
     return (
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-        <h1 className="text-xl">Painel</h1>
-        <p className="mt-1 text-sm text-texto-suave">Os contratos e unidades sob a sua responsabilidade.</p>
+        <h1 className="text-xl">Olá, {usuario.nome.split(" ")[0]}</h1>
+        <p className="mt-1 text-sm text-texto-suave">Os contratos e propriedades sob a sua responsabilidade.</p>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {lancamentos ? (
+            <CartaoNumero
+              rotulo="Lançado no mês"
+              valor={formatarReais(total(doMesAtual))}
+              nota={mes ? rotuloDoMes(mes) : "Nenhum lançamento ainda"}
+              icone={Wallet}
+              tom="azul"
+              href="/cliente/lancamentos"
+            />
+          ) : null}
           {quadro ? (
-            <Numero href="/cliente/pessoas" rotulo="Pessoas alocadas" valor={totalDePessoas(quadro)} />
+            <CartaoNumero
+              rotulo="Funcionários"
+              valor={String(totalDePessoas(quadro))}
+              nota="alocados hoje"
+              icone={Users}
+              tom="cinza"
+              href="/cliente/pessoas"
+            />
           ) : null}
           {pendencias ? (
-            <Numero
+            <CartaoNumero
               rotulo="Confirmações pendentes"
-              valor={pendencias.reduce((soma, p) => soma + p.pendentes, 0)}
-              detalhe={pendencias.length === 1 ? "em 1 documento" : `em ${pendencias.length} documentos`}
+              valor={String(pendencias.reduce((soma, p) => soma + p.pendentes, 0))}
+              nota={pendencias.length === 1 ? "em 1 documento" : `em ${pendencias.length} documentos`}
+              icone={FileCheck}
+              tom="verde"
             />
           ) : null}
           {abertas ? (
-            <Numero
-              href="/cliente/solicitacoes"
+            <CartaoNumero
               rotulo="Solicitações abertas"
-              valor={abertas.total}
-              detalhe={abertas.aguardandoVoce > 0 ? `${abertas.aguardandoVoce} aguardando você` : undefined}
+              valor={String(abertas.total)}
+              nota={abertas.aguardandoVoce > 0 ? `${abertas.aguardandoVoce} aguardando você` : "nenhuma esperando você"}
+              icone={ClipboardList}
+              tom="ambar"
+              href="/cliente/solicitacoes"
             />
           ) : null}
         </div>
 
+        {lancamentos && mes ? <ParaOndeFoi lancamentos={doMesAtual} mes={mes} /> : null}
         {quadro ? <SituacaoPorUnidade quadro={quadro} /> : null}
         {pendencias ? <Pendencias pendencias={pendencias} /> : null}
       </main>
@@ -70,20 +107,23 @@ export default paginaProtegida(
   },
 );
 
-function Numero({ rotulo, valor, detalhe, href }: { rotulo: string; valor: number; detalhe?: string; href?: string }) {
-  const corpo = (
-    <>
-      <span className="block text-sm text-texto-suave">{rotulo}</span>
-      <span className="mt-1 block text-2xl tabular-nums">{valor}</span>
-      {detalhe ? <span className="block text-sm text-texto-suave">{detalhe}</span> : null}
-    </>
-  );
-  if (!href) return <div className="rounded-lg border border-borda px-4 py-3">{corpo}</div>;
+function ParaOndeFoi({ lancamentos, mes }: { lancamentos: LancamentoDoEscopo[]; mes: string }) {
+  const totalDoMes = total(lancamentos);
   return (
-    <Link href={href} className="flex items-center justify-between rounded-lg border border-borda px-4 py-3 hover:bg-fundo-alt">
-      <span>{corpo}</span>
-      <ChevronRight aria-hidden strokeWidth={1.5} className="size-5 text-texto-suave" />
-    </Link>
+    <section className="mt-8">
+      <h2 className="text-lg">Para onde foi em {rotuloDoMes(mes)}</h2>
+      <ul className="superficie mt-3 grid gap-3 p-5">
+        {totaisPorRubrica(lancamentos).map((r) => (
+          <li key={r.rubrica} className="grid gap-1">
+            <span className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="font-medium">{r.rubrica}</span>
+              <span className="tabular-nums">{formatarReais(r.total)}</span>
+            </span>
+            <BarraProgresso parte={r.total} total={totalDoMes} rotulo={`${r.rubrica}: parte do mês`} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

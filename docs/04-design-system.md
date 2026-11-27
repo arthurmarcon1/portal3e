@@ -337,6 +337,11 @@ prazo mais próximo.
 
 ### Painel do contratante (`/cliente`)
 
+Cartões de número no topo, por módulo do perfil. O produtor rural (0034) vê primeiro
+**Lançado no mês** e, logo abaixo, **Para onde foi** — a divisão do mês por rubrica, em
+barra sóbria com o valor ao lado. A tela de lançamentos é a mesma da empresa. A aba de
+quadro se chama **Funcionários**, que é a palavra do produtor.
+
 Cada pendência de ciência do quadro leva a barra de progresso com "X de Y responderam" —
 **responderam**, não "confirmaram": a contagem de `pendencias_de_ciencia_do_contratante`
 inclui divergência. O dado continua vindo só das funções de banco de lista explícita

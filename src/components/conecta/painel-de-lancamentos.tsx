@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+import { BarraProgresso } from "@/components/barra-progresso";
 import {
   competencias,
   doMes,
@@ -92,25 +93,15 @@ export function PainelDeLancamentos({
           <section className="superficie p-5">
             <h2 className="text-base font-semibold">Por rubrica</h2>
             <ul className="mt-3 grid gap-3">
-              {totaisPorRubrica(doMesAtual).map((r) => {
-                const totalDoMes = total(doMesAtual);
-                const pct = totalDoMes > 0 ? Math.floor((r.total / totalDoMes) * 100) : 0;
-                return (
-                  <li key={r.rubrica} className="grid gap-1">
-                    <span className="flex items-baseline justify-between gap-3 text-sm">
-                      <span className="font-medium">{r.rubrica}</span>
-                      <span className="tabular-nums">{formatarReais(r.total)}</span>
-                    </span>
-                    <span
-                      role="img"
-                      aria-label={`${r.rubrica}: ${pct}% do mês`}
-                      className="block h-2 overflow-hidden rounded-sm border border-borda bg-fundo-alt"
-                    >
-                      <span className="block h-full bg-texto-suave" style={{ width: `${pct}%` }} />
-                    </span>
-                  </li>
-                );
-              })}
+              {totaisPorRubrica(doMesAtual).map((r) => (
+                <li key={r.rubrica} className="grid gap-1">
+                  <span className="flex items-baseline justify-between gap-3 text-sm">
+                    <span className="font-medium">{r.rubrica}</span>
+                    <span className="tabular-nums">{formatarReais(r.total)}</span>
+                  </span>
+                  <BarraProgresso parte={r.total} total={total(doMesAtual)} rotulo={`${r.rubrica}: parte do mês`} />
+                </li>
+              ))}
             </ul>
           </section>
 

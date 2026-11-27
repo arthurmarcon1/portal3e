@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import { BadgeSituacao } from "@/components/solicitacoes/badge-situacao";
 import { Button } from "@/components/ui/button";
@@ -24,10 +24,6 @@ export default paginaProtegida(
 
     return (
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6">
-        <Link href="/cliente" className="mb-4 inline-flex items-center gap-1 text-sm text-texto-suave hover:text-texto">
-          <ChevronLeft aria-hidden strokeWidth={1.5} className="size-4" />
-          Painel
-        </Link>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl">Solicitações</h1>
           {podeCriar ? (

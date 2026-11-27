@@ -29,7 +29,7 @@ delete from alimentacoes where org_id in (select id from organizacoes where slug
 delete from rubricas     where org_id in (select id from organizacoes where slug = '3e');
 
 delete from auth.users where email like '%@func.3e.portal3e'
-   or email in ('admin_geral@3e.com.br','rh_dp@3e.com.br','contratos@3e.com.br','financeiro@3e.com.br','sst@3e.com.br','suporte_auditoria@3e.com.br','gestor.contrato@hsaolucas.com.br','fiscal@hsaolucas.com.br','gestor.unidade@hsaolucas.com.br','adm.financeiro@bompreco.com.br','gestor.empresa@conecta.portal3e');
+   or email in ('admin_geral@3e.com.br','rh_dp@3e.com.br','contratos@3e.com.br','financeiro@3e.com.br','sst@3e.com.br','suporte_auditoria@3e.com.br','gestor.contrato@hsaolucas.com.br','fiscal@hsaolucas.com.br','gestor.unidade@hsaolucas.com.br','adm.financeiro@bompreco.com.br','gestor.empresa@conecta.portal3e','produtor@conecta.portal3e');
 
 do $$
 declare v_org uuid;
@@ -67,7 +67,7 @@ insert into organizacoes (id, nome, cnpj, slug) values
   ('1fac8b3c-4860-5606-836b-ca4c8dd420d0', '3e Gestao de Pessoas', '09876543000141', '3e');
 
 -- ---------------------------------------------------------------------
--- Perfis — 6 internos + 4 de contratante + 1 de empresa (docs/02)
+-- Perfis — 6 internos + 5 de contratante + 1 de empresa (docs/02)
 -- ---------------------------------------------------------------------
 insert into perfis (id, org_id, chave, nome, aplica_a, descricao) values
   ('fe9f7afe-04a3-582c-89c7-12f65d68018b', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'admin_geral', 'Administrador geral', 'interno', 'Acesso total. Nunca deve ser uma pessoa só.'),
@@ -80,6 +80,8 @@ insert into perfis (id, org_id, chave, nome, aplica_a, descricao) values
   ('cb994b78-0287-5a88-b97d-bd99968e1a04', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'fiscal', 'Fiscal do contrato', 'contratante', 'Acompanha a execução no dia a dia.'),
   ('74d1d972-c4ea-558b-8d3b-de8f44221dc3', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'gestor_unidade', 'Gestor da unidade', 'contratante', 'Responsável por uma unidade específica.'),
   ('6d628744-e8d3-546a-ade5-7bec104c6581', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'adm_financeiro', 'Administrativo / Financeiro', 'contratante', 'Faturamento e relatórios do cliente.'),
+  -- Cliente do Conecta (0034).
+  ('04378884-0e30-490d-863e-3e85de94cf06', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'produtor', 'Produtor rural', 'contratante', 'Cliente do Conecta: lançamentos e funcionários das propriedades dele.'),
   -- Empresa que opera o contrato (0032/0033): Marcon, ou a 3e em Santo Ângelo.
   ('88fa01f6-9791-46cd-a526-b8adc912f54f', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'gestor_empresa', 'Gestor da empresa', 'empresa', 'Empresa que opera o contrato: clientes, propriedades, quadro e pedidos.');
 
@@ -282,6 +284,12 @@ insert into perfil_permissoes (perfil_id, modulo, acao) values
   ('6d628744-e8d3-546a-ade5-7bec104c6581', 'solicitacoes', 'criar'),
   ('6d628744-e8d3-546a-ade5-7bec104c6581', 'relatorios', 'ver'),
   ('6d628744-e8d3-546a-ade5-7bec104c6581', 'relatorios', 'exportar');
+
+-- Produtor rural (0034): quadro, estrutura e lançamentos do Conecta.
+insert into perfil_permissoes (perfil_id, modulo, acao) values
+  ('04378884-0e30-490d-863e-3e85de94cf06', 'pessoas', 'ver'),
+  ('04378884-0e30-490d-863e-3e85de94cf06', 'contratos', 'ver'),
+  ('04378884-0e30-490d-863e-3e85de94cf06', 'alimentacoes', 'ver');
 
 -- Gestor da empresa: o teto inteiro da empresa (0033) — só leitura.
 insert into perfil_permissoes (perfil_id, modulo, acao) values
@@ -538,6 +546,8 @@ insert into auth.users (instance_id, id, aud, role, email, encrypted_password, e
   ('00000000-0000-0000-0000-000000000000', 'd291f5ba-25c3-5319-84a5-fdb824f00b8c', 'authenticated', 'authenticated', '01001583825@func.3e.portal3e',
    crypt('portal3e2026', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', '231af161-3d5a-4841-aaf1-a2a1e90d2473', 'authenticated', 'authenticated', 'gestor.empresa@conecta.portal3e',
+   crypt('portal3e2026', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '6a4ff680-191a-45c2-8e41-f46eeb7fd94a', 'authenticated', 'authenticated', 'produtor@conecta.portal3e',
    crypt('portal3e2026', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '');
 
 -- Sem linha em auth.identities o signInWithPassword falha no GoTrue atual.
@@ -546,7 +556,7 @@ select gen_random_uuid(), au.id,
        jsonb_build_object('sub', au.id::text, 'email', au.email),
        'email', au.id::text, now(), now(), now()
   from auth.users au
- where au.email like '%@func.3e.portal3e' or au.email in ('admin_geral@3e.com.br', 'rh_dp@3e.com.br', 'contratos@3e.com.br', 'financeiro@3e.com.br', 'sst@3e.com.br', 'suporte_auditoria@3e.com.br', 'gestor.contrato@hsaolucas.com.br', 'fiscal@hsaolucas.com.br', 'gestor.unidade@hsaolucas.com.br', 'adm.financeiro@bompreco.com.br', 'gestor.empresa@conecta.portal3e');
+ where au.email like '%@func.3e.portal3e' or au.email in ('admin_geral@3e.com.br', 'rh_dp@3e.com.br', 'contratos@3e.com.br', 'financeiro@3e.com.br', 'sst@3e.com.br', 'suporte_auditoria@3e.com.br', 'gestor.contrato@hsaolucas.com.br', 'fiscal@hsaolucas.com.br', 'gestor.unidade@hsaolucas.com.br', 'adm.financeiro@bompreco.com.br', 'gestor.empresa@conecta.portal3e', 'produtor@conecta.portal3e');
 
 insert into usuarios (id, org_id, pessoa_id, tipo, nome, email_login, precisa_trocar_senha) values
   ('460759de-e5a3-5bf7-92ad-41ca4ac4f9a6', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', null, 'interno', 'Administrador geral (teste)', 'admin_geral@3e.com.br', false),
@@ -561,7 +571,8 @@ insert into usuarios (id, org_id, pessoa_id, tipo, nome, email_login, precisa_tr
   ('5d6d70e7-25ed-52cb-a3d9-db372097c8ed', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', null, 'contratante', 'Administrativo Bom Preco (teste)', 'adm.financeiro@bompreco.com.br', false),
   ('2c739684-5dce-5ac4-a8f5-4bccfd9150e2', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', '9af9c3c1-a1a7-5dd1-99a4-49cd1d80355c', 'funcionario', 'Maria Aparecida Ferreira', '01000791998@func.3e.portal3e', false),
   ('d291f5ba-25c3-5319-84a5-fdb824f00b8c', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', '8605334e-658a-5360-a78a-79e3ff3736e8', 'funcionario', 'Joao Batista Souza', '01001583825@func.3e.portal3e', true),
-  ('231af161-3d5a-4841-aaf1-a2a1e90d2473', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', null, 'empresa', 'Gestor da empresa — Santo Ângelo (teste)', 'gestor.empresa@conecta.portal3e', false);
+  ('231af161-3d5a-4841-aaf1-a2a1e90d2473', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', null, 'empresa', 'Gestor da empresa — Santo Ângelo (teste)', 'gestor.empresa@conecta.portal3e', false),
+  ('6a4ff680-191a-45c2-8e41-f46eeb7fd94a', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', null, 'contratante', 'Produtor da Estância Aurora (teste)', 'produtor@conecta.portal3e', false);
 
 insert into usuario_perfis (usuario_id, perfil_id) values
   ('460759de-e5a3-5bf7-92ad-41ca4ac4f9a6', 'fe9f7afe-04a3-582c-89c7-12f65d68018b'),
@@ -574,7 +585,8 @@ insert into usuario_perfis (usuario_id, perfil_id) values
   ('4a2ade92-25e1-58f2-afda-9198dd3da8df', 'cb994b78-0287-5a88-b97d-bd99968e1a04'),
   ('0e10492d-66c6-53e4-ab0d-bf379b37a520', '74d1d972-c4ea-558b-8d3b-de8f44221dc3'),
   ('5d6d70e7-25ed-52cb-a3d9-db372097c8ed', '6d628744-e8d3-546a-ade5-7bec104c6581'),
-  ('231af161-3d5a-4841-aaf1-a2a1e90d2473', '88fa01f6-9791-46cd-a526-b8adc912f54f');
+  ('231af161-3d5a-4841-aaf1-a2a1e90d2473', '88fa01f6-9791-46cd-a526-b8adc912f54f'),
+  ('6a4ff680-191a-45c2-8e41-f46eeb7fd94a', '04378884-0e30-490d-863e-3e85de94cf06');
 
 -- Escopo do contratante. Para contratante, sem escopo é não enxergar nada
 -- (falha fechada); para interno, sem escopo é a organização inteira
@@ -585,7 +597,9 @@ insert into usuario_escopos (usuario_id, contrato_id, unidade_id) values
   ('0e10492d-66c6-53e4-ab0d-bf379b37a520', null, '79baf83d-a8c3-5a89-90bf-6ae7d29a2302'),
   ('5d6d70e7-25ed-52cb-a3d9-db372097c8ed', 'e716f5c1-3603-596b-a331-1d307ccf82f3', null),
   -- Empresa: como o contratante, sem escopo não enxerga nada.
-  ('231af161-3d5a-4841-aaf1-a2a1e90d2473', 'f308779d-7b6d-471a-90d3-c5e8ff5ec51d', null);
+  ('231af161-3d5a-4841-aaf1-a2a1e90d2473', 'f308779d-7b6d-471a-90d3-c5e8ff5ec51d', null),
+  -- Produtor: só a propriedade dele, não o contrato inteiro.
+  ('6a4ff680-191a-45c2-8e41-f46eeb7fd94a', null, '6a6179a4-eebb-4b28-b637-af0964dca4ad');
 
 -- Escopo da equipe interna: a configuração do piloto (docs/02, "Quadro interno
 -- da 3e"). Admin geral e RH/DP sem escopo — alcance total. Contratos,

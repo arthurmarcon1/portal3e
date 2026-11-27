@@ -25,7 +25,7 @@ muda só por migração, como o teto de categorias do contratante. A tela
 | Tipo | Teto |
 |---|---|
 | `interno` | tudo |
-| `contratante` | `ver` e `exportar` em pessoas, contratos, documentos, jornada, sst, relatórios; `ver` em comunicação; `ver criar editar exportar` em solicitações |
+| `contratante` | `ver` e `exportar` em pessoas, contratos, documentos, jornada, sst, relatórios; `ver` em comunicação e em alimentações (0034); `ver criar editar exportar` em solicitações |
 | `empresa` | `ver` em pessoas, contratos, solicitações e alimentações (0033) |
 | `funcionario` | nada — o acesso dele vem do próprio cadastro, pela RLS |
 
@@ -114,19 +114,25 @@ produtor com acesso, quando existir, não confere nem a própria alimentação.
 
 Sempre limitado ao(s) contrato(s) e unidade(s) do escopo do usuário.
 
-| Módulo | Gestor do contrato | Fiscal | Gestor da unidade | Adm./Financeiro |
-|---|---|---|---|---|
-| pessoas | V R | V | V | V |
-| contratos | V R | V | V | V R |
-| documentos | V R | V | V | V R |
-| jornada | V R | V | V | V R |
-| solicitacoes | V C E R | V C E | V C E | V C |
-| comunicacao | V | V | V | — |
-| sst | V R | V | V | — |
-| relatorios | V R | V | V R | V R |
-| administracao | — | — | — | — |
-| financeiro | — | — | — | — |
-| alimentacoes | — | — | — | — |
+| Módulo | Gestor do contrato | Fiscal | Gestor da unidade | Adm./Financeiro | Produtor |
+|---|---|---|---|---|---|
+| pessoas | V R | V | V | V | V |
+| contratos | V R | V | V | V R | V |
+| documentos | V R | V | V | V R | — |
+| jornada | V R | V | V | V R | — |
+| solicitacoes | V C E R | V C E | V C E | V C | — |
+| comunicacao | V | V | V | — | — |
+| sst | V R | V | V | — | — |
+| relatorios | V R | V | V R | V R | — |
+| administracao | — | — | — | — | — |
+| financeiro | — | — | — | — | — |
+| alimentacoes | — | — | — | — | V |
+
+**Produtor rural (0034, decisão do Arthur, 2026-11-27)** — o cliente do Conecta. Vê os
+lançamentos **conferidos** das propriedades do escopo dele (unidades, não o contrato
+inteiro), o resumo do mês por rubrica e o quadro, por `lancamentos_conecta_do_escopo()` e
+`quadro_do_contratante()`. É o dinheiro do produtor; custo e margem do contrato seguem
+fechados. Ele **nunca confere** — escrita no Conecta exige interno (0030).
 
 **Bloqueio absoluto para todo perfil de contratante**, independente da tabela acima:
 

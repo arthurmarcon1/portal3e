@@ -48,6 +48,7 @@ const COLUNA_PARA_PERFIL: Record<string, string> = {
   Fiscal: "fiscal",
   "Gestor da unidade": "gestor_unidade",
   "Adm./Financeiro": "adm_financeiro",
+  Produtor: "produtor",
   "Gestor da empresa": "gestor_empresa",
 };
 
