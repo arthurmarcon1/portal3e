@@ -1,27 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 
 import { BadgeSituacao } from "@/components/solicitacoes/badge-situacao";
 import { Button } from "@/components/ui/button";
 import { formatarDataHora } from "@/features/documentos/formato";
 import { ROTULO_TIPO_FUNCIONARIO } from "@/features/funcionario/textos";
 import { listarSolicitacoes } from "@/features/solicitacoes/queries";
+import { PedidosIndisponiveis } from "@/components/pedidos-indisponiveis";
+import { telaVisivel } from "@/lib/auth/sessao";
 import { paginaProtegida } from "@/lib/auth/pagina-protegida";
 
 export const metadata: Metadata = { title: "Meus pedidos · Portal 3e" };
 
 /** Pedidos do funcionário (F4.2). A RLS entrega só os dele. */
 export default paginaProtegida({ tipo: "funcionario" }, async function PaginaPedidos() {
+  if (!(await telaVisivel("solicitacoes"))) return <PedidosIndisponiveis />;
   const pedidos = await listarSolicitacoes();
   const aguardando = pedidos.filter((p) => p.status === "pendente_solicitante");
 
   return (
     <main className="mx-auto w-full max-w-xl flex-1 px-4 py-4">
-      <Link href="/inicio" className="-ml-1 mb-2 inline-flex min-h-11 items-center gap-1 text-texto-suave">
-        <ChevronLeft aria-hidden strokeWidth={1.5} className="size-5" />
-        Início
-      </Link>
       <h1 className="text-xl">Meus pedidos</h1>
       {aguardando.length ? (
         <p className="mt-1 text-alerta">

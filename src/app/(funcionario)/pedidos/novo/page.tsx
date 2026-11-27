@@ -4,6 +4,8 @@ import { ChevronLeft } from "lucide-react";
 
 import { ATENDIMENTO, maiuscula } from "@/features/funcionario/textos";
 import { TIPOS_FUNCIONARIO } from "@/features/solicitacoes/fluxo";
+import { PedidosIndisponiveis } from "@/components/pedidos-indisponiveis";
+import { telaVisivel } from "@/lib/auth/sessao";
 import { paginaProtegida } from "@/lib/auth/pagina-protegida";
 
 import { FormularioPedido } from "./formulario-pedido";
@@ -13,6 +15,7 @@ export const metadata: Metadata = { title: "Novo pedido · Portal 3e" };
 export default paginaProtegida(
   { tipo: "funcionario" },
   async function PaginaNovoPedido({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
+  if (!(await telaVisivel("solicitacoes"))) return <PedidosIndisponiveis />;
   // `?tipo=suporte` vem da linha de ajuda: o pedido já abre com Dúvida marcada.
   const { tipo } = await searchParams;
   const tipoInicial = TIPOS_FUNCIONARIO.find((t) => t === tipo) ?? "";

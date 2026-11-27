@@ -11,6 +11,8 @@ import { formatarData } from "@/features/documentos/formato";
 import { ATENDIMENTO, ROTULO_TIPO_FUNCIONARIO } from "@/features/funcionario/textos";
 import { encerrada } from "@/features/solicitacoes/fluxo";
 import { buscarSolicitacao } from "@/features/solicitacoes/queries";
+import { PedidosIndisponiveis } from "@/components/pedidos-indisponiveis";
+import { telaVisivel } from "@/lib/auth/sessao";
 import { paginaProtegida } from "@/lib/auth/pagina-protegida";
 
 export const metadata: Metadata = { title: "Pedido · Portal 3e" };
@@ -18,6 +20,7 @@ export const metadata: Metadata = { title: "Pedido · Portal 3e" };
 export default paginaProtegida(
   { tipo: "funcionario" },
   async function PaginaPedido({ params }: { params: Promise<{ id: string }> }, usuario) {
+  if (!(await telaVisivel("solicitacoes"))) return <PedidosIndisponiveis />;
     const { id } = await params;
     if (!idValido(id)) notFound();
     const s = await buscarSolicitacao(id);

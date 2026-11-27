@@ -14,6 +14,7 @@ import { linhaDoPrazo, ROTULO_RESPOSTA, tituloParaFuncionario } from "@/features
 import { plural } from "@/features/inicio/saudacao";
 import { encerrada } from "@/features/solicitacoes/fluxo";
 import { listarSolicitacoes } from "@/features/solicitacoes/queries";
+import { telaVisivel } from "@/lib/auth/sessao";
 import { paginaProtegida } from "@/lib/auth/pagina-protegida";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +40,11 @@ const ULTIMOS = 5;
 export default paginaProtegida(
   { tipo: "funcionario" },
   async function PaginaInicio(_props, usuario) {
-    const [documentos, pedidos] = await Promise.all([documentosDoFuncionario(), listarSolicitacoes()]);
+    const comPedidos = await telaVisivel("solicitacoes");
+    const [documentos, pedidos] = await Promise.all([
+      documentosDoFuncionario(),
+      comPedidos ? listarSolicitacoes() : [],
+    ]);
     const abertas = pendencias(documentos);
     const pedemCiencia = documentos.filter((d) => d.exige_ciencia).length;
     const emAndamento = pedidos.filter((p) => !encerrada(p.status)).length;
@@ -89,36 +94,43 @@ export default paginaProtegida(
           </section>
         )}
 
-        <nav aria-label="Atalhos" className="mt-6 grid grid-cols-2 gap-3">
-          <Link href="/pedidos/novo" className="flex min-h-24 flex-col justify-between gap-2 rounded-lg border border-borda p-3">
-            <MessageSquarePlus aria-hidden strokeWidth={1.5} className="size-6 text-acao" />
-            <span>
-              <span className="block font-medium">Fazer um pedido</span>
-              <span className="block text-sm text-texto-suave">Férias, afastamento, correção de ponto…</span>
-            </span>
-          </Link>
-          <Link href="/pedidos" className="flex min-h-24 flex-col justify-between gap-2 rounded-lg border border-borda p-3">
-            <ClipboardList aria-hidden strokeWidth={1.5} className="size-6 text-acao" />
-            <span>
-              <span className="block font-medium">Meus pedidos</span>
-              {aguardandoVoce > 0 ? (
-                <span className="block text-sm text-alerta tabular-nums">
-                  {aguardandoVoce} esperando você
-                </span>
-              ) : (
-                <span className="block text-sm text-texto-suave tabular-nums">
-                  {emAndamento} em andamento
-                </span>
-              )}
-            </span>
-          </Link>
-        </nav>
+        {comPedidos ? (
+          <nav aria-label="Atalhos" className="mt-6 grid grid-cols-2 gap-3">
+            <Link href="/pedidos/novo" className="flex min-h-24 flex-col justify-between gap-2 rounded-lg border border-borda p-3">
+              <MessageSquarePlus aria-hidden strokeWidth={1.5} className="size-6 text-acao" />
+              <span>
+                <span className="block font-medium">Fazer um pedido</span>
+                <span className="block text-sm text-texto-suave">Férias, afastamento, correção de ponto…</span>
+              </span>
+            </Link>
+            <Link href="/pedidos" className="flex min-h-24 flex-col justify-between gap-2 rounded-lg border border-borda p-3">
+              <ClipboardList aria-hidden strokeWidth={1.5} className="size-6 text-acao" />
+              <span>
+                <span className="block font-medium">Meus pedidos</span>
+                {aguardandoVoce > 0 ? (
+                  <span className="block text-sm text-alerta tabular-nums">
+                    {aguardandoVoce} esperando você
+                  </span>
+                ) : (
+                  <span className="block text-sm text-texto-suave tabular-nums">
+                    {emAndamento} em andamento
+                  </span>
+                )}
+              </span>
+            </Link>
+          </nav>
+        ) : null}
 
         {resolvidos.length > 0 ? (
           <section aria-labelledby="ultimos" className="mt-8">
-            <h2 id="ultimos" className="mb-2 font-medium">
-              Últimos documentos
-            </h2>
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+              <h2 id="ultimos" className="font-medium">
+                Últimos documentos
+              </h2>
+              <Link href="/documentos" className="inline-flex min-h-11 items-center text-acao">
+                Ver todos
+              </Link>
+            </div>
             <ul className="divide-y divide-borda rounded-lg border border-borda">
               {resolvidos.map((d) => (
                 <li key={d.id}>

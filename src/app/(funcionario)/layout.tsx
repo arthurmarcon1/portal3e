@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 
 import { CabecalhoArea } from "@/components/cabecalho-area";
 import { LinhaDeAjuda } from "@/components/linha-de-ajuda";
-import { exigirTipo } from "@/lib/auth/sessao";
+import { NavArea, type LinkDaArea } from "@/components/nav-area";
+import { exigirTipo, telaVisivel } from "@/lib/auth/sessao";
 
 /**
  * Área do funcionário.
@@ -24,6 +25,14 @@ import { exigirTipo } from "@/lib/auth/sessao";
  */
 export default async function LayoutFuncionario({ children }: { children: ReactNode }) {
   const usuario = await exigirTipo("funcionario");
+  // Três abas no máximo: o que o funcionário rural faz no Portal é responder
+  // documento e fazer pedido. Os pedidos somem se o contrato esconde (0035).
+  const comPedidos = await telaVisivel("solicitacoes");
+  const links: LinkDaArea[] = [
+    { href: "/inicio", rotulo: "Início" },
+    { href: "/documentos", rotulo: "Documentos" },
+  ];
+  if (comPedidos) links.push({ href: "/pedidos", rotulo: "Pedidos" });
 
   // A barra de resposta da tela de ciência é fixa no pé da tela: enquanto ela
   // existe, o fim da página (a linha de ajuda) precisa de espaço para não
@@ -31,8 +40,9 @@ export default async function LayoutFuncionario({ children }: { children: ReactN
   return (
     <div className="flex min-h-dvh flex-col has-[[data-barra-resposta]]:pb-48">
       <CabecalhoArea nome={usuario.nome} inicio="/inicio" />
+      <NavArea links={links} />
       {children}
-      <LinhaDeAjuda />
+      <LinhaDeAjuda comPedidos={comPedidos} />
     </div>
   );
 }

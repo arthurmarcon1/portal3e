@@ -388,6 +388,15 @@ Menu inferior fixo, quatro itens, nada de menu hambúrguer:
 └─────────────────────────────┘
 ```
 
+**Revisão de 2026-11-27 (funcionário rural, decisão do Arthur):** o menu inferior do
+desenho acima virou **abas no topo** — Início, Documentos e Pedidos —, as mesmas das
+outras áreas enxutas (`src/components/nav-area.tsx`). O pé da tela fica livre para a
+barra de resposta da ciência, que é fixa ali. Não há "Perfil": o funcionário não altera o
+próprio cadastro (docs/02). **Documentos** lista tudo o que é dele, o que espera resposta
+primeiro. **Pedidos** some quando o contrato esconde (Acessos › Telas por contrato); aí a
+linha de ajuda manda ao RH em vez de ao pedido de Dúvida, e quem abrir um link antigo vê
+"Pedidos não estão disponíveis", nunca erro.
+
 Princípio: **a pendência é a home.** Quem abre o Portal abre porque tem algo para
 resolver. Se não tem pendência, a tela diz isso em uma linha e some do caminho.
 

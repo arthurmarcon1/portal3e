@@ -6,7 +6,7 @@ import { z } from "zod";
 import { ErroDeAnexo, validarAnexo } from "@/features/documentos/anexo";
 import { ATENDIMENTO } from "@/features/funcionario/textos";
 import { registrarAuditoria } from "@/lib/audit";
-import { exigirPermissao, exigirUsuario } from "@/lib/auth/sessao";
+import { exigirPermissao, exigirUsuario, telaVisivel } from "@/lib/auth/sessao";
 import { primeiraMensagem, uuid } from "@/lib/campos-zod";
 import { ErroDeNegocio, mensagemDeErro, type Resultado } from "@/lib/erros";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
@@ -87,6 +87,9 @@ export async function abrirSolicitacao(
 
     let linha;
     if (usuario.tipo === "funcionario") {
+      if (!(await telaVisivel("solicitacoes"))) {
+        return { ok: false, erro: `Os pedidos não estão disponíveis no seu contrato. Fale com ${ATENDIMENTO.contato}.` };
+      }
       if (!TIPOS_FUNCIONARIO.includes(entrada.tipo as never) || !usuario.pessoaId) {
         return { ok: false, erro: "Escolha um dos tipos de pedido da lista." };
       }
