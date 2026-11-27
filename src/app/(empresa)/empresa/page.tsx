@@ -1,0 +1,134 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ClipboardList, MapPin, Users, Wallet } from "lucide-react";
+
+import { CartaoNumero } from "@/components/cartao-numero";
+import { lancamentosDoEscopo } from "@/features/alimentacoes/do-escopo";
+import { competencias, doMes, rotuloDoMes, total } from "@/features/alimentacoes/resumo";
+import { totalDePessoas } from "@/features/contratante/quadro";
+import { pedidosDaEmpresa, propriedadesDaEmpresa, quadroDaEmpresa } from "@/features/empresa/queries";
+import { formatarReais } from "@/features/financeiro/painel";
+import { temPermissao } from "@/lib/auth/sessao";
+import { paginaProtegida } from "@/lib/auth/pagina-protegida";
+
+export const metadata: Metadata = { title: "Início · Portal 3e" };
+
+const EM_ANDAMENTO = new Set(["aberta", "em_analise", "pendente_solicitante"]);
+
+/**
+ * Início da empresa: quatro números e as propriedades. Cada bloco só aparece
+ * se o perfil tem o módulo; o dado vem recortado pelo banco (0033).
+ */
+export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa(_props, usuario) {
+  const [veContratos, veLancamentos, vePessoas, vePedidos] = await Promise.all([
+    temPermissao("contratos", "ver"),
+    temPermissao("alimentacoes", "ver"),
+    temPermissao("pessoas", "ver"),
+    temPermissao("solicitacoes", "ver"),
+  ]);
+  const [propriedades, lancamentos, quadro, pedidos] = await Promise.all([
+    veContratos ? propriedadesDaEmpresa() : null,
+    veLancamentos ? lancamentosDoEscopo() : null,
+    vePessoas ? quadroDaEmpresa() : null,
+    vePedidos ? pedidosDaEmpresa() : null,
+  ]);
+
+  const mes = lancamentos ? competencias(lancamentos)[0] : undefined;
+  const doMesAtual = lancamentos && mes ? doMes(lancamentos, mes) : [];
+  const clientes = new Set((propriedades ?? []).map((p) => p.cliente)).size;
+  const emAndamento = (pedidos ?? []).filter((p) => EM_ANDAMENTO.has(p.situacao)).length;
+
+  return (
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+      <h1 className="text-2xl font-semibold">Olá, {usuario.nome.split(" ")[0]}</h1>
+      <p className="mt-1 text-sm text-texto-suave">Os clientes, as propriedades e o pessoal dos seus contratos.</p>
+
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {propriedades ? (
+          <CartaoNumero
+            rotulo="Propriedades"
+            valor={String(propriedades.length)}
+            nota={clientes === 1 ? "de 1 cliente" : `de ${clientes} clientes`}
+            icone={MapPin}
+            tom="verde"
+          />
+        ) : null}
+        {lancamentos ? (
+          <CartaoNumero
+            rotulo="Lançado no mês"
+            valor={formatarReais(total(doMesAtual))}
+            nota={mes ? rotuloDoMes(mes) : "Nenhum lançamento ainda"}
+            icone={Wallet}
+            tom="azul"
+            href="/empresa/lancamentos"
+          />
+        ) : null}
+        {quadro ? (
+          <CartaoNumero
+            rotulo="Funcionários"
+            valor={String(totalDePessoas(quadro))}
+            nota="alocados hoje"
+            icone={Users}
+            tom="cinza"
+            href="/empresa/quadro"
+          />
+        ) : null}
+        {pedidos ? (
+          <CartaoNumero
+            rotulo="Pedidos em andamento"
+            valor={String(emAndamento)}
+            nota={pedidos.length === 1 ? "de 1 pedido" : `de ${pedidos.length} pedidos`}
+            icone={ClipboardList}
+            tom="ambar"
+            href="/empresa/pedidos"
+          />
+        ) : null}
+      </div>
+
+      {propriedades ? (
+        <section className="mt-8">
+          <h2 className="text-base font-semibold">Propriedades</h2>
+          {propriedades.length === 0 ? (
+            <p className="mt-3 text-texto-suave">
+              Nenhuma propriedade nos seus contratos. Se deveria haver, fale com o seu contato na 3e.
+            </p>
+          ) : (
+            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+              {propriedades.map((p) => {
+                const doMesDela = doMesAtual.filter((l) => l.unidade_id === p.id);
+                const pessoas = (quadro ?? []).filter((q) => q.unidade_id === p.id).length;
+                const corpo = (
+                  <>
+                    <span className="block font-medium">{p.nome}</span>
+                    <span className="block text-sm text-texto-suave">
+                      {p.cliente}
+                      {p.cidade ? ` · ${p.cidade}${p.uf ? `/${p.uf}` : ""}` : ""}
+                    </span>
+                    <span className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
+                      {lancamentos ? <span>{formatarReais(total(doMesDela))} no mês</span> : null}
+                      {quadro ? <span>{pessoas === 1 ? "1 funcionário" : `${pessoas} funcionários`}</span> : null}
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={`${p.contrato_id}:${p.id}`}>
+                    {lancamentos ? (
+                      <Link
+                        href={`/empresa/lancamentos?propriedade=${p.id}`}
+                        className="superficie block p-4 hover:bg-fundo-hover"
+                      >
+                        {corpo}
+                      </Link>
+                    ) : (
+                      <div className="superficie p-4">{corpo}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      ) : null}
+    </main>
+  );
+});

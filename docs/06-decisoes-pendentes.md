@@ -442,6 +442,20 @@ resposta definitiva e o que muda quando ela vier. Até lá, valem como decididas
 
 ## Decisões já tomadas (registro)
 
+- **2026-11-27 — Acessos por nível, painéis enxutos** (decisão do Arthur). Quatro níveis:
+  **admin** (equipe interna, completo), **empresa** (quem opera o contrato: Marcon, ou a 3e
+  em Santo Ângelo), **cliente** (produtor rural, tipo `contratante`) e **funcionário**
+  (rural). Quanto menor o nível, menos acesso e tela mais simples. O que cada um vê é
+  editável pelo admin, **sempre dentro do teto do tipo** (docs/02, "Teto por tipo"):
+  - **empresa** — tipo de usuário novo (0032), não perfil interno. Vê clientes e
+    propriedades com os lançamentos de cada uma, e o quadro e a situação dos pedidos.
+    **Não confere** o Conecta e não vê o financeiro da 3e (0033).
+  - **cliente produtor** — vê os lançamentos das propriedades dele, o resumo do mês por
+    rubrica (só lançamento conferido; nada de custo nem margem da 3e/Marcon) e o quadro.
+  - **funcionário** — documentos com ciência e pedidos.
+  - **Edição pelo admin:** por perfil (já existia) e por contrato — que telas cada
+    contrato mostra.
+
 - **2026-10-27 — Foto de perfil exige caminho próprio; por ora, só iniciais** (decisão do
   Arthur). O redesign pôs avatar em listas e fichas. Com foto, cada avatar sairia pela
   regra de arquivo do invariante 3 — URL assinada gerada por rota que grava `auditoria`

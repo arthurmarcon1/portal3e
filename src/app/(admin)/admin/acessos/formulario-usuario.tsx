@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { criarUsuario, type UsuarioCriado } from "@/features/acessos/actions";
 import type { Perfil, PessoaSemUsuario } from "@/features/acessos/queries";
+import { OPCOES_TIPO, type TipoUsuario } from "@/lib/auth/rotas";
 import { formatarCpf } from "@/lib/cpf-cnpj";
 
 import type { OpcoesEscopo } from "./tela-acessos";
@@ -27,7 +28,7 @@ import type { OpcoesEscopo } from "./tela-acessos";
  *
  * Três tipos, três formulários diferentes: funcionário entra pelo CPF de uma
  * pessoa já cadastrada e não recebe perfil (docs/02 — o acesso dele é fixo,
- * sempre o próprio `pessoa_id`); interno e contratante entram por e-mail real
+ * sempre o próprio `pessoa_id`); interno, empresa e contratante entram por e-mail real
  * e precisam de perfil.
  *
  * O react-hook-form ficou de fora aqui de propósito: o formulário troca de
@@ -40,7 +41,7 @@ import type { OpcoesEscopo } from "./tela-acessos";
  * sincronizar estado com efeito.
  */
 
-type Tipo = "funcionario" | "interno" | "contratante";
+type Tipo = TipoUsuario;
 
 const VAZIO = {
   tipo: "interno" as Tipo,
@@ -178,11 +179,7 @@ export function FormularioUsuario({
         <div className="grid gap-2 py-4">
           <CampoSelecao
             rotulo="Tipo de usuário"
-            opcoes={[
-              { id: "interno", nome: "Equipe 3e" },
-              { id: "contratante", nome: "Contratante" },
-              { id: "funcionario", nome: "Funcionário" },
-            ]}
+            opcoes={OPCOES_TIPO}
             valor={form.tipo}
             aoMudar={(v) =>
               // Trocar de tipo invalida perfil e escopo escolhidos.
@@ -295,7 +292,7 @@ export function AvisoDeEscopo({ tipo, vazio }: { tipo: string; vazio: boolean })
     </p>
   ) : (
     <p className="text-sm text-alerta">
-      Sem contrato nem unidade marcados, este usuário do contratante{" "}
+      Sem contrato nem unidade marcados, este usuário de fora da 3e{" "}
       <strong>não enxerga absolutamente nada</strong>. Marque pelo menos um.
     </p>
   );

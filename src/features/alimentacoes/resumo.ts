@@ -1,0 +1,84 @@
+/**
+ * Contas dos lançamentos do Conecta vistos de fora — pela empresa que opera o
+ * contrato e pelo produtor. Puro, sem banco: o que chega aqui já veio
+ * recortado por `lancamentos_conecta_do_escopo()` (0033), que só devolve
+ * lançamento conferido, das propriedades do escopo.
+ */
+
+export type LancamentoDoEscopo = {
+  lancamento_id: string;
+  contrato_id: string;
+  contrato_numero: string;
+  unidade_id: string | null;
+  unidade_nome: string | null;
+  rubrica: string;
+  descricao: string;
+  valor: number;
+  /** 1º dia do mês, `YYYY-MM-01`. */
+  competencia: string;
+  lancado_em: string;
+};
+
+/** Os campos que a função devolve — e só eles. O teste de integração compara com isto. */
+export const CAMPOS_DO_LANCAMENTO = [
+  "lancamento_id",
+  "contrato_id",
+  "contrato_numero",
+  "unidade_id",
+  "unidade_nome",
+  "rubrica",
+  "descricao",
+  "valor",
+  "competencia",
+  "lancado_em",
+] as const satisfies readonly (keyof LancamentoDoEscopo)[];
+
+export type TotalPorRubrica = { rubrica: string; total: number; lancamentos: number };
+
+/** Soma por rubrica, da maior para a menor. */
+export function totaisPorRubrica(lancamentos: readonly LancamentoDoEscopo[]): TotalPorRubrica[] {
+  const mapa = new Map<string, TotalPorRubrica>();
+  for (const l of lancamentos) {
+    const atual = mapa.get(l.rubrica) ?? { rubrica: l.rubrica, total: 0, lancamentos: 0 };
+    atual.total = somar(atual.total, l.valor);
+    atual.lancamentos += 1;
+    mapa.set(l.rubrica, atual);
+  }
+  return [...mapa.values()].sort((a, b) => b.total - a.total || a.rubrica.localeCompare(b.rubrica, "pt-BR"));
+}
+
+export type TotalPorMes = { competencia: string; total: number };
+
+/** Soma por competência, do mês mais recente para o mais antigo. */
+export function totaisPorMes(lancamentos: readonly LancamentoDoEscopo[]): TotalPorMes[] {
+  const mapa = new Map<string, number>();
+  for (const l of lancamentos) mapa.set(l.competencia, somar(mapa.get(l.competencia) ?? 0, l.valor));
+  return [...mapa]
+    .map(([competencia, total]) => ({ competencia, total }))
+    .sort((a, b) => b.competencia.localeCompare(a.competencia));
+}
+
+/** Competências presentes, da mais recente para a mais antiga. */
+export function competencias(lancamentos: readonly LancamentoDoEscopo[]): string[] {
+  return [...new Set(lancamentos.map((l) => l.competencia))].sort((a, b) => b.localeCompare(a));
+}
+
+export function doMes(lancamentos: readonly LancamentoDoEscopo[], competencia: string | null): LancamentoDoEscopo[] {
+  return competencia ? lancamentos.filter((l) => l.competencia === competencia) : [...lancamentos];
+}
+
+export function total(lancamentos: readonly LancamentoDoEscopo[]): number {
+  return lancamentos.reduce((soma, l) => somar(soma, l.valor), 0);
+}
+
+/** "2026-11-01" → "novembro de 2026". */
+export function rotuloDoMes(competencia: string): string {
+  const [ano, mes] = competencia.split("-").map(Number);
+  const nome = new Date(Date.UTC(ano, mes - 1, 1)).toLocaleDateString("pt-BR", { month: "long", timeZone: "UTC" });
+  return `${nome} de ${ano}`;
+}
+
+// Centavos inteiros: somar 0,1 + 0,2 em ponto flutuante dá 0,30000000000000004.
+function somar(a: number, b: number): number {
+  return Math.round(a * 100 + b * 100) / 100;
+}

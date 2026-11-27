@@ -111,7 +111,7 @@ export function dentroDaJanela(agora: Date): boolean {
 export function caminhoDoAviso(
   referenciaTipo: string | null,
   referenciaId: string | null,
-  tipoUsuario: "funcionario" | "contratante" | "interno",
+  tipoUsuario: "funcionario" | "contratante" | "interno" | "empresa",
   motivo?: Motivo | null,
 ): string {
   if (motivo === "validade") return "/admin/sst";
@@ -122,6 +122,8 @@ export function caminhoDoAviso(
   if (referenciaTipo === "solicitacoes") {
     if (tipoUsuario === "funcionario") return `/pedidos/${referenciaId}`;
     if (tipoUsuario === "contratante") return `/cliente/solicitacoes/${referenciaId}`;
+    // A empresa acompanha a situação na lista; não há tela de detalhe para ela.
+    if (tipoUsuario === "empresa") return "/empresa/pedidos";
     return `/admin/solicitacoes/${referenciaId}`;
   }
   return "/";

@@ -155,11 +155,12 @@ Outras regras da suíte:
    Server Action que não seja pré-sessão começa com `exigirUsuario()`.
 10. **RLS filtra linha, não coluna.** Policy que libera a linha libera todas as colunas
     dela — o PostgREST devolve o que se pedir, a tela mostrando ou não.
-    **Toda superfície nova exposta ao contratante devolve campos por função de banco
-    com lista explícita, nunca por select em tabela. Policy decide quais linhas; a
-    função decide quais colunas. Se uma rota do contratante lê tabela direto, é bug,
-    mesmo que a tela não mostre o campo.** Modelo: `quadro_do_contratante()` e
-    `pendencias_de_ciencia_do_contratante()` (0023), com teste campo a campo e
+    **Toda superfície nova exposta ao contratante ou à empresa devolve campos por
+    função de banco com lista explícita, nunca por select em tabela. Policy decide
+    quais linhas; a função decide quais colunas. Se uma rota do contratante ou da
+    empresa lê tabela direto, é bug, mesmo que a tela não mostre o campo.** Modelo:
+    `quadro_do_contratante()` e `pendencias_de_ciencia_do_contratante()` (0023),
+    `quadro_da_empresa()` e `pedidos_da_empresa()` (0033), com teste campo a campo e
     contraponto interno lendo o mesmo registro. Histórico em docs/03, "Contratante:
     leitura desenhada, não herdada".
 
@@ -178,6 +179,7 @@ Outras regras da suíte:
   src/app/(auth)/…            login, primeiro acesso, troca de senha
   src/app/(funcionario)/…     área do funcionário — mobile first
   src/app/(contratante)/…     área do cliente
+  src/app/(empresa)/…         área da empresa que opera o contrato (Marcon, 3e em Santo Ângelo)
   src/app/(admin)/…           área da equipe interna
   src/components/ui/…         shadcn
   src/components/…            componentes de domínio

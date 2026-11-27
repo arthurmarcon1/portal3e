@@ -13,8 +13,19 @@ export type TipoUsuario = Database["public"]["Enums"]["tipo_usuario"];
 export const AREAS: Record<TipoUsuario, readonly string[]> = {
   funcionario: ["/inicio", "/documentos", "/pedidos", "/perfil"],
   contratante: ["/cliente"],
+  empresa: ["/empresa"],
   interno: ["/admin"],
 };
+
+/** Nome de cada tipo na tela, na ordem em que aparece nos seletores. */
+export const ROTULOS_TIPO: Record<TipoUsuario, string> = {
+  interno: "Equipe 3e",
+  empresa: "Empresa",
+  contratante: "Contratante",
+  funcionario: "Funcionário",
+};
+
+export const OPCOES_TIPO = (Object.keys(ROTULOS_TIPO) as TipoUsuario[]).map((id) => ({ id, nome: ROTULOS_TIPO[id] }));
 
 /** Rotas abertas a quem não tem sessão. */
 export const ROTAS_PUBLICAS = ["/login", "/recuperar-senha"] as const;

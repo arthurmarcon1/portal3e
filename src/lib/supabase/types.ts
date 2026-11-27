@@ -2007,6 +2007,52 @@ export type Database = {
           modulo: string
         }[]
       }
+      lancamentos_conecta_do_escopo: {
+        Args: never
+        Returns: {
+          competencia: string
+          contrato_id: string
+          contrato_numero: string
+          descricao: string
+          lancado_em: string
+          lancamento_id: string
+          rubrica: string
+          unidade_id: string | null
+          unidade_nome: string | null
+          valor: number
+        }[]
+      }
+      pedidos_da_empresa: {
+        Args: never
+        Returns: {
+          aberta_em: string
+          concluida_em: string | null
+          contrato_numero: string | null
+          pessoa_nome: string | null
+          prazo: string | null
+          protocolo: string
+          situacao: Database["public"]["Enums"]["status_solicitacao"]
+          solicitacao_id: string
+          tipo: Database["public"]["Enums"]["tipo_solicitacao"]
+          unidade_nome: string | null
+        }[]
+      }
+      quadro_da_empresa: {
+        Args: never
+        Returns: {
+          contrato_id: string
+          contrato_numero: string
+          cpf_final: string
+          data_inicio: string
+          funcao: string
+          matricula: string
+          nome: string
+          pessoa_id: string
+          situacao: Database["public"]["Enums"]["status_alocacao"]
+          unidade_id: string
+          unidade_nome: string
+        }[]
+      }
       quadro_do_contratante: {
         Args: never
         Returns: {
@@ -2122,7 +2168,7 @@ export type Database = {
         | "ocorrencia"
         | "suporte"
         | "outro"
-      tipo_usuario: "funcionario" | "contratante" | "interno"
+      tipo_usuario: "funcionario" | "contratante" | "interno" | "empresa"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2293,7 +2339,7 @@ export const Constants = {
         "suporte",
         "outro",
       ],
-      tipo_usuario: ["funcionario", "contratante", "interno"],
+      tipo_usuario: ["funcionario", "contratante", "interno", "empresa"],
     },
   },
 } as const

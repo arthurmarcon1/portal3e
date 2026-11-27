@@ -49,7 +49,7 @@ export const esquemaUsuarioFuncionario = z.object({
 });
 
 export const esquemaUsuarioComEmail = z.object({
-  tipo: z.enum(["interno", "contratante"]),
+  tipo: z.enum(["interno", "empresa", "contratante"]),
   nome: texto("o nome do usuário"),
   email,
   telefone: z

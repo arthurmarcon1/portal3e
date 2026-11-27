@@ -26,6 +26,7 @@ muda só por migração, como o teto de categorias do contratante. A tela
 |---|---|
 | `interno` | tudo |
 | `contratante` | `ver` e `exportar` em pessoas, contratos, documentos, jornada, sst, relatórios; `ver` em comunicação; `ver criar editar exportar` em solicitações |
+| `empresa` | `ver` em pessoas, contratos, solicitações e alimentações (0033) |
 | `funcionario` | nada — o acesso dele vem do próprio cadastro, pela RLS |
 
 **Por que existe:** as policies de escrita da estrutura comercial e de Acessos checam
@@ -154,6 +155,44 @@ função, contrato, unidade, situação e início, **só de alocação vigente**
 "desligado" não aparece: o bloqueio de "pessoa sem alocação ativa" vale sobre a lista
 acima. Foto ainda não existe (não há bucket de foto); frequência consolidada é
 provisória (docs/06). Pendência de ciência chega agregada por documento, sem nomes.
+
+---
+
+## Empresa (tipo de usuário: `empresa`, migrações 0032 e 0033)
+
+A empresa que **opera** o contrato no dia a dia: a Marcon, ou a 3e no contrato de Santo
+Ângelo (decisão do Arthur, 2026-11-27). Não é a equipe interna da 3e nem o cliente.
+Painel enxuto em `/empresa`. Sempre limitada aos contratos do escopo; **sem escopo, não
+enxerga nada** — como o contratante.
+
+| Módulo | Gestor da empresa |
+|---|---|
+| pessoas | V |
+| contratos | V |
+| documentos | — |
+| jornada | — |
+| solicitacoes | V |
+| comunicacao | — |
+| sst | — |
+| relatorios | — |
+| administracao | — |
+| financeiro | — |
+| alimentacoes | V |
+
+O que cada `V` mostra, e só isso:
+
+- **pessoas** — o quadro alocado, com os mesmos campos do contratante (nome, matrícula,
+  CPF final, função, contrato, unidade, situação, início), por `quadro_da_empresa()`.
+- **contratos** — clientes (contratantes), contratos e propriedades (unidades) do escopo.
+- **solicitacoes** — a situação dos pedidos do contrato e das pessoas do quadro:
+  protocolo, tipo, situação, pessoa e datas, por `pedidos_da_empresa()`. **Sem título,
+  descrição nem anexo**: num afastamento, é ali que mora o diagnóstico.
+- **alimentacoes** — os lançamentos **conferidos** do Conecta de cada propriedade, por
+  `lancamentos_conecta_do_escopo()`. Alimentação pendente, áudio e transcrição não saem.
+
+**Bloqueio absoluto, como o do contratante:** documentos de qualquer categoria, ciência,
+ponto, financeiro da 3e, auditoria e qualquer escrita. A empresa **não confere** o
+Conecta: conferir segue sendo da equipe interna (0030).
 
 ---
 

@@ -5,7 +5,7 @@ import { ChevronLeft } from "lucide-react";
 import { quadroDoContratante } from "@/features/contratante/queries";
 import { paginaProtegida } from "@/lib/auth/pagina-protegida";
 
-import { TelaQuadro } from "./tela-quadro";
+import { TelaQuadro } from "@/components/tela-quadro";
 
 export const metadata: Metadata = { title: "Pessoas · Portal 3e" };
 

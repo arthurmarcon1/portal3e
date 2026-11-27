@@ -16,6 +16,7 @@ const RAIZ = join(process.cwd(), "src", "app");
 const AREAS = {
   "(admin)": "interno",
   "(contratante)": "contratante",
+  "(empresa)": "empresa",
   "(funcionario)": "funcionario",
 } as const;
 

@@ -14,6 +14,7 @@ import { criarColunas, TabelaDados, type ColunaDe } from "@/components/tabela/ta
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { alterarSituacaoDoUsuario } from "@/features/acessos/actions";
+import { OPCOES_TIPO, ROTULOS_TIPO } from "@/lib/auth/rotas";
 import type {
   Perfil,
   PessoaSemUsuario,
@@ -25,11 +26,7 @@ import { PainelDeAcesso } from "./painel-de-acesso";
 
 const helper = criarColunas<UsuarioAcesso>();
 
-const TIPOS: Record<string, string> = {
-  interno: "Equipe 3e",
-  contratante: "Contratante",
-  funcionario: "Funcionário",
-};
+const TIPOS: Record<string, string> = ROTULOS_TIPO;
 
 export type OpcoesEscopo = {
   contratos: { id: string; nome: string }[];
@@ -200,11 +197,7 @@ export function TelaAcessos({
           <>
             <FiltroSelecao
               rotulo="Tipo"
-              opcoes={[
-                { id: "interno", nome: "Equipe 3e" },
-                { id: "contratante", nome: "Contratante" },
-                { id: "funcionario", nome: "Funcionário" },
-              ]}
+              opcoes={OPCOES_TIPO}
               valor={tipo}
               aoMudar={setTipo}
               largura="w-40"

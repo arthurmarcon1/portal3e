@@ -296,6 +296,17 @@ fundo e peso além da cor, sem barrinha lateral.
 - O layout persiste entre navegações, então o badge se atualiza ao recarregar ou quando
   uma Server Action chama `revalidatePath` — o que outra pessoa fez não aparece na hora.
 
+### Navegação das áreas enxutas (empresa, cliente, funcionário)
+
+Decisão do Arthur, 2026-11-27: quanto menor o nível de acesso, mais simples a tela.
+Fora da equipe interna não há barra lateral: só **abas** logo abaixo do cabeçalho
+(`src/components/nav-area.tsx`), com no máximo quatro destinos, alvo de 44px, item ativo
+com sublinhado de 2px **e** peso 500 (`aria-current="page"`). Aba de módulo que o perfil
+não tem não aparece; com uma aba só, a barra some. Os painéis usam o cartão de número
+(`src/components/cartao-numero.tsx`) e, para o Conecta, o mesmo painel de lançamentos
+(`src/components/conecta/painel-de-lancamentos.tsx`): um mês por vez, o total, a divisão
+por rubrica em barra sóbria e a lista.
+
 ### Início da equipe interna (`/admin`)
 
 ```

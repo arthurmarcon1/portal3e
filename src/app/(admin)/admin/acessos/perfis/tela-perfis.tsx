@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { alterarPermissoesDoPerfil } from "@/features/acessos/actions";
 import type { Perfil } from "@/features/acessos/queries";
 import { ACOES, MODULOS, ROTULOS_ACAO, ROTULOS_MODULO } from "@/lib/auth/modulos";
+import { ROTULOS_TIPO } from "@/lib/auth/rotas";
 
 /**
  * Matriz módulo × ação de um perfil, em grade de checkboxes.
@@ -17,11 +18,7 @@ import { ACOES, MODULOS, ROTULOS_ACAO, ROTULOS_MODULO } from "@/lib/auth/modulos
  * banco. Uma terceira cópia aqui divergiria no primeiro módulo novo.
  */
 
-const TIPOS: Record<string, string> = {
-  interno: "Equipe 3e",
-  contratante: "Contratante",
-  funcionario: "Funcionário",
-};
+const TIPOS: Record<string, string> = ROTULOS_TIPO;
 
 export function TelaPerfis({
   perfis,
