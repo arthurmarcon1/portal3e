@@ -38,6 +38,28 @@ com o teto de qualquer jeito.
 
 ---
 
+## Telas por contrato (migração 0035, 2026-11-27)
+
+O perfil diz o que a pessoa pode fazer; o **contrato** pode tirar telas de quem é de fora
+da 3e — empresa, cliente e funcionário. Tela em **Acessos › Telas por contrato**
+(`administracao:ver` para ver, `administracao:editar` para mudar, com auditoria do antes
+e do depois). Sem nada marcado, o contrato mostra tudo o que o perfil permite.
+
+- **O que se esconde:** para empresa e cliente, qualquer módulo do teto do tipo; para o
+  funcionário, **só os pedidos**. Os documentos do funcionário nunca — é onde ele dá
+  ciência.
+- **Esconder tira a permissão, não só o botão:** para empresa e cliente,
+  `app.tem_permissao` desconta o módulo escondido, e as funções de leitura e as policies
+  fecham junto. Para o funcionário, que não tem perfil, a tela some
+  (`minhas_telas_ocultas()`); o dado dele continua sendo só dele, pela RLS.
+- **Quem tem vários contratos:** o módulo some quando **todos** os contratos do alcance o
+  escondem (escopo, para empresa e cliente; alocações vigentes, para o funcionário).
+  Com um contrato só — o caso do produtor e da empresa — é exato. Recorte por contrato
+  dentro do mesmo usuário fica para quando houver o caso.
+- A equipe interna não é afetada.
+
+---
+
 ## Equipe interna (tipo de usuário: `interno`)
 
 | Módulo | Admin geral | RH/DP | Contratos | Financeiro | SST | Suporte/Auditoria |

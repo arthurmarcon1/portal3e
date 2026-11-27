@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { primeiraMensagem, texto, uuid } from "@/lib/campos-zod";
 import { ACOES, MODULOS } from "@/lib/auth/modulos";
+import { PUBLICOS_EXTERNOS } from "@/lib/auth/telas";
 import { apenasDigitos } from "@/lib/cpf-cnpj";
 
 /**
@@ -109,3 +110,17 @@ export const esquemaPermissoesDoPerfil = z.object({
 
 export type EntradaUsuarioComEmail = z.input<typeof esquemaUsuarioComEmail>;
 export type EntradaEscopo = z.input<typeof esquemaEscopo>;
+
+export const esquemaTelasDoContrato = z.object({
+  contrato_id: uuid,
+  ocultas: z
+    .array(
+      z.string().refine((v) => {
+        const [publico, modulo] = v.split(":");
+        return (
+          (PUBLICOS_EXTERNOS as readonly string[]).includes(publico) && (MODULOS as readonly string[]).includes(modulo)
+        );
+      }, "Tela desconhecida."),
+    )
+    .default([]),
+});

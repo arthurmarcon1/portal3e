@@ -216,6 +216,35 @@ export type Database = {
           },
         ]
       }
+      contrato_telas_ocultas: {
+        Row: {
+          contrato_id: string
+          criado_em: string
+          modulo: string
+          tipo: Database["public"]["Enums"]["tipo_usuario"]
+        }
+        Insert: {
+          contrato_id: string
+          criado_em?: string
+          modulo: string
+          tipo: Database["public"]["Enums"]["tipo_usuario"]
+        }
+        Update: {
+          contrato_id?: string
+          criado_em?: string
+          modulo?: string
+          tipo?: Database["public"]["Enums"]["tipo_usuario"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contrato_telas_ocultas_contrato_fk"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "contratos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tetos_de_permissao: {
         Row: {
           acao: string
@@ -1999,6 +2028,10 @@ export type Database = {
           nome: string
           tipo: Database["public"]["Enums"]["tipo_usuario"]
         }[]
+      }
+      minhas_telas_ocultas: {
+        Args: never
+        Returns: string[]
       }
       minhas_permissoes: {
         Args: never

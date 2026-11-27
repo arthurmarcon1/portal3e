@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SlidersHorizontal } from "lucide-react";
+import { LayoutGrid, SlidersHorizontal } from "lucide-react";
 
 import {
   listarPerfis,
@@ -37,12 +37,20 @@ export default paginaProtegida(
               Quem entra no Portal, com que perfil e sobre qual escopo.
             </p>
           </div>
-          <Button type="button" variant="outline" asChild>
-            <Link href="/admin/acessos/perfis">
-              <SlidersHorizontal aria-hidden strokeWidth={1.5} />
-              Perfis e permissões
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" asChild>
+              <Link href="/admin/acessos/telas">
+                <LayoutGrid aria-hidden strokeWidth={1.5} />
+                Telas por contrato
+              </Link>
+            </Button>
+            <Button type="button" variant="outline" asChild>
+              <Link href="/admin/acessos/perfis">
+                <SlidersHorizontal aria-hidden strokeWidth={1.5} />
+                Perfis e permissões
+              </Link>
+            </Button>
+          </div>
         </div>
 
         <TelaAcessos

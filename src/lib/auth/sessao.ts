@@ -123,6 +123,30 @@ export async function temPermissao(modulo: Modulo, acao: Acao): Promise<boolean>
 }
 
 /**
+ * Telas que os contratos do alcance do usuário escondem dele (0035). Para a
+ * empresa e o contratante isso já está descontado de `temPermissao` — no
+ * banco, não só aqui. Quem usa diretamente é a área do funcionário, que não
+ * tem perfil: o pedido some quando o contrato dele esconde.
+ *
+ * Se a consulta falhar, nada é escondido, de propósito: para o funcionário,
+ * esconder é escolha de tela sobre o PRÓPRIO dado, que a RLS por `pessoa_id`
+ * continua guardando. Permissão de verdade é `permissoesDoUsuario`, que falha
+ * fechada.
+ */
+export const telasOcultas = cache(async (): Promise<ReadonlySet<string>> => {
+  const usuario = await getUsuario();
+  if (!usuario || usuario.tipo === "interno") return new Set();
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("minhas_telas_ocultas");
+  if (error || !data) return new Set();
+  return new Set(data);
+});
+
+export async function telaVisivel(modulo: Modulo): Promise<boolean> {
+  return !(await telasOcultas()).has(modulo);
+}
+
+/**
  * Barreira de permissão das Server Actions e dos route handlers.
  *
  * **Não use em layout nem em página**: lançada durante o render, vira 500 — e

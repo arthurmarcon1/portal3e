@@ -6,6 +6,7 @@ import { registrarAuditoria } from "@/lib/audit";
 import { emailSintetico } from "@/lib/auth/identificador";
 import { slugOrganizacao } from "@/lib/auth/organizacao";
 import { exigirPermissao } from "@/lib/auth/sessao";
+import { telaOcultavel, type PublicoExterno } from "@/lib/auth/telas";
 import { ErroDeNegocio, mensagemDeErro, type Resultado } from "@/lib/erros";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -17,6 +18,7 @@ import {
   esquemaPerfisDoUsuario,
   esquemaPermissoesDoPerfil,
   esquemaSituacaoDoUsuario,
+  esquemaTelasDoContrato,
   primeiraMensagem,
 } from "./schemas";
 
@@ -32,7 +34,7 @@ import {
  * a partir de quando" — que é a única que interessa numa apuração.
  */
 
-const ROTAS = ["/admin/acessos", "/admin/acessos/perfis"];
+const ROTAS = ["/admin/acessos", "/admin/acessos/perfis", "/admin/acessos/telas"];
 function revalidarAcessos() {
   for (const rota of ROTAS) revalidatePath(rota);
 }
@@ -53,6 +55,9 @@ function traduzirErroDeBanco(codigo: string | undefined, mensagem: string): stri
   // Travas da 0031: teto por tipo e perfil de outro tipo.
   if (codigo === "23514" && mensagem.includes("teto")) {
     return "Essa permissão não existe para este tipo de usuário. Desmarque as caixas fora do teto e salve de novo.";
+  }
+  if (codigo === "23514" && mensagem.includes("esconder")) {
+    return "Essa tela não pode ser escondida deste público. Atualize a página e tente de novo.";
   }
   if (codigo === "23514" && (mensagem.includes("perfil") || mensagem.includes("tipo"))) {
     return "Esse perfil é de outro tipo de usuário. Escolha um perfil do mesmo tipo da conta.";
@@ -486,6 +491,86 @@ export async function alterarPermissoesDoPerfil(entrada: unknown): Promise<Resul
         concedidas: depois.filter((p) => !antes.includes(p)),
         revogadas: antes.filter((p) => !depois.includes(p)),
       },
+    });
+
+    revalidarAcessos();
+    return { ok: true };
+  } catch (erro) {
+    return { ok: false, erro: mensagemDeErro(erro) };
+  }
+}
+
+// =====================================================================
+// Telas por contrato (0035)
+// =====================================================================
+
+/**
+ * Reescreve as telas que um contrato esconde de empresa, cliente e
+ * funcionário. Esconder é inserir; mostrar de novo é apagar. A regra do que
+ * pode ser escondido é conferida aqui antes de tocar no banco — que confere
+ * de novo no trigger — porque apagar e inserir não são uma transação.
+ */
+export async function alterarTelasDoContrato(entrada: unknown): Promise<Resultado> {
+  const validado = esquemaTelasDoContrato.safeParse(entrada);
+  if (!validado.success) return { ok: false, erro: primeiraMensagem(validado.error) };
+
+  const { contrato_id, ocultas } = validado.data;
+
+  try {
+    await exigirPermissao("administracao", "editar");
+    const supabase = await criarClienteServidor();
+
+    const { data: tetos, error: erroTeto } = await supabase.from("tetos_de_permissao").select("tipo, modulo");
+    if (erroTeto) return { ok: false, erro: traduzirErroDeBanco(erroTeto.code, erroTeto.message) };
+    const tetoPorTipo: Record<string, Set<string>> = {};
+    for (const t of tetos ?? []) (tetoPorTipo[t.tipo] ??= new Set()).add(t.modulo);
+
+    const depois = [...new Set(ocultas)].sort();
+    const invalidas = depois.filter((c) => {
+      const [publico, modulo] = c.split(":");
+      return !telaOcultavel(publico as PublicoExterno, modulo, tetoPorTipo);
+    });
+    if (invalidas.length > 0) {
+      return { ok: false, erro: `Estas telas não podem ser escondidas: ${invalidas.join(", ")}. Atualize a página.` };
+    }
+
+    const { data: atuais, error: erroLeitura } = await supabase
+      .from("contrato_telas_ocultas")
+      .select("tipo, modulo")
+      .eq("contrato_id", contrato_id);
+    if (erroLeitura) return { ok: false, erro: traduzirErroDeBanco(erroLeitura.code, erroLeitura.message) };
+
+    const antes = (atuais ?? []).map((o) => `${o.tipo}:${o.modulo}`).sort();
+    if (antes.join("|") === depois.join("|")) return { ok: true };
+
+    const mostrar = antes.filter((c) => !depois.includes(c));
+    const esconder = depois.filter((c) => !antes.includes(c));
+
+    for (const chave of mostrar) {
+      const [tipo, modulo] = chave.split(":") as [PublicoExterno, string];
+      const { error } = await supabase
+        .from("contrato_telas_ocultas")
+        .delete()
+        .eq("contrato_id", contrato_id)
+        .eq("tipo", tipo)
+        .eq("modulo", modulo);
+      if (error) return { ok: false, erro: traduzirErroDeBanco(error.code, error.message) };
+    }
+    if (esconder.length > 0) {
+      const { error } = await supabase.from("contrato_telas_ocultas").insert(
+        esconder.map((chave) => {
+          const [tipo, modulo] = chave.split(":") as [PublicoExterno, string];
+          return { contrato_id, tipo, modulo };
+        }),
+      );
+      if (error) return { ok: false, erro: traduzirErroDeBanco(error.code, error.message) };
+    }
+
+    await registrarAuditoria({
+      acao: "mudar_telas_contrato",
+      entidade: "contratos",
+      entidadeId: contrato_id,
+      detalhes: { antes, depois, escondidas: esconder, mostradas: mostrar },
     });
 
     revalidarAcessos();

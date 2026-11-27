@@ -184,3 +184,47 @@ export async function opcoesDeEscopo(): Promise<{
 
 /** Só para a grade de perfis: a lista canônica de módulos e ações. */
 export type CelulaMatriz = { modulo: Modulo; acao: Acao };
+
+export type TelasDoContrato = {
+  id: string;
+  nome: string;
+  /** Chaves `publico:modulo` que o contrato esconde (0035). */
+  ocultas: string[];
+};
+
+export type ConfiguracaoDeTelas = {
+  contratos: TelasDoContrato[];
+  /** Módulos do teto de cada tipo — de onde sai o que pode ser escondido. */
+  teto: Record<string, string[]>;
+};
+
+/** Contratos ativos com as telas que cada um esconde, e o teto que limita a grade. */
+export async function configuracaoDeTelas(): Promise<ConfiguracaoDeTelas> {
+  const supabase = await criarClienteServidor();
+  const [contratos, ocultas, tetos] = await Promise.all([
+    supabase.from("contratos").select("id, numero, contratantes(nome)").eq("status", "ativo").order("numero"),
+    supabase.from("contrato_telas_ocultas").select("contrato_id, tipo, modulo"),
+    supabase.from("tetos_de_permissao").select("tipo, modulo"),
+  ]);
+  if (contratos.error) throw new Error(contratos.error.message);
+  if (ocultas.error) throw new Error(ocultas.error.message);
+  if (tetos.error) throw new Error(tetos.error.message);
+
+  const teto: Record<string, string[]> = {};
+  for (const t of tetos.data ?? []) {
+    const lista = (teto[t.tipo] ??= []);
+    if (!lista.includes(t.modulo)) lista.push(t.modulo);
+  }
+
+  return {
+    contratos: (contratos.data ?? []).map((c) => ({
+      id: c.id,
+      nome: `${c.numero} · ${c.contratantes?.nome ?? "—"}`,
+      ocultas: (ocultas.data ?? [])
+        .filter((o) => o.contrato_id === c.id)
+        .map((o) => `${o.tipo}:${o.modulo}`)
+        .sort(),
+    })),
+    teto,
+  };
+}
