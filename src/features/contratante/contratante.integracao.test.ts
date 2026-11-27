@@ -442,8 +442,8 @@ describe("varredura: nenhum valor restrito em nenhuma resposta da área", () => 
   });
 });
 
-describe("guarda estrutural: administracao:ver não abre nada a contratante", () => {
-  it("mesmo com a permissão dada ao perfil de fiscal, auditoria e usuários seguem fechados; o Suporte lê", async () => {
+describe("guarda estrutural: administracao:ver não chega a contratante", () => {
+  it("o teto (0031) recusa a permissão no perfil de fiscal, e auditoria e usuários seguem fechados; o Suporte lê", async () => {
     // A linha que os dois tentam ler é deste teste. Antes ele contava com a
     // auditoria que outros arquivos deixavam: em banco recriado, com a limpeza
     // correta (c3aa3ed), a tabela estava vazia e o contraponto não provava nada.
@@ -456,30 +456,28 @@ describe("guarda estrutural: administracao:ver não abre nada a contratante", ()
       "linha de auditoria do teste",
     ).id;
 
-    exigir(
-      await admin.from("perfil_permissoes").insert({ perfil_id: PERFIL_FISCAL, modulo: "administracao", acao: "ver" }).select("perfil_id"),
-      "administracao:ver ao fiscal",
-    );
-    deuAdministracao = true;
-    try {
-      const fiscal = await como(EMAILS.fiscal);
-      const suporte = await como(EMAILS.suporte);
-      expect((await fiscal.from("auditoria").select("id").eq("id", auditoriaDoTeste)).data).toEqual([]);
-      expect((await fiscal.from("usuarios").select("id")).data!.map((u) => u.id)).toEqual([FISCAL]);
-      // Perfis e escopos de OUTROS usuários: a mesma consulta dos dois lados.
-      // Antes era every() sobre o que o fiscal lia — verdadeiro com lista vazia,
-      // e sem contraponto nenhum provando que essas linhas existem e são legíveis.
-      for (const tabela of ["usuario_perfis", "usuario_escopos"] as const) {
-        expect((await fiscal.from(tabela).select("usuario_id").neq("usuario_id", FISCAL)).data, tabela).toEqual([]);
-        expect((await fiscal.from(tabela).select("usuario_id").eq("usuario_id", FISCAL)).data!.length, `${tabela}: a própria`).toBeGreaterThan(0);
-        expect((await suporte.from(tabela).select("usuario_id").neq("usuario_id", FISCAL)).data!.length, `${tabela}: o Suporte lê`).toBeGreaterThan(0);
-      }
+    // Até a 0031 este teste DAVA administracao:ver ao fiscal e provava que a
+    // RLS segurava assim mesmo. Agora a permissão nem nasce — nem pelo
+    // service_role, que passa por cima da RLS mas não do trigger.
+    const concessao = await admin
+      .from("perfil_permissoes")
+      .insert({ perfil_id: PERFIL_FISCAL, modulo: "administracao", acao: "ver" })
+      .select("perfil_id");
+    if (!concessao.error) deuAdministracao = true;
+    expect(concessao.error?.code, "administracao:ver ao fiscal tinha de ser recusada").toBe("23514");
 
-      expect((await suporte.from("auditoria").select("id").eq("id", auditoriaDoTeste)).data).toEqual([{ id: auditoriaDoTeste }]);
-      expect((await suporte.from("usuarios").select("id")).data!.length).toBeGreaterThan(1);
-    } finally {
-      await admin.from("perfil_permissoes").delete().eq("perfil_id", PERFIL_FISCAL).eq("modulo", "administracao").eq("acao", "ver");
-      deuAdministracao = false;
+    const fiscal = await como(EMAILS.fiscal);
+    const suporte = await como(EMAILS.suporte);
+    expect((await fiscal.from("auditoria").select("id").eq("id", auditoriaDoTeste)).data).toEqual([]);
+    expect((await fiscal.from("usuarios").select("id")).data!.map((u) => u.id)).toEqual([FISCAL]);
+    // Perfis e escopos de OUTROS usuários: a mesma consulta dos dois lados.
+    for (const tabela of ["usuario_perfis", "usuario_escopos"] as const) {
+      expect((await fiscal.from(tabela).select("usuario_id").neq("usuario_id", FISCAL)).data, tabela).toEqual([]);
+      expect((await fiscal.from(tabela).select("usuario_id").eq("usuario_id", FISCAL)).data!.length, `${tabela}: a própria`).toBeGreaterThan(0);
+      expect((await suporte.from(tabela).select("usuario_id").neq("usuario_id", FISCAL)).data!.length, `${tabela}: o Suporte lê`).toBeGreaterThan(0);
     }
+
+    expect((await suporte.from("auditoria").select("id").eq("id", auditoriaDoTeste)).data).toEqual([{ id: auditoriaDoTeste }]);
+    expect((await suporte.from("usuarios").select("id")).data!.length).toBeGreaterThan(1);
   });
 });

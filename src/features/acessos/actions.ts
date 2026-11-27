@@ -50,6 +50,13 @@ function traduzirErroDeBanco(codigo: string | undefined, mensagem: string): stri
   if (codigo === "42501") {
     return "Você não tem permissão para esta alteração. Fale com o administrador do Portal.";
   }
+  // Travas da 0031: teto por tipo e perfil de outro tipo.
+  if (codigo === "23514" && mensagem.includes("teto")) {
+    return "Essa permissão não existe para este tipo de usuário. Desmarque as caixas fora do teto e salve de novo.";
+  }
+  if (codigo === "23514" && (mensagem.includes("perfil") || mensagem.includes("tipo"))) {
+    return "Esse perfil é de outro tipo de usuário. Escolha um perfil do mesmo tipo da conta.";
+  }
   console.error("[acessos] erro de banco não traduzido", codigo, mensagem);
   return "Não foi possível salvar. Tente de novo em alguns minutos; se continuar, avise o administrador do Portal.";
 }
@@ -410,6 +417,30 @@ export async function alterarPermissoesDoPerfil(entrada: unknown): Promise<Resul
   try {
     await exigirPermissao("administracao", "editar");
     const supabase = await criarClienteServidor();
+
+    // Confere o teto ANTES de apagar: o apagar e o inserir não são uma
+    // transação, e um insert recusado pelo trigger deixaria o perfil vazio.
+    const { data: perfil, error: erroPerfil } = await supabase
+      .from("perfis")
+      .select("aplica_a")
+      .eq("id", perfil_id)
+      .maybeSingle();
+    if (erroPerfil) return { ok: false, erro: traduzirErroDeBanco(erroPerfil.code, erroPerfil.message) };
+    if (!perfil) return { ok: false, erro: "Perfil não encontrado. Atualize a página e tente de novo." };
+
+    const { data: teto, error: erroTeto } = await supabase
+      .from("tetos_de_permissao")
+      .select("modulo, acao")
+      .eq("tipo", perfil.aplica_a);
+    if (erroTeto) return { ok: false, erro: traduzirErroDeBanco(erroTeto.code, erroTeto.message) };
+    const permitidas = new Set((teto ?? []).map((t) => `${t.modulo}:${t.acao}`));
+    const foraDoTeto = permissoes.filter((p) => !permitidas.has(p));
+    if (foraDoTeto.length > 0) {
+      return {
+        ok: false,
+        erro: `Este tipo de usuário não pode ter: ${foraDoTeto.join(", ")}. Desmarque e salve de novo.`,
+      };
+    }
 
     const { data: atuais, error: erroLeitura } = await supabase
       .from("perfil_permissoes")

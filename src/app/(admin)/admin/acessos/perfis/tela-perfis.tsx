@@ -86,6 +86,10 @@ function GradeDoPerfil({
   podeEditar: boolean;
 }) {
   const [marcadas, setMarcadas] = useState<string[]>(perfil.permissoes);
+  // O teto do tipo (0031) decide quais caixas existem: o que o banco recusaria
+  // não aparece como opção. Módulo sem nenhuma ação no teto nem tem linha.
+  const teto = useMemo(() => new Set(perfil.teto), [perfil.teto]);
+  const modulosDoTeto = MODULOS.filter((m) => ACOES.some((a) => teto.has(`${m}:${a}`)));
   const [salvando, setSalvando] = useState(false);
 
   const mudou = useMemo(() => {
@@ -121,51 +125,71 @@ function GradeDoPerfil({
         ) : null}
       </div>
 
-      <div className="overflow-x-auto superficie">
-        <table className="w-full text-sm">
-          <caption className="sr-only">
-            Permissões do perfil {perfil.nome}, por módulo e ação
-          </caption>
-          <thead className="bg-fundo-alt">
-            <tr>
-              <th scope="col" className="px-3 py-2 text-left text-xs font-medium text-texto-suave">
-                Módulo
-              </th>
-              {ACOES.map((acao) => (
-                <th
-                  key={acao}
-                  scope="col"
-                  className="px-3 py-2 text-center text-xs font-medium text-texto-suave"
-                >
-                  {ROTULOS_ACAO[acao]}
+      {modulosDoTeto.length === 0 ? (
+        <p className="superficie px-4 py-6 text-sm text-texto-suave">
+          Este tipo de usuário não usa permissões de módulo: o acesso dele é fixo e vem só do
+          próprio cadastro.
+        </p>
+      ) : (
+        <div className="overflow-x-auto superficie">
+          <p className="border-b border-borda px-3 py-2 text-xs text-texto-suave">
+            {TIPOS[perfil.aplica_a] ?? perfil.aplica_a}: só aparecem as permissões que este tipo pode ter.
+            “—” marca o que o Portal não libera para ele em nenhum caso.
+          </p>
+          <table className="w-full text-sm">
+            <caption className="sr-only">
+              Permissões do perfil {perfil.nome}, por módulo e ação
+            </caption>
+            <thead className="bg-fundo-alt">
+              <tr>
+                <th scope="col" className="px-3 py-2 text-left text-xs font-medium text-texto-suave">
+                  Módulo
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {MODULOS.map((modulo) => (
-              <tr key={modulo} className="border-t border-borda">
-                <th scope="row" className="px-3 py-2 text-left font-normal">
-                  {ROTULOS_MODULO[modulo]}
-                </th>
-                {ACOES.map((acao) => {
-                  const chave = `${modulo}:${acao}`;
-                  return (
-                    <td key={acao} className="px-3 py-2 text-center">
-                      <Checkbox
-                        checked={marcadas.includes(chave)}
-                        disabled={!podeEditar}
-                        onCheckedChange={(v) => alternar(chave, v === true)}
-                        aria-label={`${ROTULOS_ACAO[acao]} em ${ROTULOS_MODULO[modulo]}`}
-                      />
-                    </td>
-                  );
-                })}
+                {ACOES.map((acao) => (
+                  <th
+                    key={acao}
+                    scope="col"
+                    className="px-3 py-2 text-center text-xs font-medium text-texto-suave"
+                  >
+                    {ROTULOS_ACAO[acao]}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {modulosDoTeto.map((modulo) => (
+                <tr key={modulo} className="border-t border-borda">
+                  <th scope="row" className="px-3 py-2 text-left font-normal">
+                    {ROTULOS_MODULO[modulo]}
+                  </th>
+                  {ACOES.map((acao) => {
+                    const chave = `${modulo}:${acao}`;
+                    if (!teto.has(chave)) {
+                      return (
+                        <td key={acao} className="px-3 py-2 text-center text-texto-suave">
+                          <span aria-label={`${ROTULOS_ACAO[acao]} em ${ROTULOS_MODULO[modulo]}: não existe para este tipo`}>
+                            —
+                          </span>
+                        </td>
+                      );
+                    }
+                    return (
+                      <td key={acao} className="px-3 py-2 text-center">
+                        <Checkbox
+                          checked={marcadas.includes(chave)}
+                          disabled={!podeEditar}
+                          onCheckedChange={(v) => alternar(chave, v === true)}
+                          aria-label={`${ROTULOS_ACAO[acao]} em ${ROTULOS_MODULO[modulo]}`}
+                        />
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {podeEditar ? (
         <div className="flex items-center gap-3">

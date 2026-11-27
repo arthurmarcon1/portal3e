@@ -80,6 +80,8 @@ export type Perfil = {
   descricao: string | null;
   /** Duplas `modulo:acao` marcadas. */
   permissoes: string[];
+  /** Duplas `modulo:acao` que o tipo do perfil comporta (0031). Fora disso, a caixa nem aparece. */
+  teto: string[];
   /** Quantos usuários carregam este perfil hoje. */
   usuarios: number;
 };
@@ -87,15 +89,22 @@ export type Perfil = {
 export async function listarPerfis(): Promise<Perfil[]> {
   const supabase = await criarClienteServidor();
 
-  const { data, error } = await supabase
-    .from("perfis")
-    .select(
-      "id, chave, nome, aplica_a, descricao, perfil_permissoes(modulo, acao), usuario_perfis(usuario_id)",
-    )
-    .order("aplica_a")
-    .order("nome");
+  const [{ data, error }, tetos] = await Promise.all([
+    supabase
+      .from("perfis")
+      .select(
+        "id, chave, nome, aplica_a, descricao, perfil_permissoes(modulo, acao), usuario_perfis(usuario_id)",
+      )
+      .order("aplica_a")
+      .order("nome"),
+    supabase.from("tetos_de_permissao").select("tipo, modulo, acao"),
+  ]);
 
   if (error) throw new Error(error.message);
+  if (tetos.error) throw new Error(tetos.error.message);
+
+  const tetoDoTipo = (tipo: string) =>
+    (tetos.data ?? []).filter((t) => t.tipo === tipo).map((t) => `${t.modulo}:${t.acao}`);
 
   return (data ?? []).map((p) => ({
     id: p.id,
@@ -107,6 +116,7 @@ export async function listarPerfis(): Promise<Perfil[]> {
       .map((v) => `${v.modulo}:${v.acao}`)
       .sort(),
     usuarios: p.usuario_perfis?.length ?? 0,
+    teto: tetoDoTipo(p.aplica_a),
   }));
 }
 

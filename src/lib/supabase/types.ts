@@ -216,6 +216,24 @@ export type Database = {
           },
         ]
       }
+      tetos_de_permissao: {
+        Row: {
+          acao: string
+          modulo: string
+          tipo: Database["public"]["Enums"]["tipo_usuario"]
+        }
+        Insert: {
+          acao: string
+          modulo: string
+          tipo: Database["public"]["Enums"]["tipo_usuario"]
+        }
+        Update: {
+          acao?: string
+          modulo?: string
+          tipo?: Database["public"]["Enums"]["tipo_usuario"]
+        }
+        Relationships: []
+      }
       rubricas: {
         Row: {
           atualizado_em: string
@@ -1980,6 +1998,13 @@ export type Database = {
           id: string
           nome: string
           tipo: Database["public"]["Enums"]["tipo_usuario"]
+        }[]
+      }
+      minhas_permissoes: {
+        Args: never
+        Returns: {
+          acao: string
+          modulo: string
         }[]
       }
       quadro_do_contratante: {

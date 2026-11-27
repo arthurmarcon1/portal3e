@@ -106,26 +106,11 @@ export const permissoesDoUsuario = cache(async (): Promise<ReadonlySet<string>> 
 
   const supabase = await criarClienteServidor();
 
-  const { data: vinculos, error: erroVinculos } = await supabase
-    .from("usuario_perfis")
-    .select("perfil_id")
-    .eq("usuario_id", usuario.id);
-
-  if (erroVinculos) return NENHUMA;
-
-  // Usuário sem nenhum perfil não tem permissão nenhuma — e é um caso real,
-  // não borda: funcionário entra assim no seed. O acesso dele ao próprio dado
-  // vem da RLS por `pessoa_id`, nunca da matriz de `perfil_permissoes`.
-  // Sair aqui também evita mandar um `in ()` vazio ao PostgREST.
-  if (!vinculos.length) return NENHUMA;
-
-  const { data: permissoes, error } = await supabase
-    .from("perfil_permissoes")
-    .select("modulo, acao")
-    .in(
-      "perfil_id",
-      vinculos.map((v) => v.perfil_id),
-    );
+  // O mesmo cálculo de `app.tem_permissao` (0031): perfil do tipo do usuário,
+  // cruzado com o teto do tipo. Ler `perfil_permissoes` direto mostraria
+  // permissão que o banco recusa. Usuário sem perfil volta vazio — caso real:
+  // o acesso do funcionário ao próprio dado vem da RLS por `pessoa_id`.
+  const { data: permissoes, error } = await supabase.rpc("minhas_permissoes");
 
   if (error || !permissoes) return NENHUMA;
 

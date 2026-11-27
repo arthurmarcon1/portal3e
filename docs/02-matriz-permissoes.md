@@ -15,6 +15,28 @@ Legenda: `V` ver · `C` criar · `E` editar · `X` excluir · `R` exportar/relat
 
 ---
 
+## Teto por tipo de usuário (migração 0031, 2026-11-27)
+
+A matriz abaixo diz o que cada perfil **tem**; o teto diz o máximo que um perfil
+daquele tipo **pode ter**. Ele vive em `tetos_de_permissao`, sem policy de escrita:
+muda só por migração, como o teto de categorias do contratante. A tela
+**Acessos › Perfis** mostra só as caixas do teto; o resto aparece como "—".
+
+| Tipo | Teto |
+|---|---|
+| `interno` | tudo |
+| `contratante` | `ver` e `exportar` em pessoas, contratos, documentos, jornada, sst, relatórios; `ver` em comunicação; `ver criar editar exportar` em solicitações |
+| `funcionario` | nada — o acesso dele vem do próprio cadastro, pela RLS |
+
+**Por que existe:** as policies de escrita da estrutura comercial e de Acessos checam
+a permissão, não o tipo. Sem teto, marcar "contratos: editar" num perfil de
+contratante deixava o cliente cadastrar contrato. Três travas no banco: permissão
+fora do teto não entra em `perfil_permissoes`; perfil só se liga a usuário do tipo
+dele (`perfis.aplica_a`, que não muda depois de criado); e `app.tem_permissao` cruza
+com o teto de qualquer jeito.
+
+---
+
 ## Equipe interna (tipo de usuário: `interno`)
 
 | Módulo | Admin geral | RH/DP | Contratos | Financeiro | SST | Suporte/Auditoria |
