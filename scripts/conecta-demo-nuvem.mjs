@@ -16,9 +16,16 @@
  *   FICTÍCIOS (docs/06). O contrato com a planilha real não é tocado;
  * - as 9 rubricas provisórias.
  *
+ * - três logins FICTÍCIOS de Santo Ângelo, um por nível (senha do seed,
+ *   portal3e2026): a empresa (`gestor.empresa@conecta.portal3e`, escopo no
+ *   contrato), o produtor (`produtor@conecta.portal3e`, só a Estância Aurora,
+ *   telefone fictício (55) 99900-0001 para o simulador do WhatsApp) e um
+ *   funcionário rural (CPF fictício 020.005.551-87, alocado na Aurora).
+ *   Empresa e produtor com os mesmos ids do seed.
+ *
  * Idempotente (`on conflict do nothing`): rodar de novo não duplica nem
- * sobrescreve. Não cria usuário: o produtor com telefone se cadastra em
- * Acessos (o número dele não passa por script).
+ * sobrescreve. Para o WhatsApp de verdade, troque o telefone do produtor
+ * pelo seu em Acessos — o seu número não passa por script.
  *
  * Só roda contra o projeto linkado, e só se ele for o de `.env.local`
  * (SUPABASE_PROJECT_REF) — a mesma trava do `db-reset-nuvem.mjs`.
@@ -45,6 +52,13 @@ const CONTRATANTE = "ceb8612f-2b0f-4740-adac-b04057707bf3";
 const CONTRATO = "f308779d-7b6d-471a-90d3-c5e8ff5ec51d";
 const AURORA = "6a6179a4-eebb-4b28-b637-af0964dca4ad";
 const SAO_PEDRO = "a13e1d26-b2f7-4c6b-a6d0-a6b7209f6a30";
+const EMPRESA = "231af161-3d5a-4841-aaf1-a2a1e90d2473";
+const PRODUTOR = "6a4ff680-191a-45c2-8e41-f46eeb7fd94a";
+const FUNCIONARIO = "5b0e7c2a-3f41-4d8e-9a6c-2e7d1f0c9a01";
+const PESSOA_FUNCIONARIO = "7c1f8d3b-4a52-4e9f-8b7d-3f8e2a1d0b12";
+const ALOCACAO_FUNCIONARIO = "9d2a9e4c-5b63-4fa0-9c8e-4a9f3b2e1c23";
+// Fictício, com dígito verificador válido, fora da faixa do seed (CLAUDE.md).
+const CPF_FUNCIONARIO = "02000555187";
 
 const SQL = `
 begin;
@@ -95,9 +109,58 @@ insert into rubricas (id, org_id, chave, nome, palavras_chave) values
   ('84c1fa31-32e3-4bd1-a95e-76a5d5294426', '${ORG}', 'outras', 'Outras', '{}')
 on conflict do nothing;
 
+-- Logins fictícios de Santo Ângelo, um por nível.
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                        raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                        confirmation_token, recovery_token, email_change_token_new, email_change) values
+  ('00000000-0000-0000-0000-000000000000', '${EMPRESA}', 'authenticated', 'authenticated', 'gestor.empresa@conecta.portal3e',
+   crypt('portal3e2026', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '${PRODUTOR}', 'authenticated', 'authenticated', 'produtor@conecta.portal3e',
+   crypt('portal3e2026', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '${FUNCIONARIO}', 'authenticated', 'authenticated', '${CPF_FUNCIONARIO}@func.3e.portal3e',
+   crypt('portal3e2026', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '')
+on conflict do nothing;
+
+insert into auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
+select gen_random_uuid(), au.id, jsonb_build_object('sub', au.id::text, 'email', au.email), 'email', au.id::text, now(), now(), now()
+  from auth.users au
+ where au.id in ('${EMPRESA}', '${PRODUTOR}', '${FUNCIONARIO}')
+on conflict do nothing;
+
+insert into pessoas (id, org_id, nome, cpf, matricula) values
+  ('${PESSOA_FUNCIONARIO}', '${ORG}', 'Pedro Lima (teste)', '${CPF_FUNCIONARIO}', 'SA-001')
+on conflict do nothing;
+
+insert into alocacoes (id, org_id, pessoa_id, contrato_id, unidade_id, funcao, data_inicio, status) values
+  ('${ALOCACAO_FUNCIONARIO}', '${ORG}', '${PESSOA_FUNCIONARIO}', '${CONTRATO}', '${AURORA}', 'Peão de campo', '2026-11-01', 'ativa')
+on conflict do nothing;
+
+insert into usuarios (id, org_id, pessoa_id, tipo, nome, email_login, telefone, precisa_trocar_senha) values
+  ('${EMPRESA}', '${ORG}', null, 'empresa', 'Gestor da empresa — Santo Ângelo (teste)', 'gestor.empresa@conecta.portal3e', null, false),
+  ('${PRODUTOR}', '${ORG}', null, 'contratante', 'Produtor da Estância Aurora (teste)', 'produtor@conecta.portal3e', '(55) 99900-0001', false),
+  ('${FUNCIONARIO}', '${ORG}', '${PESSOA_FUNCIONARIO}', 'funcionario', 'Pedro Lima (teste)', '${CPF_FUNCIONARIO}@func.3e.portal3e', null, false)
+on conflict do nothing;
+
+insert into usuario_perfis (usuario_id, perfil_id)
+select u.id, p.id
+  from (values ('${EMPRESA}'::uuid, 'gestor_empresa'), ('${PRODUTOR}'::uuid, 'produtor')) as u(id, chave)
+  join perfis p on p.org_id = '${ORG}' and p.chave = u.chave
+on conflict do nothing;
+
+insert into usuario_escopos (usuario_id, contrato_id, unidade_id)
+select e.usuario_id, e.contrato_id, e.unidade_id
+  from (values ('${EMPRESA}'::uuid, '${CONTRATO}'::uuid, null::uuid),
+               ('${PRODUTOR}'::uuid, null::uuid, '${AURORA}'::uuid)) as e(usuario_id, contrato_id, unidade_id)
+ where not exists (
+   select 1 from usuario_escopos x
+    where x.usuario_id = e.usuario_id
+      and x.contrato_id is not distinct from e.contrato_id
+      and x.unidade_id is not distinct from e.unidade_id);
+
 commit;
 
 select
+  (select count(*) from usuarios where id in ('${EMPRESA}', '${PRODUTOR}', '${FUNCIONARIO}')) as logins,
   (select count(*) from rubricas where org_id = '${ORG}') as rubricas,
   (select count(*) from contrato_unidades where contrato_id = '${CONTRATO}') as propriedades,
   (select count(*) from perfil_permissoes pp join perfis p on p.id = pp.perfil_id
