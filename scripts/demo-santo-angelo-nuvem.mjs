@@ -9,8 +9,11 @@
  *
  * - a unidade "Prefeitura de Santo Ângelo — sede (provisório)", ligada ao
  *   contrato (toda alocação precisa de unidade; renomeie quando souber o local);
- * - o cliente: `gestor@prefeitura-santoangelo.portal3e`, perfil "Gestor do
- *   contrato", escopo no contrato;
+ * - a EMPRESA: `gestor@3e-santoangelo.portal3e`, tipo `empresa`, perfil "Gestor
+ *   da empresa", escopo no contrato — a 3e no mesmo papel que a Marcon tem
+ *   com os produtores (docs/02);
+ * - o CLIENTE: `gestor@prefeitura-santoangelo.portal3e`, perfil "Gestor do
+ *   contrato", escopo no contrato — a Prefeitura, como o produtor é da Marcon;
  * - UM funcionário FICTÍCIO no cargo VISITADOR, da planilha:
  *   "Carla Mendes (teste)", CPF fictício 020.005.552-68, login pelo CPF.
  *
@@ -50,6 +53,8 @@ const ALOCACAO = "25cece1c-0a68-426e-968f-17601479ea07";
 // Fictício, com dígito verificador válido, fora da faixa do seed (CLAUDE.md).
 const CPF = "02000555268";
 const EMAIL_CLIENTE = "gestor@prefeitura-santoangelo.portal3e";
+const EMPRESA = "d3a82e48-6c4f-4bce-8781-5767032d4586";
+const EMAIL_EMPRESA = "gestor@3e-santoangelo.portal3e";
 
 const SQL = `
 begin;
@@ -73,6 +78,8 @@ on conflict do nothing;
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
                         raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
                         confirmation_token, recovery_token, email_change_token_new, email_change) values
+  ('00000000-0000-0000-0000-000000000000', '${EMPRESA}', 'authenticated', 'authenticated', '${EMAIL_EMPRESA}',
+   crypt('portal3e2026', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', '${CLIENTE}', 'authenticated', 'authenticated', '${EMAIL_CLIENTE}',
    crypt('portal3e2026', gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', '${FUNCIONARIO}', 'authenticated', 'authenticated', '${CPF}@func.3e.portal3e',
@@ -81,7 +88,7 @@ on conflict do nothing;
 
 insert into auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
 select gen_random_uuid(), au.id, jsonb_build_object('sub', au.id::text, 'email', au.email), 'email', au.id::text, now(), now(), now()
-  from auth.users au where au.id in ('${CLIENTE}', '${FUNCIONARIO}')
+  from auth.users au where au.id in ('${EMPRESA}', '${CLIENTE}', '${FUNCIONARIO}')
 on conflict do nothing;
 
 insert into pessoas (id, org_id, nome, cpf, matricula) values
@@ -94,6 +101,7 @@ select '${ALOCACAO}', '${ORG}', '${PESSOA}', c.id, '${UNIDADE}', 'Visitador', '2
 on conflict do nothing;
 
 insert into usuarios (id, org_id, pessoa_id, tipo, nome, email_login, precisa_trocar_senha) values
+  ('${EMPRESA}', '${ORG}', null, 'empresa', '3e Gestão de Pessoas — Santo Ângelo (teste)', '${EMAIL_EMPRESA}', false),
   ('${CLIENTE}', '${ORG}', null, 'contratante', 'Gestor do contrato — Prefeitura de Santo Ângelo (teste)', '${EMAIL_CLIENTE}', false),
   ('${FUNCIONARIO}', '${ORG}', '${PESSOA}', 'funcionario', 'Carla Mendes (teste)', '${CPF}@func.3e.portal3e', false)
 on conflict do nothing;
@@ -102,17 +110,24 @@ insert into usuario_perfis (usuario_id, perfil_id)
 select '${CLIENTE}', p.id from perfis p where p.org_id = '${ORG}' and p.chave = 'gestor_contrato'
 on conflict do nothing;
 
+insert into usuario_perfis (usuario_id, perfil_id)
+select '${EMPRESA}', p.id from perfis p where p.org_id = '${ORG}' and p.chave = 'gestor_empresa'
+on conflict do nothing;
+
 insert into usuario_escopos (usuario_id, contrato_id, unidade_id)
-select '${CLIENTE}', c.id, null from contratos c
+select u.id, c.id, null
+  from contratos c
+  cross join (values ('${CLIENTE}'::uuid), ('${EMPRESA}'::uuid)) as u(id)
  where c.org_id = '${ORG}' and c.numero = '${NUMERO}'
-   and not exists (select 1 from usuario_escopos x where x.usuario_id = '${CLIENTE}' and x.contrato_id = c.id);
+   and not exists (select 1 from usuario_escopos x where x.usuario_id = u.id and x.contrato_id = c.id);
 
 commit;
 
 select
   (select count(*) from contrato_unidades cu join contratos c on c.id = cu.contrato_id where c.numero = '${NUMERO}') as unidades,
   (select count(*) from alocacoes where id = '${ALOCACAO}' and status = 'ativa') as funcionario_alocado,
-  (select count(*) from usuario_escopos where usuario_id = '${CLIENTE}') as escopo_do_cliente;
+  (select count(*) from usuario_escopos where usuario_id = '${CLIENTE}') as escopo_do_cliente,
+  (select count(*) from usuario_escopos where usuario_id = '${EMPRESA}') as escopo_da_empresa;
 `;
 
 const r = spawnSync("npx", ["supabase", "db", "query", "--linked", SQL], { encoding: "utf8" });

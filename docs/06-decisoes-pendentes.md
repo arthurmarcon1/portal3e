@@ -331,8 +331,9 @@ custa mais caro.
       dia 6, se a direção for aprovada. Até lá não há critério de aceite: o que existe
       é a prova de conceito do caminho do áudio (0030).
 - [ ] **Santo Ângelo no modelo da 3e (Arthur, 2026-11-29).** O contrato "Santo Ângelo
-      2026" (Prefeitura, com a planilha) é o exemplo da 3e: a Prefeitura é o **cliente**
-      (perfil "Gestor do contrato") e os funcionários são os postos da planilha. No dev
+      2026" (Prefeitura, com a planilha) é o exemplo da 3e, em quatro níveis espelhando a
+      Marcon: admin; **empresa** = a 3e (como a Marcon); **cliente** = a Prefeitura (como
+      o produtor, perfil "Gestor do contrato"); **funcionário** = os postos da planilha. No dev
       (`npm run demo:santo-angelo:nuvem`): uma unidade "sede (provisório)" e **um**
       funcionário **fictício** no cargo Visitador — dado real de funcionário não entra em
       banco desta fase (CLAUDE.md). Falta: o local real de trabalho (unidade) e se o
