@@ -20,13 +20,15 @@ export type AlimentacaoLinha = {
   contrato_numero: string;
   transcricao: string | null;
   extracao: Extracao | null;
+  /** Por onde chegou (0036): portal, whatsapp ou simulador. */
+  canal: string;
 };
 
 export async function listarAlimentacoes(): Promise<AlimentacaoLinha[]> {
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase
     .from("alimentacoes")
-    .select("id, tipo, status, criado_em, transcricao, extracao, contratos(numero)")
+    .select("id, tipo, status, criado_em, transcricao, extracao, canal, contratos(numero)")
     .order("criado_em", { ascending: false })
     .limit(200);
   if (error) throw new Error(error.message);
@@ -38,6 +40,7 @@ export async function listarAlimentacoes(): Promise<AlimentacaoLinha[]> {
     contrato_numero: a.contratos?.numero ?? "—",
     transcricao: a.transcricao,
     extracao: a.extracao as Extracao | null,
+    canal: a.canal,
   }));
 }
 
@@ -67,7 +70,7 @@ export async function buscarAlimentacao(id: string): Promise<Alimentacao | null>
   const { data: a, error } = await supabase
     .from("alimentacoes")
     .select(
-      `id, tipo, status, criado_em, transcricao, transcricao_origem, extracao, contrato_id, arquivo_mime,
+      `id, tipo, status, criado_em, transcricao, transcricao_origem, extracao, canal, contrato_id, arquivo_mime,
        motivo_recusa, decidida_em, contratos(numero),
        enviada:usuarios!alimentacoes_enviada_por_fk(nome),
        decidida:usuarios!alimentacoes_decidida_por_fk(nome)`,
@@ -95,6 +98,7 @@ export async function buscarAlimentacao(id: string): Promise<Alimentacao | null>
     transcricao: a.transcricao,
     transcricao_origem: a.transcricao_origem,
     extracao: a.extracao as Extracao | null,
+    canal: a.canal,
     motivo_recusa: a.motivo_recusa,
     decidida_em: a.decidida_em,
     enviada_por_nome: a.enviada?.nome ?? null,

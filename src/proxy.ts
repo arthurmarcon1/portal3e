@@ -109,7 +109,10 @@ export const config = {
   // invariante 9 ao contrário: a rota valida sozinha e o proxy nunca é a
   // barreira dela. Toda rota tirada daqui tem de validar sozinha —
   // `src/proxy.test.ts` trava o que fica dentro e o que fica fora.
+  // Também fora: `/api/whatsapp/webhook` — quem chama é a Meta, que assina o
+  // corpo com o segredo do app (`WHATSAPP_APP_SECRET`); a rota confere a
+  // assinatura sozinha.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|api/jobs/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/jobs/|api/whatsapp/webhook$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest)$).*)",
   ],
 };

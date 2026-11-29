@@ -38,11 +38,18 @@ function rotasDeApi(): string[] {
 }
 
 /** Fora do proxy de propósito: autenticam por segredo, não por sessão. */
-const FORA_DO_PROXY = ["/api/jobs/notificacoes"];
+const FORA_DO_PROXY = ["/api/jobs/notificacoes", "/api/whatsapp/webhook"];
 
 describe("matcher do proxy", () => {
   it("rota de job fica fora: autentica por CRON_SECRET, não por sessão", () => {
     expect(cobre("/api/jobs/notificacoes")).toBe(false);
+  });
+
+  it("webhook do WhatsApp fica fora: autentica pela assinatura da Meta, não por sessão", () => {
+    expect(cobre("/api/whatsapp/webhook")).toBe(false);
+    // Só a rota exata: vizinha nova continua dentro.
+    expect(cobre("/api/whatsapp/webhookx")).toBe(true);
+    expect(cobre("/api/whatsapp/outra")).toBe(true);
   });
 
   it("toda outra rota de API passa pelo proxy", () => {

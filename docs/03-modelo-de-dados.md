@@ -640,6 +640,26 @@ manda áudio ou foto; a equipe confere a sugestão antes de virar registro.
   (`acao = 'download'`). O player usa `preload="none"`: só quem ouve gera registro.
 - **Auditoria:** `criar`, `editar` (transcrição), `conferir`, `recusar`, `download`.
 
+### WhatsApp (0036)
+
+- `alimentacoes.canal` (`portal` · `whatsapp` · `simulador`) e
+  `alimentacoes.mensagem_externa_id` (o `wamid` da Meta, **único**: o reenvio do webhook
+  não duplica). Os dois fazem parte do original e não mudam depois de criados (trigger).
+- **Quem grava é o route handler `POST /api/whatsapp/webhook`, com `service_role`.** Quem
+  chama é a Meta, sem sessão, então não há `auth.uid()` para a policy decidir. A rota
+  confere a assinatura `X-Hub-Signature-256` com `WHATSAPP_APP_SECRET` (sem segredo,
+  503) e fica fora do proxy, como `/api/jobs/`. As checagens que a policy faria moram em
+  `src/features/whatsapp/receber.ts`, em ordem: reenvio → lista de números da prova de
+  conceito (`WHATSAPP_NUMEROS_PERMITIDOS`, vazia = ninguém) → telefone de **um** usuário
+  ativo → tipo `contratante` ou `interno` → escopo que leva a **um** contrato ativo da
+  organização dele.
+- A alimentação nasce `pendente`, com `enviada_por` = o dono do telefone. A conferência
+  continua só pela equipe (`alimentacoes:editar`); o produtor não lê o que mandou.
+- O simulador (`/admin/alimentacoes/whatsapp`, `alimentacoes:criar`) chama o mesmo
+  `receberMensagem` com `canal = simulador`, sem a lista de números (o arquivo é escolhido
+  por quem está logado, como no upload). Auditoria: `criar` em nome do produtor e
+  `simular_whatsapp` em nome de quem simulou.
+
 ## Retenção e descarte
 
 `documento_tipos.retencao_meses` define o prazo por categoria. Uma rotina mensal

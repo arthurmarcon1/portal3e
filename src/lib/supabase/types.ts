@@ -46,6 +46,7 @@ export type Database = {
           arquivo_mime: string
           arquivo_path: string
           atualizado_em: string
+          canal: string
           contrato_id: string
           criado_em: string
           decidida_em: string | null
@@ -53,6 +54,7 @@ export type Database = {
           enviada_por: string
           extracao: Json | null
           id: string
+          mensagem_externa_id: string | null
           motivo_recusa: string | null
           org_id: string
           status: Database["public"]["Enums"]["status_alimentacao"]
@@ -66,6 +68,7 @@ export type Database = {
           arquivo_mime: string
           arquivo_path: string
           atualizado_em?: string
+          canal?: string
           contrato_id: string
           criado_em?: string
           decidida_em?: string | null
@@ -73,6 +76,7 @@ export type Database = {
           enviada_por: string
           extracao?: Json | null
           id?: string
+          mensagem_externa_id?: string | null
           motivo_recusa?: string | null
           org_id: string
           status?: Database["public"]["Enums"]["status_alimentacao"]
@@ -86,6 +90,7 @@ export type Database = {
           arquivo_mime?: string
           arquivo_path?: string
           atualizado_em?: string
+          canal?: string
           contrato_id?: string
           criado_em?: string
           decidida_em?: string | null
@@ -93,6 +98,7 @@ export type Database = {
           enviada_por?: string
           extracao?: Json | null
           id?: string
+          mensagem_externa_id?: string | null
           motivo_recusa?: string | null
           org_id?: string
           status?: Database["public"]["Enums"]["status_alimentacao"]

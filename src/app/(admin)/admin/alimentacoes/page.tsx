@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, ImageIcon, Mic } from "lucide-react";
+import { ChevronRight, ImageIcon, MessageCircle, Mic } from "lucide-react";
 
 import { BadgeStatus } from "@/components/badge-status";
 import { listarAlimentacoes, contratosParaEnvio } from "@/features/alimentacoes/queries";
@@ -35,10 +35,23 @@ export default paginaProtegida(
 
     return (
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-8 lg:py-8">
-        <h1 className="mb-1 text-xl font-semibold">Alimentações</h1>
-        <p className="mb-6 text-sm text-texto-suave">
-          Áudios e fotos que o produtor mandou. Confira a sugestão antes de virar lançamento.
-        </p>
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="mb-1 text-xl font-semibold">Alimentações</h1>
+            <p className="text-sm text-texto-suave">
+              Áudios e fotos que o produtor mandou. Confira a sugestão antes de virar lançamento.
+            </p>
+          </div>
+          {podeEnviar ? (
+            <Link
+              href="/admin/alimentacoes/whatsapp"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-borda bg-fundo px-4 text-sm font-medium shadow-[var(--sombra-card)] hover:bg-fundo-hover"
+            >
+              <MessageCircle aria-hidden strokeWidth={1.75} className="size-4" />
+              WhatsApp (simulador)
+            </Link>
+          ) : null}
+        </div>
 
         {podeEnviar ? (
           <FormularioEnvio contratos={contratos} transcricaoAutomatica={transcricaoDisponivel()} />
@@ -72,7 +85,9 @@ export default paginaProtegida(
                           {a.transcricao ?? (a.tipo === "audio" ? "Áudio sem transcrição" : "Foto sem descrição")}
                         </span>
                         <span className="block text-xs text-texto-suave tabular-nums">
-                          {a.tipo === "audio" ? "Áudio" : "Foto"} · {a.contrato_numero} ·{" "}
+                          {a.tipo === "audio" ? "Áudio" : "Foto"}
+                          {a.canal === "whatsapp" ? " pelo WhatsApp" : a.canal === "simulador" ? " pelo WhatsApp (simulador)" : ""} ·{" "}
+                          {a.contrato_numero} ·{" "}
                           {formatarDataHora(a.criado_em)}
                           {typeof valor === "number" ? ` · sugestão ${MOEDA.format(valor)}` : ""}
                         </span>

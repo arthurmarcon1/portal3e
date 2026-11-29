@@ -399,7 +399,8 @@ Campo: a 3e é o cliente-piloto, com o contrato de Santo Ângelo.
 - [x] Painel previsto × realizado por grupo e por posto; fila de conferência
 - [x] Competência fechada não aceita lançamento; não fecha com conferência pendente
 - [x] RLS: interno com `financeiro` e escopo; contratante nunca (tests/rls/financeiro)
-- [ ] Webhook do WhatsApp + fornecedor de IA (docs/06)
+- [ ] Webhook do WhatsApp + fornecedor de IA (docs/06) — webhook e simulador prontos no
+      Conecta (0036, 2026-11-29); falta a conta na Meta e o fornecedor definitivo da IA
 
 ## Fase 6 — Integrações e escala comercial (contínua)
 

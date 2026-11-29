@@ -303,10 +303,12 @@ custa mais caro.
       banco com colunas explícitas conforme o nível (invariante 10), nunca por select em
       tabela. Falta definir a tabela de níveis (quantos e o que cada um mostra). Hoje o
       contratante não vê nada do financeiro (`adm_financeiro` não tem `financeiro:ver`).
-- [ ] **Número e conta do WhatsApp Business** (API oficial da Meta). Próxima etapa:
-      webhook que grava pelo mesmo caminho de `criarLancamento`, com `origem = whatsapp`
-      e `em_conferencia` quando houver dúvida. Quem envia é reconhecido pelo telefone de
-      `usuarios`.
+- [ ] **Número e conta do WhatsApp Business** (API oficial da Meta). **Webhook pronto
+      (0036, 2026-11-29)** — falta só o app na Meta e as variáveis `WHATSAPP_*`
+      (`.env.example`). Decisão do Arthur (2026-11-29): o WhatsApp grava no **Conecta**
+      (alimentação pendente → conferência → `lancamentos_conecta`), **não** no
+      `lancamentos` do financeiro. Até a conta existir, o simulador em
+      `/admin/alimentacoes/whatsapp` faz o papel do WhatsApp.
 - [ ] **Suporte/Auditoria no financeiro.** O perfil é "somente leitura de tudo", mas
       `financeiro:ver` não foi dado a ele sem decisão — hoje só Admin geral, Financeiro
       (V C E R) e Contratos (V).
@@ -348,6 +350,15 @@ custa mais caro.
       IA já previstas. O Conecta (0030) ficou com `lancamentos_conecta` — o registro do
       produtor, por rubrica. Juntos no branch de demonstração com nomes separados; se
       forem o mesmo conceito, o Conecta passa a gravar no `lancamentos` do financeiro.
+- [ ] **Trava da prova de conceito no WhatsApp real (2026-11-29).** Pela regra LGPD
+      acima, o webhook só aceita os números de `WHATSAPP_NUMEROS_PERMITIDOS` (Arthur e
+      Wesley); **lista vazia = ninguém**. Sai quando houver a decisão formal com a Marcon.
+- [ ] **Quem pode originar pelo WhatsApp — provisório (2026-11-29).** Aceita
+      `contratante` (o produtor) e `interno`; recusa `funcionario` e `empresa` com
+      mensagem. O escopo do usuário tem de levar a **um** contrato; com mais de um, recusa
+      e pede para falar com a equipe (falta decidir como o produtor escolhe o contrato).
+      Se a legenda/áudio não cita a propriedade e o produtor só tem uma, a sugestão usa
+      ela. Confirmar com a Marcon se a empresa também lança pelo WhatsApp.
 - **Provisório, decidido (2026-11-23): cliente = unidade do contrato.** A propriedade
   citada no áudio é procurada entre as unidades do contrato. Rever quando o blueprint
   disser o que é "cliente" no Conecta.

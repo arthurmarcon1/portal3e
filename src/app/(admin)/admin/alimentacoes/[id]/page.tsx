@@ -70,6 +70,11 @@ export default paginaProtegida(
               <p className="mt-1 text-xs text-texto-suave">
                 Contrato {alimentacao.contrato_numero}
                 {alimentacao.enviada_por_nome ? ` · enviado por ${alimentacao.enviada_por_nome}` : ""}
+                {alimentacao.canal === "whatsapp"
+                  ? " · pelo WhatsApp"
+                  : alimentacao.canal === "simulador"
+                    ? " · pelo WhatsApp (simulador)"
+                    : " · pela tela do Portal"}
               </p>
             </div>
 
