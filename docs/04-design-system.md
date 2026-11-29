@@ -309,26 +309,33 @@ por rubrica em barra sóbria e a lista.
 
 ### Início da equipe interna (`/admin`)
 
+Revisão de 2026-11-29 (pedido do Arthur): no desenho de "Cartão de painel".
+
 ```
-Bom dia, Arthur
-Terça-feira, 29 de setembro · Nada aguardando você hoje.   ← só se tudo zerado
+Domingo, 29 de novembro                         [ Novo documento ] [■ Publicar espelhos ]
+Boa noite, Arthur
 
-Sua fila
-  Solicitações                      Ciência
-  [ 2  em aberto com você   > ]     [ 41  ciências pendentes > ]
-  [ 0  sem responsável      > ]     [  3  ciências vencidas  > ]
-  [ 1  solicitação vencida  > ]
-  Documentos                        SST
-  [ 1  rascunho a publicar  > ]     [ 0 ASOs e treinamentos vencidos > ] ...
+[ Solicitações com você  ▣ ] [ Ciências pendentes ▣ ] [ SST vencido ▣ ] [ Alimentações a conferir ▣ ]
+[ 2                        ] [ 41                  ] [ 0             ] [ 3                       ]
+[ 0 sem responsável · 1 venc.] [ 3 vencidas        ] [ 4 vencem em 30d ] [ áudios e fotos do Conecta ]
 
-Ciência em andamento                          Ver todas as pendências
-  Espelho de ponto — 08/2026      Espelho de ponto · prazo 10/09
-  [██████████████████░░]  92%
-  312 de 340 responderam · 28 pendentes
+[ Ciência em andamento                    ▣ ]   [ Resposta da ciência         ▣ ]
+[ Espelho de ponto — 08/2026      312 de 340 ]   [  (rosca 92%)  Responderam 312 ]
+[ ████████████████████░░                     ]   [               Pendentes    28 ]
 
-Atalhos
-  [ Novo documento ] [ Publicar espelhos ] [ Caixa de solicitações ] ...
+[ Pede atenção                            ▣ ]   [ Atalhos                     ▣ ]
+[ ▣ 1 solicitação vencida                 ● ]   [ ▣ Novo documento  ▣ Financeiro ]
+[ ▣ 3 ciências vencidas                   ● ]   [ ▣ Relatórios      ▣ Acessos    ]
 ```
+
+- **Cartões de número:** até quatro, conforme o perfil. Cartão com zero **não some** —
+  "0 vencidos" é informação. Número de alerta acima de zero fica em `--erro`, sempre com
+  o rótulo. Todo cartão abre o destino já no recorte que conta.
+- **Pede atenção:** só o que está acima de zero, do mais urgente ao menos; vazio diz
+  "Tudo em dia". O ponto colorido é adorno — o texto diz o que é.
+- **Rosca:** respondidos × pendentes nas mesmas campanhas da lista ao lado, não no total
+  da organização (o total está no cartão "Ciências pendentes").
+- Os dois botões do topo são os dois primeiros atalhos que o perfil tem.
 
 Cada bloco conforme o perfil (filtro de tela; quem barra é `paginaProtegida` no destino e
 a RLS no número). "Ciência em andamento" agrupa os espelhos individuais de um fechamento

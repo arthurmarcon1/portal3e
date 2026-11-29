@@ -41,6 +41,12 @@ export async function filaDeCiencia(hoje: string) {
   return { pendentes, vencidas };
 }
 
+/** Alimentações do Conecta esperando conferência (a RLS decide quais a pessoa vê). */
+export async function contarAlimentacoesPendentes() {
+  const supabase = await criarClienteServidor();
+  return contar(supabase.from("alimentacoes").select("id", { count: "exact", head: true }).eq("status", "pendente"));
+}
+
 export async function contarRascunhos() {
   const supabase = await criarClienteServidor();
   return contar(supabase.from("documentos").select("id", { count: "exact", head: true }).eq("status", "rascunho"));
