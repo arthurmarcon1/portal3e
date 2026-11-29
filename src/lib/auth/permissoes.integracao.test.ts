@@ -218,6 +218,8 @@ describe("permissoesDoUsuario — fail-closed é intencional", () => {
               error: null,
             })
           : resposta({ data: null, error: { message: "conexão perdida" } }),
+      // Desde a 0031 as permissões vêm de `minhas_permissoes()`: o erro tem de vir por ali também.
+      rpc: () => resposta({ data: null, error: { message: "conexão perdida" } }),
     };
     vi.resetModules();
     const { permissoesDoUsuario, exigirPermissao } = await import("./sessao");
