@@ -83,7 +83,8 @@ export function numeroPorExtenso(palavras: string[]): number | null {
 
 /** "320", "320,50", "1.500", "1.500,00", "2,5" (com "mil" depois) → número. */
 function numeroEscrito(bruto: string): number | null {
-  let s = bruto.trim();
+  // A pontuação da frase gruda no número: "total R$ 320,00, abastecimento".
+  let s = bruto.trim().replace(/[.,]+$/, "");
   if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
   else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
   const n = Number(s);

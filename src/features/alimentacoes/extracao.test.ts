@@ -60,6 +60,9 @@ describe("valor", () => {
     ["trezentos e vinte reais de gasolina", 320],
     ["dois mil e quinhentos reais", 2500],
     ["cem pila", 100],
+    ["gasolina 54,2 litros, total R$ 320,00, abastecimento", 320],
+    ["deu R$ 1.500.", 1500],
+    ["foram 320 reais.", 320],
   ])("%s → %d", (texto, esperado) => {
     expect(extrairValor(texto)).toBe(esperado);
   });
