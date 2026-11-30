@@ -38,7 +38,7 @@ export function Rosca({
   const umaSo = desenhadas.length === 1;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-5">
       <div className="relative mx-auto size-40 shrink-0 sm:mx-0">
         <svg viewBox="0 0 120 120" role="img" aria-label={rotuloAcessivel} className="size-full -rotate-90">
           <circle cx="60" cy="60" r={RAIO} fill="none" stroke="var(--fundo-alt)" strokeWidth={ESPESSURA} />
@@ -61,12 +61,14 @@ export function Rosca({
           <span className="text-xs text-texto-suave">{legendaCentro}</span>
         </div>
       </div>
-      <ul className="grid min-w-44 flex-1 gap-2.5 text-sm">
+      {/* A legenda encolhe até a largura do card (min-w-0 + basis): o rótulo
+          quebra linha, o valor nunca — senão o número vaza para fora do card. */}
+      <ul className="grid min-w-0 flex-1 basis-52 gap-2.5 text-sm">
         {fatias.map((f) => (
-          <li key={f.chave} className="flex items-center gap-2.5">
-            <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: f.cor }} />
-            <span className="min-w-0 flex-1 truncate text-texto-suave">{f.rotulo}</span>
-            <span className={cn("font-semibold tabular-nums", f.destaque)}>{formatar(f.valor)}</span>
+          <li key={f.chave} className="flex items-start gap-2.5">
+            <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ backgroundColor: f.cor }} />
+            <span className="min-w-0 flex-1 text-texto-suave">{f.rotulo}</span>
+            <span className={cn("shrink-0 font-semibold whitespace-nowrap tabular-nums", f.destaque)}>{formatar(f.valor)}</span>
           </li>
         ))}
       </ul>

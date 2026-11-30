@@ -234,7 +234,7 @@ export function RoscaDoMes({ painel, icone }: { painel: Painel; icone: LucideIco
         tom="azul"
       />
 
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-5">
         <div className="relative mx-auto size-44 shrink-0 sm:mx-0">
           <svg
             viewBox="0 0 120 120"
@@ -263,12 +263,16 @@ export function RoscaDoMes({ painel, icone }: { painel: Painel; icone: LucideIco
           </div>
         </div>
 
-        <ul className="grid min-w-52 flex-1 gap-2.5 text-sm">
+        {/* Encolhe até a largura do card: o rótulo quebra linha, o valor nunca
+            — antes a lista media o texto inteiro e o valor vazava do card. */}
+        <ul className="grid min-w-0 flex-1 basis-52 gap-2.5 text-sm">
           {itens.map((p) => (
-            <li key={p.chave} className="flex items-center gap-2.5">
-              <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: CORES_COMPOSICAO[p.chave] }} />
-              <span className="min-w-0 flex-1 truncate text-texto-suave">{p.rotulo}</span>
-              <span className={cn("font-semibold tabular-nums", p.valor < 0 && "text-erro")}>{formatarReais(p.valor)}</span>
+            <li key={p.chave} className="flex items-start gap-2.5">
+              <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ backgroundColor: CORES_COMPOSICAO[p.chave] }} />
+              <span className="min-w-0 flex-1 text-texto-suave">{p.rotulo}</span>
+              <span className={cn("shrink-0 font-semibold whitespace-nowrap tabular-nums", p.valor < 0 && "text-erro")}>
+                {formatarReais(p.valor)}
+              </span>
             </li>
           ))}
         </ul>
