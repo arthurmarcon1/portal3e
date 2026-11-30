@@ -336,7 +336,10 @@ custa mais caro.
       o produtor, perfil "Gestor do contrato"); **funcionário** = os postos da planilha. No dev
       (`npm run demo:santo-angelo:nuvem`): uma unidade "sede (provisório)" e **um**
       funcionário **fictício** no cargo Visitador — dado real de funcionário não entra em
-      banco desta fase (CLAUDE.md). Falta: o local real de trabalho (unidade) e se o
+      banco desta fase (CLAUDE.md). Os outros quatro postos da planilha ganharam pessoas
+      também fictícias em `npm run demo:santo-angelo:equipe:nuvem` (equipe em
+      `scripts/demo-santo-angelo-equipe.json`, que também gera os espelhos com
+      `gerar-espelhos-demo.mjs --equipe=`). Falta: o local real de trabalho (unidade) e se o
       cliente da Prefeitura é o gestor ou o fiscal do contrato. O modelo da Marcon (empresa
       + produtor) segue no contrato provisório do Conecta.
 - [ ] **Santo Ângelo — dados reais.** O contrato, o contratante e as duas propriedades

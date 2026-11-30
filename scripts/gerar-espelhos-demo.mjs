@@ -3,6 +3,10 @@
  * Espelhos de ponto FICTÍCIOS para demonstração da publicação em lote (F4.1).
  *
  *   node scripts/gerar-espelhos-demo.mjs [--contrato=042] [--competencia=2026-08] [--saida=demo/espelhos]
+ *   node scripts/gerar-espelhos-demo.mjs --equipe=scripts/demo-santo-angelo-equipe.json --competencia=2026-11
+ *
+ * Sem `--equipe`, as pessoas vêm do seed. Com ela, vêm do JSON — para
+ * contrato criado fora do seed, como Santo Ângelo (equipe também fictícia).
  *
  * Um PDF por pessoa com alocação vigente no contrato, A4 retrato, no formato
  * de um espelho mensal já fechado: cabeçalho da empresa, dados do
@@ -47,6 +51,7 @@ function argumento(nome, padrao) {
 const CONTRATO = argumento("contrato", "042");
 const COMPETENCIA = argumento("competencia", "2026-08");
 const SAIDA = path.resolve(RAIZ, argumento("saida", "demo/espelhos"), COMPETENCIA);
+const EQUIPE = argumento("equipe", null);
 
 if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(COMPETENCIA)) {
   console.error(`Competência inválida: ${COMPETENCIA}. Use aaaa-mm.`);
@@ -100,6 +105,17 @@ async function lerSeed() {
       .filter((a) => a.contrato_id === contrato.id && a.status !== "encerrada")
       .map((a) => ({ ...pessoas.get(a.pessoa_id), ...a, unidade: unidades.get(a.unidade_id) }))
       .sort((a, b) => a.matricula.localeCompare(b.matricula)),
+  };
+}
+
+/** A mesma forma de `lerSeed()`, lida de um JSON de equipe fictícia. */
+async function lerEquipe(arquivo) {
+  const e = JSON.parse(await readFile(path.resolve(RAIZ, arquivo), "utf8"));
+  return {
+    empresa: e.empresa,
+    contrato: e.contrato,
+    contratante: e.contratante,
+    funcionarios: e.funcionarios.map((f) => ({ ...f, unidade: e.unidade })).sort((a, b) => a.matricula.localeCompare(b.matricula)),
   };
 }
 
@@ -391,7 +407,7 @@ function espelho({ empresa, contrato, contratante, f, ano, mes, linhas, totais, 
 
 // ---------------------------------------------------------------------
 
-const { empresa, contrato, contratante, funcionarios } = await lerSeed();
+const { empresa, contrato, contratante, funcionarios } = EQUIPE ? await lerEquipe(EQUIPE) : await lerSeed();
 const [ano, mes] = COMPETENCIA.split("-").map(Number);
 // Fechamento no 3º dia do mês seguinte, como faria o DP.
 const fechadoEm = formatarData(new Date(Date.UTC(ano, mes, 3)).toISOString().slice(0, 10));
@@ -403,4 +419,4 @@ for (const f of funcionarios) {
   await renderToFile(espelho({ empresa, contrato, contratante, f, ano, mes, linhas, totais, fechadoEm }), arquivo);
   console.log(`${path.relative(RAIZ, arquivo)}  ${f.matricula}  ${f.nome}`);
 }
-console.log(`\n${funcionarios.length} espelhos do contrato ${CONTRATO}, competência ${COMPETENCIA}, em ${path.relative(RAIZ, SAIDA)}/`);
+console.log(`\n${funcionarios.length} espelhos do contrato ${contrato.numero}, competência ${COMPETENCIA}, em ${path.relative(RAIZ, SAIDA)}/`);

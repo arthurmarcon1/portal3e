@@ -1,0 +1,14 @@
+{
+  "_leia": "Equipe FICTÍCIA do contrato Santo Ângelo 2026 no dev da nuvem — nomes '(teste)', CPFs inventados com dígito válido, fora da faixa do seed (CLAUDE.md). Lida por demo-santo-angelo-equipe-nuvem.mjs (cria no banco) e por gerar-espelhos-demo.mjs --equipe= (gera os PDFs). Carla já existe (demo-santo-angelo-nuvem.mjs) e entra aqui só para ganhar espelho.",
+  "empresa": { "nome": "3e Gestão de Pessoas", "cnpj": "09876543000141" },
+  "contrato": { "numero": "Santo Ângelo 2026" },
+  "contratante": { "nome": "Prefeitura de Santo Ângelo", "cnpj": null },
+  "unidade": { "id": "cb8949c2-956d-4c22-b370-b351366d032d", "nome": "Prefeitura de Santo Ângelo — sede (provisório)", "cidade": "Santo Ângelo", "uf": "RS" },
+  "funcionarios": [
+    { "id": "5327e3ea-4021-4077-bc1f-c1720f9f9adc", "pessoa_id": "8b3674fe-c8d1-4149-8374-c4200c7ef31c", "nome": "Carla Mendes (teste)", "cpf": "02000555268", "matricula": "SA-3E-001", "funcao": "Visitador", "data_inicio": "2026-11-01", "status": "ativa", "ja_existe": true },
+    { "id": "6a1d2c3e-1b0f-4d61-9f0e-3e5a00000002", "pessoa_id": "7b2e3d4f-2c1a-4e72-8a1f-3e5a00000002", "alocacao_id": "8c3f4e5a-3d2b-4f83-9b2a-3e5a00000002", "nome": "Marcos Oliveira (teste)", "cpf": "02000555349", "matricula": "SA-3E-002", "funcao": "Coordenador", "data_inicio": "2026-11-01", "status": "ativa" },
+    { "id": "6a1d2c3e-1b0f-4d61-9f0e-3e5a00000003", "pessoa_id": "7b2e3d4f-2c1a-4e72-8a1f-3e5a00000003", "alocacao_id": "8c3f4e5a-3d2b-4f83-9b2a-3e5a00000003", "nome": "Juliana Rocha (teste)", "cpf": "02000555420", "matricula": "SA-3E-003", "funcao": "Visitador", "data_inicio": "2026-11-01", "status": "ativa" },
+    { "id": "6a1d2c3e-1b0f-4d61-9f0e-3e5a00000004", "pessoa_id": "7b2e3d4f-2c1a-4e72-8a1f-3e5a00000004", "alocacao_id": "8c3f4e5a-3d2b-4f83-9b2a-3e5a00000004", "nome": "Ana Souza (teste)", "cpf": "02000555691", "matricula": "SA-3E-004", "funcao": "Atendente", "data_inicio": "2026-11-01", "status": "ativa" },
+    { "id": "6a1d2c3e-1b0f-4d61-9f0e-3e5a00000005", "pessoa_id": "7b2e3d4f-2c1a-4e72-8a1f-3e5a00000005", "alocacao_id": "8c3f4e5a-3d2b-4f83-9b2a-3e5a00000005", "nome": "Rafael Costa (teste)", "cpf": "02000555772", "matricula": "SA-3E-005", "funcao": "Educador social", "data_inicio": "2026-11-01", "status": "ativa" }
+  ]
+}
