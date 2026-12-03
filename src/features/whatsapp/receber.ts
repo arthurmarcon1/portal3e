@@ -245,9 +245,12 @@ async function sugerir(
     hoje: new Date(`${hojeEmBrasilia()}T12:00:00Z`),
   });
 
+  // Escopo no contrato inteiro (o cliente, como a Prefeitura) e o contrato
+  // com um local só: é ele. Continua sendo sugestão — a equipe confere.
   const daPropria = unidades.filter((u) => contexto.unidadesDoUsuario.includes(u.id));
-  if (!extracao.unidade_id && daPropria.length === 1) {
-    extracao.unidade_id = daPropria[0].id;
+  const unicaPossivel = daPropria.length === 1 ? daPropria[0] : unidades.length === 1 ? unidades[0] : null;
+  if (!extracao.unidade_id && unicaPossivel) {
+    extracao.unidade_id = unicaPossivel.id;
     extracao.faltou = extracao.faltou.filter((f) => f !== "cliente");
   }
 
