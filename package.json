@@ -16,6 +16,7 @@
     "conecta:demo:nuvem": "node scripts/conecta-demo-nuvem.mjs",
     "demo:santo-angelo:nuvem": "node scripts/demo-santo-angelo-nuvem.mjs",
     "demo:santo-angelo:equipe:nuvem": "node scripts/demo-santo-angelo-equipe-nuvem.mjs",
+    "demo:marcon:nuvem": "node scripts/demo-marcon-nuvem.mjs",
     "backup:producao": "node scripts/backup-producao.mjs"
   },
   "dependencies": {

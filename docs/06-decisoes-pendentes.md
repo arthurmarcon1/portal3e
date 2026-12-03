@@ -348,6 +348,19 @@ custa mais caro.
 - [ ] **Rubricas** — lista provisória do Arthur (combustível, venda de gado, venda de
       grãos, insumos e materiais, manutenção, folha e encargos, arrendamento, frete,
       outras), com palavras-chave inventadas para a extração. Validar com a Marcon.
+- [ ] **Rubrica de entrada ou de saída (2026-12-03).** "Venda de gado" e "Venda de
+      grãos" são dinheiro que entra; as outras sete, dinheiro que sai. A rubrica não diz
+      qual é, e o painel soma tudo: na demo da Marcon, dezembro mostra "Lançado no mês R$
+      93.100" juntando R$ 61.200 de boi vendido com R$ 31.900 de custo. Falta decidir se a
+      rubrica ganha natureza (entrada/saída) e o painel mostra entradas, saídas e saldo.
+      É migração (coluna em `rubricas`) e muda a função `lancamentos_conecta_do_escopo()`.
+- [ ] **Demo da Marcon no Campo (2026-12-03)** — `npm run demo:marcon:nuvem`
+      (`scripts/demo-marcon.json`): a Marcon como empresa com 3 contratos de fazenda
+      (Boa Vista, Santa Clara, Cerro Azul), um produtor e dois peões por fazenda, e
+      lançamentos de outubro a dezembro, todos **fictícios**. Os lançamentos de exemplo
+      entram já conferidos pelo Admin geral do seed, com áudio de silêncio e
+      `canal = 'simulador'`. Cria também o Admin geral do gerente (`gerente@demo.portal3e`,
+      troca a senha no primeiro acesso).
 - [ ] **Quem confere na Marcon** — por ora só o Admin geral tem `alimentacoes`
       (docs/02). Quando se souber, é `insert` em `perfil_permissoes`, não migração.
 - [ ] **Ciclo de vida do lançamento** — estorno, correção, exclusão. Hoje o lançamento

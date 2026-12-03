@@ -1,0 +1,72 @@
+{
+  "_leia": "Marcon no Campo FICTÍCIA no dev da nuvem: a Marcon como empresa que opera 3 contratos de fazendas diferentes, cada uma com o seu produtor e peões. Nomes '(teste)', CPFs inventados com dígito válido fora da faixa do seed, valores inventados. Lida por demo-marcon-nuvem.mjs. Os ids saem do campo 'chave' (UUID determinístico): rodar de novo não duplica.",
+  "marcon": { "chave": "marcon", "nome": "Marcon no Campo (teste)", "email": "gestor@marcon.portal3e" },
+  "gerente": { "chave": "gerente", "nome": "Gerente — demonstração (teste)", "email": "gerente@demo.portal3e" },
+  "fazendas": [
+    {
+      "chave": "boa-vista",
+      "contrato": "Marcon — Fazenda Boa Vista",
+      "contratante": "João Pereira — Fazenda Boa Vista (teste)",
+      "unidade": "Fazenda Boa Vista (teste)",
+      "cidade": "São Luiz Gonzaga",
+      "produtor": { "nome": "João Pereira (teste)", "email": "produtor.boavista@marcon.portal3e" },
+      "peoes": [
+        { "nome": "Luís Carvalho (teste)", "cpf": "03000777180", "matricula": "MC-001", "funcao": "Capataz" },
+        { "nome": "Diego Ramos (teste)", "cpf": "03000777261", "matricula": "MC-002", "funcao": "Peão de campo" }
+      ],
+      "lancamentos": [
+        { "mes": "2026-10", "dia": 6, "rubrica": "venda_gado", "valor": 48500, "texto": "Vendi 32 novilhos no leilão de São Luiz, deu 48 mil e 500." },
+        { "mes": "2026-10", "dia": 14, "rubrica": "insumos", "valor": 2340, "texto": "Comprei sal mineral pro gado, 2.340 reais." },
+        { "mes": "2026-10", "dia": 22, "rubrica": "combustivel", "valor": 890, "texto": "Abasteci a caminhonete, 890 de diesel." },
+        { "mes": "2026-11", "dia": 5, "rubrica": "folha", "valor": 6200, "texto": "Paguei o salário dos peões, 6.200 reais." },
+        { "mes": "2026-11", "dia": 12, "rubrica": "insumos", "valor": 1780, "texto": "Vacina da aftosa pro rebanho, 1.780." },
+        { "mes": "2026-11", "dia": 25, "rubrica": "combustivel", "valor": 760, "texto": "Gasolina da moto e da caminhonete, 760 reais." },
+        { "mes": "2026-12", "dia": 1, "rubrica": "venda_gado", "valor": 61200, "texto": "Vendi 40 bois gordos pro frigorífico, 61 mil e 200." },
+        { "mes": "2026-12", "dia": 2, "rubrica": "frete", "valor": 3400, "texto": "Frete do caminhão que levou os bois, 3.400." }
+      ]
+    },
+    {
+      "chave": "santa-clara",
+      "contrato": "Marcon — Estância Santa Clara",
+      "contratante": "Maria Fernandes — Estância Santa Clara (teste)",
+      "unidade": "Estância Santa Clara (teste)",
+      "cidade": "Santo Ângelo",
+      "produtor": { "nome": "Maria Fernandes (teste)", "email": "produtora.santaclara@marcon.portal3e" },
+      "peoes": [
+        { "nome": "Paulo Weber (teste)", "cpf": "03000777342", "matricula": "MC-003", "funcao": "Tratorista" },
+        { "nome": "Sérgio Lopes (teste)", "cpf": "03000777423", "matricula": "MC-004", "funcao": "Operador de máquinas" }
+      ],
+      "lancamentos": [
+        { "mes": "2026-10", "dia": 3, "rubrica": "insumos", "valor": 38000, "texto": "Semente de soja pro plantio, 38 mil reais." },
+        { "mes": "2026-10", "dia": 10, "rubrica": "arrendamento", "valor": 22000, "texto": "Paguei o arrendamento da área de baixo, 22 mil." },
+        { "mes": "2026-10", "dia": 20, "rubrica": "combustivel", "valor": 5600, "texto": "Diesel do plantio, 5.600 reais." },
+        { "mes": "2026-11", "dia": 4, "rubrica": "insumos", "valor": 27400, "texto": "Adubo e ureia, 27 mil e 400." },
+        { "mes": "2026-11", "dia": 15, "rubrica": "folha", "valor": 7800, "texto": "Salário do tratorista e do operador, 7.800." },
+        { "mes": "2026-11", "dia": 27, "rubrica": "manutencao", "valor": 4300, "texto": "Conserto da plantadeira na oficina, 4.300." },
+        { "mes": "2026-12", "dia": 1, "rubrica": "insumos", "valor": 15900, "texto": "Herbicida pra soja, 15.900 reais." },
+        { "mes": "2026-12", "dia": 2, "rubrica": "combustivel", "valor": 6100, "texto": "Abastecimento do trator e do pulverizador, 6.100 de diesel." }
+      ]
+    },
+    {
+      "chave": "cerro-azul",
+      "contrato": "Marcon — Fazenda Cerro Azul",
+      "contratante": "Antônio Schmitt — Fazenda Cerro Azul (teste)",
+      "unidade": "Fazenda Cerro Azul (teste)",
+      "cidade": "Giruá",
+      "produtor": { "nome": "Antônio Schmitt (teste)", "email": "produtor.cerroazul@marcon.portal3e" },
+      "peoes": [
+        { "nome": "Elias Moraes (teste)", "cpf": "03000777504", "matricula": "MC-005", "funcao": "Capataz" },
+        { "nome": "Tiago Nunes (teste)", "cpf": "03000777695", "matricula": "MC-006", "funcao": "Peão de campo" }
+      ],
+      "lancamentos": [
+        { "mes": "2026-10", "dia": 8, "rubrica": "venda_graos", "valor": 54000, "texto": "Entreguei o trigo na cooperativa, 54 mil reais." },
+        { "mes": "2026-10", "dia": 9, "rubrica": "frete", "valor": 4200, "texto": "Frete do trigo até a cooperativa, 4.200." },
+        { "mes": "2026-11", "dia": 6, "rubrica": "venda_gado", "valor": 23800, "texto": "Vendi 15 terneiros, 23 mil e 800." },
+        { "mes": "2026-11", "dia": 18, "rubrica": "combustivel", "valor": 1950, "texto": "Diesel do trator, 1.950 reais." },
+        { "mes": "2026-11", "dia": 28, "rubrica": "folha", "valor": 5400, "texto": "Salário do capataz e do peão, 5.400." },
+        { "mes": "2026-12", "dia": 1, "rubrica": "insumos", "valor": 3600, "texto": "Ração pro gado de inverno, 3.600." },
+        { "mes": "2026-12", "dia": 2, "rubrica": "manutencao", "valor": 2900, "texto": "Troquei dois pneus do trator, 2.900." }
+      ]
+    }
+  ]
+}
