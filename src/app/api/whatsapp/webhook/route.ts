@@ -1,7 +1,7 @@
 import { after } from "next/server";
 
 import { baixarMidia, enviarTexto } from "@/features/whatsapp/cloud-api";
-import { assinaturaValida, mensagensDoWebhook, mesmoSegredo } from "@/features/whatsapp/mensagem";
+import { assinaturaValida, destinoDaResposta, mensagensDoWebhook, mesmoSegredo } from "@/features/whatsapp/mensagem";
 import { receberMensagem } from "@/features/whatsapp/receber";
 
 /**
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
       for (const mensagem of mensagens) {
         try {
           const recebido = await receberMensagem(mensagem, { canal: "whatsapp", obterMidia: baixarMidia });
-          if (recebido.resposta) await enviarTexto(mensagem.de, recebido.resposta);
+          if (recebido.resposta) await enviarTexto(destinoDaResposta(mensagem.de), recebido.resposta);
         } catch (erro) {
           console.error("[whatsapp] mensagem não processada", mensagem.id, erro);
         }

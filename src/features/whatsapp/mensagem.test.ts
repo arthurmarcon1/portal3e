@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   assinaturaValida,
+  destinoDaResposta,
   mensagensDoWebhook,
   mesmoSegredo,
   numerosPermitidos,
@@ -109,5 +110,23 @@ describe("mensagensDoWebhook", () => {
     expect(mensagensDoWebhook(null)).toEqual([]);
     expect(mensagensDoWebhook({ entry: "x" })).toEqual([]);
     expect(mensagensDoWebhook(webhook([{ sem: "id" }]))).toEqual([]);
+  });
+});
+
+describe("destinoDaResposta", () => {
+  it("celular do Brasil sem o nono dígito volta com ele (senão a Meta recusa: 131030)", () => {
+    expect(destinoDaResposta("555599900001")).toBe("5555999900001");
+  });
+
+  it("celular do Brasil já com o nono dígito fica igual", () => {
+    expect(destinoDaResposta("5555999900001")).toBe("5555999900001");
+  });
+
+  it("número de fora do Brasil não é mexido", () => {
+    expect(destinoDaResposta("16315551181")).toBe("16315551181");
+  });
+
+  it("fixo do Brasil (começa em 2–5) não ganha 9", () => {
+    expect(destinoDaResposta("555532123456")).toBe("555532123456");
   });
 });

@@ -30,6 +30,20 @@ export function telefoneCanonico(bruto: string | null | undefined): string {
   return d;
 }
 
+/**
+ * Para onde responder. O WhatsApp entrega celular brasileiro antigo SEM o nono
+ * dígito (`555599900001`), mas a Meta compara o destino com a forma COM o 9 —
+ * respondendo ao `from` cru, a lista de destinatários do número de teste
+ * recusa (erro 131030), embora seja a mesma pessoa. Celular do Brasil vai
+ * sempre como 55 + DDD + 9 dígitos; qualquer outro número volta como veio.
+ */
+export function destinoDaResposta(from: string): string {
+  const d = from.replace(/\D/g, "");
+  if (d.length !== 12 || !d.startsWith("55")) return d;
+  const local = telefoneCanonico(d);
+  return local.length === 11 ? `55${local}` : d;
+}
+
 /** "55999123456" → "(55) •••••-3456": o suficiente para a equipe reconhecer, sem gravar o número inteiro no log. */
 export function telefoneMascarado(bruto: string): string {
   const d = telefoneCanonico(bruto);
