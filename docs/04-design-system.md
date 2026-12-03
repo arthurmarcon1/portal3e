@@ -307,6 +307,14 @@ não tem não aparece; com uma aba só, a barra some. Os painéis usam o cartão
 (`src/components/conecta/painel-de-lancamentos.tsx`): um mês por vez, o total, a divisão
 por rubrica em barra sóbria e a lista.
 
+O **início da empresa** (`/empresa`) tem, abaixo dos números, quatro cartões de gráfico
+no desenho do admin (`CabecalhoDeCard`, `src/components/cabecalho-de-card.tsx`, e a
+`Rosca`) — pedido do Arthur, 2026-12-03: lançado por mês (seis meses, colunas com o
+valor escrito), por rubrica no mês (rosca), quadro por função (barras com o número) e
+pedidos por situação (rosca: em andamento, atendidos, recusados ou cancelados). Só o
+que a empresa já recebe das funções de 0033; **nada do financeiro da 3e** (docs/06,
+2026-11-27). Contas puras em `src/features/empresa/painel.ts`.
+
 ### Início da equipe interna (`/admin`)
 
 Revisão de 2026-11-29 (pedido do Arthur): no desenho de "Cartão de painel".

@@ -6,18 +6,23 @@ import { CartaoNumero } from "@/components/cartao-numero";
 import { lancamentosDoEscopo } from "@/features/alimentacoes/do-escopo";
 import { competencias, doMes, rotuloDoMes, total } from "@/features/alimentacoes/resumo";
 import { totalDePessoas } from "@/features/contratante/quadro";
+import { lancadoPorMes, pedidosPorGrupo, quadroPorFuncao } from "@/features/empresa/painel";
 import { pedidosDaEmpresa, propriedadesDaEmpresa, quadroDaEmpresa } from "@/features/empresa/queries";
 import { formatarReais } from "@/features/financeiro/painel";
 import { temPermissao } from "@/lib/auth/sessao";
 import { paginaProtegida } from "@/lib/auth/pagina-protegida";
+
+import { LancadoPorMes, PedidosPorSituacao, QuadroPorFuncao, RubricasDoMes } from "./graficos";
 
 export const metadata: Metadata = { title: "Início · Portal 3e" };
 
 const EM_ANDAMENTO = new Set(["aberta", "em_analise", "pendente_solicitante"]);
 
 /**
- * Início da empresa: quatro números e as propriedades. Cada bloco só aparece
- * se o perfil tem o módulo; o dado vem recortado pelo banco (0033).
+ * Início da empresa: quatro números, os gráficos da operação e as
+ * propriedades. Cada bloco só aparece se o perfil tem o módulo; o dado vem
+ * recortado pelo banco (0033). Gráfico só do que a empresa já vê — nada do
+ * financeiro da 3e (docs/06, 2026-11-27).
  */
 export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa(_props, usuario) {
   const [veContratos, veLancamentos, vePessoas, vePedidos] = await Promise.all([
@@ -84,6 +89,15 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
           />
         ) : null}
       </div>
+
+      {lancamentos || quadro || pedidos ? (
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          {lancamentos ? <LancadoPorMes meses={lancadoPorMes(lancamentos)} atual={mes} /> : null}
+          {lancamentos ? <RubricasDoMes lancamentos={doMesAtual} mes={mes} /> : null}
+          {quadro ? <QuadroPorFuncao funcoes={quadroPorFuncao(quadro)} /> : null}
+          {pedidos ? <PedidosPorSituacao grupos={pedidosPorGrupo(pedidos)} /> : null}
+        </div>
+      ) : null}
 
       {propriedades ? (
         <section className="mt-8">
