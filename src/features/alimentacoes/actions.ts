@@ -217,6 +217,8 @@ export async function conferirAlimentacao(entrada: unknown): Promise<Resultado<{
       p_descricao: v.descricao,
       p_valor: v.valor,
       p_competencia: v.competencia,
+      p_custo_de: v.custo_de,
+      p_responsavel: v.custo_de === "empresa" ? (v.responsavel ?? undefined) : undefined,
     });
     if (error) {
       if (error.code === "P0002") return { ok: false, erro: "Esta alimentação já foi decidida, ou você não pode conferi-la." };
@@ -225,7 +227,9 @@ export async function conferirAlimentacao(entrada: unknown): Promise<Resultado<{
           ok: false,
           erro: /rubrica/i.test(error.message)
             ? "Escolha uma rubrica ativa."
-            : "O cliente escolhido não pertence ao contrato desta alimentação.",
+            : /custo/i.test(error.message)
+              ? "Diga se o custo é da propriedade ou da empresa."
+              : "O cliente escolhido não pertence ao contrato desta alimentação.",
         };
       }
       if (error.code === "42501") return { ok: false, erro: "Você não tem permissão para conferir alimentações." };
@@ -242,6 +246,8 @@ export async function conferirAlimentacao(entrada: unknown): Promise<Resultado<{
         unidade_id: v.unidade_id ?? null,
         valor: v.valor,
         competencia: v.competencia,
+        custo_de: v.custo_de,
+        responsavel: v.custo_de === "empresa" ? v.responsavel : null,
       },
     });
     revalidar(v.id);

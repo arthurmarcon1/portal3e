@@ -144,6 +144,9 @@ beforeAll(async () => {
     p_descricao: "Gasolina da caminhonete (teste empresa)",
     p_valor: 320,
     p_competencia: "2026-11-01",
+    // Custo da EMPRESA (0037): a empresa vê; o produtor, não (produtor.integracao).
+    p_custo_de: "empresa",
+    p_responsavel: "Técnico de campo (teste)",
   });
   if (conferida.error) throw new Error(`fixture (conferir): ${conferida.error.message}`);
 }, 60_000);
@@ -191,13 +194,16 @@ describe("funções da empresa: colunas de docs/02, e só do escopo", () => {
     expect(doAdmin).toEqual([{ titulo: TEXTO_DO_PEDIDO }]);
   });
 
-  it("lançamentos: o conferido da Estância Aurora, sem transcrição", async () => {
+  it("lançamentos: o conferido da Estância Aurora, com o custo da empresa e quem teve, sem transcrição", async () => {
     const { data, error } = await empresa.rpc("lancamentos_conecta_do_escopo");
     expect(error).toBeNull();
     const linha = data!.find((l) => l.unidade_id === ESTANCIA_AURORA && l.descricao.includes("teste empresa"));
     expect(linha).toBeDefined();
     expect(Object.keys(linha!).sort()).toEqual([...CAMPOS_DO_LANCAMENTO].sort());
     expect(Number(linha!.valor)).toBe(320);
+    expect(linha!.custo_de).toBe("empresa");
+    expect(linha!.responsavel).toBe("Técnico de campo (teste)");
+    expect(linha!.rubrica_chave).toBe("combustivel");
     expect(JSON.stringify(data)).not.toContain("TRANSCRICAO-TESTE-EMPRESA");
   });
 

@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
 
@@ -22,6 +22,12 @@ type Opcao = { id: string; nome: string };
 
 /** Sentinela do select de cliente: o Select não aceita valor vazio. */
 const SEM_CLIENTE = "sem-cliente";
+
+/** 0037: o mesmo gasto pode ser da propriedade ou da empresa que foi atendê-la. */
+const OPCOES_DE_CUSTO: Opcao[] = [
+  { id: "propriedade", nome: "Da propriedade (gasto no cliente)" },
+  { id: "empresa", nome: "Da empresa, para atender o cliente" },
+];
 
 const ROTULO_FALTOU: Record<Extracao["faltou"][number], string> = {
   cliente: "cliente",
@@ -55,7 +61,7 @@ export function PainelConferencia({
     handleSubmit,
     getValues,
     formState: { errors, isSubmitting },
-  } = useForm<z.input<typeof esquemaConferencia>>({
+  } = useForm<z.input<typeof esquemaConferencia>, unknown, z.output<typeof esquemaConferencia>>({
     resolver: zodResolver(esquemaConferencia),
     values: {
       id,
@@ -64,8 +70,11 @@ export function PainelConferencia({
       descricao: extracao?.descricao ?? "",
       valor: extracao?.valor ?? "",
       competencia: extracao?.competencia?.slice(0, 7) ?? "",
+      custo_de: "propriedade",
+      responsavel: "",
     },
   });
+  const daEmpresa = useWatch({ control, name: "custo_de" }) === "empresa";
 
   async function conferir() {
     setErroGeral(null);
@@ -118,6 +127,27 @@ export function PainelConferencia({
             />
           )}
         />
+        <Controller
+          control={control}
+          name="custo_de"
+          render={({ field }) => (
+            <CampoSelecao
+              rotulo="De quem é o custo"
+              opcoes={OPCOES_DE_CUSTO}
+              valor={field.value ?? "propriedade"}
+              aoMudar={field.onChange}
+              erro={errors.custo_de?.message}
+            />
+          )}
+        />
+        {daEmpresa ? (
+          <CampoTexto
+            rotulo="Quem teve o custo (opcional)"
+            dica="Ex.: quem fez a visita ou a viagem."
+            erro={errors.responsavel?.message}
+            {...register("responsavel")}
+          />
+        ) : null}
         <CampoTexto rotulo="Descrição" erro={errors.descricao?.message} {...register("descricao")} />
         <div className="grid gap-x-3 sm:grid-cols-2">
           <CampoTexto

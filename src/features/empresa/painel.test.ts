@@ -13,10 +13,13 @@ const lancamento = (competencia: string, valor: number): LancamentoDoEscopo => (
   unidade_id: null,
   unidade_nome: null,
   rubrica: "Combustível",
+  rubrica_chave: "combustivel",
   descricao: "",
   valor,
   competencia,
   lancado_em: "2026-12-01T00:00:00Z",
+  custo_de: "propriedade",
+  responsavel: null,
 });
 
 describe("lancadoPorMes", () => {

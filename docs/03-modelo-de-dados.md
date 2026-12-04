@@ -660,6 +660,21 @@ manda áudio ou foto; a equipe confere a sugestão antes de virar registro.
   por quem está logado, como no upload). Auditoria: `criar` em nome do produtor e
   `simular_whatsapp` em nome de quem simulou.
 
+### Custo da empresa (0037)
+
+- `lancamentos_conecta.custo_de` (`propriedade` · `empresa`) e `responsavel` (texto
+  livre, opcional). O mesmo gasto — gasolina, alimentação — pode ser **da propriedade**
+  (gasto no cliente) ou **da empresa** que foi atendê-la (a viagem, a visita), com quem
+  teve o custo. Tudo o que existia antes é da propriedade (default).
+- Quem decide é quem confere: `conferir_alimentacao()` ganhou `p_custo_de` e
+  `p_responsavel`, com default. A assinatura de 6 argumentos saiu (drop) — uma sobrecarga
+  com default deixaria a chamada antiga ambígua.
+- `lancamentos_conecta_do_escopo()` devolve também `rubrica_chave`, `custo_de` e
+  `responsavel`. **A empresa vê os dois custos; o produtor só o da propriedade** — o
+  custo da empresa para atendê-lo é dado da empresa (provisório, docs/06). Teste:
+  `tests/rls/produtor.integracao.test.ts` (não vê, Admin geral lê o mesmo lançamento) e
+  `tests/rls/empresa.integracao.test.ts` (vê, com quem teve o custo).
+
 ## Retenção e descarte
 
 `documento_tipos.retencao_meses` define o prazo por categoria. Uma rotina mensal

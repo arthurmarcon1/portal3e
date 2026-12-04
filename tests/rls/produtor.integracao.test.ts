@@ -14,7 +14,9 @@ import { clienteDeFixture, como, exigir, ORG, PERSONAS, SENHA, type Cliente } fr
  *   da São Pedro — e o Admin geral lê os dois na tabela (contraponto);
  * - as colunas são as de `CAMPOS_DO_LANCAMENTO`, sem áudio nem transcrição;
  * - nenhuma tabela do Conecta é lida direto pelo produtor;
- * - o produtor não confere (0030: escrita exige interno).
+ * - o produtor não confere (0030: escrita exige interno);
+ * - o custo da EMPRESA para atender a Aurora (0037) não chega ao produtor, e o
+ *   Admin geral lê o mesmo lançamento na tabela (contraponto).
  *
  * Usuário do próprio teste, não do seed: roda igual no local e na nuvem.
  */
@@ -32,9 +34,17 @@ let admin: Cliente;
 
 let usuarioProdutor: string | undefined;
 const alimentacoes: string[] = [];
-const lancamentos: Record<"aurora" | "saoPedro", string | undefined> = { aurora: undefined, saoPedro: undefined };
+const lancamentos: Record<"aurora" | "saoPedro" | "empresaNaAurora", string | undefined> = {
+  aurora: undefined,
+  saoPedro: undefined,
+  empresaNaAurora: undefined,
+};
 
-async function lancamentoConferido(unidade: string, descricao: string): Promise<string> {
+async function lancamentoConferido(
+  unidade: string,
+  descricao: string,
+  custo: { custo_de: "propriedade" | "empresa"; responsavel?: string } = { custo_de: "propriedade" },
+): Promise<string> {
   const id = crypto.randomUUID();
   exigir(
     await fixture
@@ -63,6 +73,8 @@ async function lancamentoConferido(unidade: string, descricao: string): Promise<
     p_descricao: descricao,
     p_valor: 150,
     p_competencia: "2026-11-01",
+    p_custo_de: custo.custo_de,
+    p_responsavel: custo.responsavel,
   });
   if (error) throw new Error(`fixture (conferir): ${error.message}`);
   return data as unknown as string;
@@ -96,6 +108,10 @@ beforeAll(async () => {
   [produtor, admin] = await Promise.all([como(EMAIL_PRODUTOR), como(PERSONAS.adminGeral.email)]);
   lancamentos.aurora = await lancamentoConferido(ESTANCIA_AURORA, "Diesel do trator (teste produtor, Aurora)");
   lancamentos.saoPedro = await lancamentoConferido(FAZENDA_SAO_PEDRO, "Diesel do trator (teste produtor, São Pedro)");
+  lancamentos.empresaNaAurora = await lancamentoConferido(ESTANCIA_AURORA, "Gasolina da visita (teste produtor, empresa)", {
+    custo_de: "empresa",
+    responsavel: "Técnico de campo (teste)",
+  });
 }, 60_000);
 
 afterAll(async () => {
@@ -123,7 +139,20 @@ describe("lançamentos do produtor", () => {
       await admin.from("lancamentos_conecta").select("id").in("alimentacao_id", alimentacoes),
       "lançamentos pelo admin",
     );
-    expect(doAdmin).toHaveLength(2);
+    expect(doAdmin).toHaveLength(3);
+  });
+
+  it("o custo da empresa para atender a Aurora não chega ao produtor; o Admin geral lê o mesmo lançamento", async () => {
+    const { data, error } = await produtor.rpc("lancamentos_conecta_do_escopo");
+    expect(error).toBeNull();
+    expect(data!.map((l) => l.lancamento_id)).not.toContain(lancamentos.empresaNaAurora);
+    expect(data!.every((l) => l.custo_de === "propriedade")).toBe(true);
+
+    const [doAdmin] = exigir(
+      await admin.from("lancamentos_conecta").select("custo_de, responsavel, unidade_id").eq("id", lancamentos.empresaNaAurora!),
+      "custo da empresa pelo admin",
+    );
+    expect(doAdmin).toEqual({ custo_de: "empresa", responsavel: "Técnico de campo (teste)", unidade_id: ESTANCIA_AURORA });
   });
 
   it("colunas da lista, sem transcrição", async () => {
@@ -137,7 +166,7 @@ describe("lançamentos do produtor", () => {
     expect((await produtor.from("lancamentos_conecta").select("id").in("alimentacao_id", alimentacoes)).data).toEqual([]);
     expect((await produtor.from("alimentacoes").select("id").in("id", alimentacoes)).data).toEqual([]);
     expect((await produtor.from("rubricas").select("id").eq("id", COMBUSTIVEL)).data).toEqual([]);
-    expect((await admin.from("alimentacoes").select("id").in("id", alimentacoes)).data).toHaveLength(2);
+    expect((await admin.from("alimentacoes").select("id").in("id", alimentacoes)).data).toHaveLength(3);
     expect((await admin.from("rubricas").select("id").eq("id", COMBUSTIVEL)).data).toHaveLength(1);
   });
 

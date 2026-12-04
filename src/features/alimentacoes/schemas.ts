@@ -30,6 +30,15 @@ export const esquemaConferencia = z.object({
     .string()
     .regex(/^\d{4}-\d{2}$/, "Informe o mês da competência.")
     .transform((v) => `${v}-01`),
+  // 0037: o mesmo gasto (gasolina, alimentação) pode ser da propriedade ou da
+  // empresa que foi atendê-la. Quem confere decide; o padrão é a propriedade.
+  custo_de: z.enum(["propriedade", "empresa"], { message: "Diga de quem é o custo." }).default("propriedade"),
+  responsavel: z
+    .string()
+    .trim()
+    .max(120, "O nome de quem teve o custo passa de 120 caracteres.")
+    .optional()
+    .transform((v) => v || null),
 });
 
 export const esquemaRecusa = z.object({

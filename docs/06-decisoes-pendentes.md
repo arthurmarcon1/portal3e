@@ -361,6 +361,15 @@ custa mais caro.
       entram já conferidos pelo Admin geral do seed, com áudio de silêncio e
       `canal = 'simulador'`. Cria também o Admin geral do gerente (`gerente@demo.portal3e`,
       troca a senha no primeiro acesso).
+- [ ] **Custo da empresa × custo da propriedade (pedido do gerente, 2026-12-03 — 0037).**
+      "O que foi gasto pela Marcon para atender aquele cliente e o que foi gasto naquele
+      cliente": gasolina dos dois, alimentação dos dois. Feito: o lançamento diz de quem é
+      o custo (`custo_de`) e quem teve (`responsavel`, texto livre), escolhidos na
+      conferência. **Provisório, a confirmar com a Marcon:** (a) o produtor NÃO vê o custo
+      da empresa para atendê-lo (bloqueado por padrão); (b) "quem foi" é texto livre, não
+      um usuário do Portal — contar visitas por pessoa pede um cadastro de quem visita;
+      (c) o painel da propriedade e o "lançado no mês" da empresa contam só o custo da
+      propriedade; o da empresa aparece no cartão próprio.
 - [ ] **Quem confere na Marcon** — por ora só o Admin geral tem `alimentacoes`
       (docs/02). Quando se souber, é `insert` em `perfil_permissoes`, não migração.
 - [ ] **Ciclo de vida do lançamento** — estorno, correção, exclusão. Hoje o lançamento

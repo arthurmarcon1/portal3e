@@ -18,10 +18,13 @@ function lancamento(parcial: Partial<LancamentoDoEscopo>): LancamentoDoEscopo {
     unidade_id: "u",
     unidade_nome: "Estância Aurora",
     rubrica: "Combustível",
+    rubrica_chave: "combustivel",
     descricao: "gasolina",
     valor: 10,
     competencia: "2026-11-01",
     lancado_em: "2026-11-20T12:00:00Z",
+    custo_de: "propriedade",
+    responsavel: null,
     ...parcial,
   };
 }

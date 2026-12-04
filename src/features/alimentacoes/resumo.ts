@@ -12,12 +12,20 @@ export type LancamentoDoEscopo = {
   unidade_id: string | null;
   unidade_nome: string | null;
   rubrica: string;
+  /** Chave estável da rubrica (`folha_salarios`…): é por ela que a folha se agrupa, não pelo nome. */
+  rubrica_chave: string;
   descricao: string;
   valor: number;
   /** 1º dia do mês, `YYYY-MM-01`. */
   competencia: string;
   lancado_em: string;
+  /** De quem é o custo (0037). O produtor só recebe `propriedade`. */
+  custo_de: CustoDe;
+  /** Quem teve o custo (ex.: quem fez a visita), quando informado. */
+  responsavel: string | null;
 };
+
+export type CustoDe = "propriedade" | "empresa";
 
 /** Os campos que a função devolve — e só eles. O teste de integração compara com isto. */
 export const CAMPOS_DO_LANCAMENTO = [
@@ -27,10 +35,13 @@ export const CAMPOS_DO_LANCAMENTO = [
   "unidade_id",
   "unidade_nome",
   "rubrica",
+  "rubrica_chave",
   "descricao",
   "valor",
   "competencia",
   "lancado_em",
+  "custo_de",
+  "responsavel",
 ] as const satisfies readonly (keyof LancamentoDoEscopo)[];
 
 export type TotalPorRubrica = { rubrica: string; total: number; lancamentos: number };

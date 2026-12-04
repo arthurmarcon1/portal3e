@@ -144,9 +144,11 @@ export type Database = {
           contrato_id: string
           criado_em: string
           criado_por: string
+          custo_de: string
           descricao: string
           id: string
           org_id: string
+          responsavel: string | null
           rubrica_id: string
           unidade_id: string | null
           valor: number
@@ -157,9 +159,11 @@ export type Database = {
           contrato_id: string
           criado_em?: string
           criado_por: string
+          custo_de?: string
           descricao: string
           id?: string
           org_id: string
+          responsavel?: string | null
           rubrica_id: string
           unidade_id?: string | null
           valor: number
@@ -170,9 +174,11 @@ export type Database = {
           contrato_id?: string
           criado_em?: string
           criado_por?: string
+          custo_de?: string
           descricao?: string
           id?: string
           org_id?: string
+          responsavel?: string | null
           rubrica_id?: string
           unidade_id?: string | null
           valor?: number
@@ -2052,10 +2058,13 @@ export type Database = {
           competencia: string
           contrato_id: string
           contrato_numero: string
+          custo_de: string
           descricao: string
           lancado_em: string
           lancamento_id: string
+          responsavel: string | null
           rubrica: string
+          rubrica_chave: string
           unidade_id: string | null
           unidade_nome: string | null
           valor: number
@@ -2112,7 +2121,9 @@ export type Database = {
         Args: {
           p_alimentacao: string
           p_competencia: string
+          p_custo_de?: string
           p_descricao: string
+          p_responsavel?: string
           p_rubrica: string
           p_unidade: string | null
           p_valor: number
