@@ -22,7 +22,8 @@
      forte, escurece um degrau aqui (#eceef1) — e só aqui. */
   --fundo-pagina-funcionario: var(--fundo-pagina);
   --fundo-hover: #eef0f2; /* hover de linha e de item de navegação */
-  --borda: #dde1e6; /* divisória e contorno de superfície */
+  --borda: #dde1e6; /* divisória dentro da superfície */
+  --borda-superficie: #c3c9d1; /* contorno do card sobre o fundo da página — visível de longe (2026-12-04) */
   --borda-campo: #7e8792; /* contorno de input, select, textarea: 3:1 no branco e no cinza */
   --texto: #1a1d21;
   --texto-suave: #5b6570;
@@ -77,7 +78,7 @@
 
   /* Sombra: card leva borda E esta sombra; só o que flutua (dropdown, popover,
      modal) leva a elevada. Nada além destas duas (docs/04). */
-  --sombra-card: 0 1px 2px rgb(16 24 40 / 0.06);
+  --sombra-card: 0 1px 3px rgb(16 24 40 / 0.1), 0 1px 2px rgb(16 24 40 / 0.06);
   --sombra-elevada: 0 4px 12px rgb(16 24 40 / 0.08);
 
   /* 8px é o teto de arredondamento. A exceção nomeada é o avatar, que é círculo. */
@@ -92,6 +93,7 @@
   --color-fundo-pagina-funcionario: var(--fundo-pagina-funcionario);
   --color-fundo-hover: var(--fundo-hover);
   --color-borda: var(--borda);
+  --color-borda-superficie: var(--borda-superficie);
   --color-borda-campo: var(--borda-campo);
   --color-texto: var(--texto);
   --color-texto-suave: var(--texto-suave);
@@ -185,7 +187,7 @@
 */
 @utility superficie {
   background-color: var(--fundo);
-  border: 1px solid var(--borda);
+  border: 1px solid var(--borda-superficie);
   border-radius: 8px;
   box-shadow: var(--sombra-card);
 }

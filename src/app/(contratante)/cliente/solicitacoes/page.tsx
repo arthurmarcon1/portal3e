@@ -38,7 +38,7 @@ export default paginaProtegida(
         {lista.length === 0 ? (
           <p className="text-texto-suave">Nenhuma solicitação nos seus contratos ainda.</p>
         ) : (
-          <ul className="divide-y divide-borda rounded-lg border border-borda">
+          <ul className="superficie divide-y divide-borda">
             {lista.map((s) => (
               <li key={s.id}>
                 <Link href={`/cliente/solicitacoes/${s.id}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-fundo-alt">

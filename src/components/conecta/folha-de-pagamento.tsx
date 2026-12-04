@@ -22,11 +22,16 @@ import { cn } from "@/lib/utils";
  * tem rótulo e valor), sem gradiente, sem animação, cores com 3:1 no branco.
  */
 
+/**
+ * Salário e os dois impostos em tons de azul (a mesma família: é o que se paga
+ * pelo mês), férias e 13º em âmbar (provisão, outra natureza). Todas com 3:1
+ * ou mais no branco: 10.4, 5.2, 3.7 e 3.2.
+ */
 const COR: Record<ParteDaFolha, string> = {
   folha_salarios: "#1e3a8a",
-  folha_inss: "#155e75",
-  folha_fgts: "#5b21b6",
-  folha_ferias_13: "#b45309",
+  folha_inss: "#2563eb",
+  folha_fgts: "#0891b2",
+  folha_ferias_13: "#d97706",
 };
 const COR_CUSTO = "#14532d";
 
@@ -39,6 +44,13 @@ function reaisCurtos(valor: number): string {
 }
 
 const pct = (parte: number, total: number) => (total > 0 ? Math.round((parte / total) * 100) : 0);
+
+/** Topo do eixo: o próximo 1, 2 ou 5 × 10ⁿ acima do maior valor — linhas de guia em números redondos. */
+export function topoRedondo(maior: number): number {
+  if (maior <= 0) return 0;
+  const base = 10 ** Math.floor(Math.log10(maior));
+  return ([1, 2, 5, 10].find((m) => m * base >= maior) ?? 10) * base;
+}
 
 export function FolhaDePagamento({
   lancamentos,
@@ -53,9 +65,14 @@ export function FolhaDePagamento({
   className?: string;
 }) {
   const doMes = folhaDoMes(lancamentos, mes);
-  const meses = folhaPorMes(lancamentos, mes);
+  // Sem os meses vazios do começo (o gráfico não abre com três colunas em
+  // branco), mas com pelo menos três meses para a tendência aparecer.
+  const todos = folhaPorMes(lancamentos, mes);
+  const primeiro = todos.findIndex((m) => m.total > 0);
+  const meses = todos.slice(Math.min(primeiro < 0 ? todos.length : primeiro, todos.length - 3));
   const propriedades = porPropriedade ? folhaPorPropriedade(lancamentos, mes) : [];
   const maior = Math.max(...meses.map((m) => m.total), 0);
+  const topo = topoRedondo(maior);
   const encargos = doMes.total - doMes.partes.folha_salarios;
 
   return (
@@ -113,38 +130,61 @@ export function FolhaDePagamento({
             ) : null}
           </div>
 
-          {/* Seis meses, em colunas empilhadas com o total escrito em cima. */}
+          {/* Colunas empilhadas, com o total escrito em cima e linhas de guia redondas. */}
           <div className="min-w-0">
-            <p className="mb-2 text-sm text-texto-suave">Folha por mês</p>
-            <ul className="flex h-48 items-end justify-around gap-2 border-b border-borda pt-6">
-              {meses.map((m) => (
-                <li key={m.competencia} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                  <span className="sr-only">
-                    {rotuloDoMes(m.competencia)}: {formatarReais(m.total)}
-                    {m.total > 0
-                      ? ` (${PARTES_DA_FOLHA.map((p) => `${p.rotulo} ${formatarReais(m.partes[p.chave])}`).join(", ")})`
-                      : ""}
+            <p className="text-sm text-texto-suave">Folha por mês</p>
+            {/* O respiro de cima é do valor escrito na coluna mais alta. */}
+            <div className="relative mt-8 h-52">
+              {[1, 0.5, 0].map((f) => (
+                <div
+                  key={f}
+                  aria-hidden
+                  className="absolute inset-x-0 flex items-center gap-2"
+                  style={{ bottom: `${f * 100}%`, transform: "translateY(50%)" }}
+                >
+                  <span className="w-14 shrink-0 text-right text-xs text-texto-suave tabular-nums">
+                    {f === 0 ? "0" : reaisCurtos(topo * f)}
                   </span>
-                  <span aria-hidden className="text-xs whitespace-nowrap text-texto-suave tabular-nums">
-                    {m.total > 0 ? reaisCurtos(m.total) : ""}
-                  </span>
-                  <span
-                    aria-hidden
-                    className="flex w-full max-w-10 flex-col-reverse overflow-hidden rounded-t-[3px]"
-                    style={{ height: maior > 0 ? `${Math.max((m.total / maior) * 100, m.total > 0 ? 2 : 0)}%` : "0%" }}
-                  >
-                    {PARTES_DA_FOLHA.map((p) => (
-                      <span
-                        key={p.chave}
-                        className="block w-full border-t border-fundo first:border-t-0"
-                        style={{ height: m.total > 0 ? `${(m.partes[p.chave] / m.total) * 100}%` : 0, backgroundColor: COR[p.chave] }}
-                      />
-                    ))}
-                  </span>
-                </li>
+                  <span className={cn("h-px flex-1", f === 0 ? "bg-borda-superficie" : "border-t border-dashed border-borda")} />
+                </div>
               ))}
-            </ul>
-            <ul aria-hidden className="mt-2 flex justify-around gap-2 text-xs text-texto-suave">
+              <ul className="absolute inset-y-0 right-0 left-16 flex items-end justify-around gap-3">
+                {meses.map((m) => (
+                  <li key={m.competencia} className="relative flex h-full flex-1 flex-col items-center justify-end">
+                    <span className="sr-only">
+                      {rotuloDoMes(m.competencia)}: {formatarReais(m.total)}
+                      {m.total > 0
+                        ? ` (${PARTES_DA_FOLHA.map((p) => `${p.rotulo} ${formatarReais(m.partes[p.chave])}`).join(", ")})`
+                        : ""}
+                    </span>
+                    <span
+                      aria-hidden
+                      className="relative flex w-full max-w-16 flex-col-reverse rounded-t-[4px]"
+                      style={{ height: topo > 0 ? `${(m.total / topo) * 100}%` : "0%" }}
+                    >
+                      {m.total > 0 ? (
+                        <span
+                          className={cn(
+                            "absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-semibold whitespace-nowrap tabular-nums",
+                            m.competencia === mes ? "text-texto" : "text-texto-suave",
+                          )}
+                        >
+                          {reaisCurtos(m.total)}
+                        </span>
+                      ) : null}
+                      {PARTES_DA_FOLHA.map((p) => (
+                        <span
+                          key={p.chave}
+                          className="block w-full border-t-2 border-fundo last:rounded-t-[4px] last:border-t-0"
+                          style={{ height: m.total > 0 ? `${(m.partes[p.chave] / m.total) * 100}%` : 0, backgroundColor: COR[p.chave] }}
+                        />
+                      ))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <ul aria-hidden className="mt-2 ml-16 flex justify-around gap-3 text-xs text-texto-suave">
               {meses.map((m) => (
                 <li key={m.competencia} className={cn("flex-1 text-center", m.competencia === mes && "font-semibold text-texto")}>
                   {mesCurto(m.competencia)}

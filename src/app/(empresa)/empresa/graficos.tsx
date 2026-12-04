@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BarChart3, ClipboardList, PieChart, Users } from "lucide-react";
 
 import { CabecalhoDeCard } from "@/components/cabecalho-de-card";
+import { topoRedondo } from "@/components/conecta/folha-de-pagamento";
 import { Rosca, type Fatia } from "@/components/rosca";
 import { rotuloDoMes, totaisPorRubrica, type LancamentoDoEscopo } from "@/features/alimentacoes/resumo";
 import { ROTULO_DO_GRUPO, type Contagem, type GrupoDePedido, type ValorDoMes } from "@/features/empresa/painel";
@@ -17,9 +18,13 @@ import { cn } from "@/lib/utils";
  * Cores com 3:1 sobre o branco.
  */
 
-const COR_BARRA = "#14532d";
-/** Categóricas, na ordem em que as fatias aparecem; o resto vira "Outras". */
-const CORES = ["#1e3a8a", "#155e75", "#5b21b6", "#b45309", "#15803d"];
+const COR_BARRA = "#2563eb";
+/**
+ * Categóricas, na ordem em que as fatias aparecem; o resto vira "Outras".
+ * Matizes bem separados (azul, verde-água, violeta, laranja, rosa) para que
+ * fatia vizinha nunca pareça a mesma cor — feedback de 2026-12-04.
+ */
+const CORES = ["#1d4ed8", "#0f766e", "#7c3aed", "#c2410c", "#be185d"];
 const COR_OUTRAS = "#6b7280";
 const CORES_PEDIDO: Record<GrupoDePedido, string> = {
   andamento: "#b45309",
@@ -38,8 +43,8 @@ function reaisCurtos(valor: number): string {
 
 /** Lançado por mês: uma coluna por mês, com o valor escrito em cima. */
 export function LancadoPorMes({ meses, atual }: { meses: ValorDoMes[]; atual: string | undefined }) {
-  const maior = Math.max(...meses.map((m) => m.total), 0);
-  const altura = (v: number) => (maior > 0 ? `${Math.max((v / maior) * 100, v > 0 ? 2 : 0)}%` : "0%");
+  const topo = topoRedondo(Math.max(...meses.map((m) => m.total), 0));
+  const altura = (v: number) => (topo > 0 ? `${Math.max((v / topo) * 100, v > 0 ? 2 : 0)}%` : "0%");
 
   return (
     <section aria-labelledby="lancado-por-mes" className="superficie grid content-start gap-5 p-6">
@@ -54,25 +59,48 @@ export function LancadoPorMes({ meses, atual }: { meses: ValorDoMes[]; atual: st
         <p className="py-10 text-center text-sm text-texto-suave">O gráfico aparece com o primeiro lançamento conferido.</p>
       ) : (
         <div>
-          {/* O espaço de cima é para o valor da coluna mais alta. */}
-          <ul className="flex h-52 items-end justify-around gap-2 border-b border-borda pt-6">
-            {meses.map((m) => (
-              <li key={m.competencia} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                <span className="sr-only">
-                  {rotuloDoMes(m.competencia)}: {formatarReais(m.total)}
+          {/* Linhas de guia em números redondos; o respiro de cima é do valor da coluna mais alta. */}
+          <div className="relative mt-6 h-48">
+            {[1, 0.5, 0].map((f) => (
+              <div
+                key={f}
+                aria-hidden
+                className="absolute inset-x-0 flex items-center gap-2"
+                style={{ bottom: `${f * 100}%`, transform: "translateY(50%)" }}
+              >
+                <span className="w-14 shrink-0 text-right text-xs text-texto-suave tabular-nums">
+                  {f === 0 ? "0" : reaisCurtos(topo * f)}
                 </span>
-                <span aria-hidden className="text-xs whitespace-nowrap text-texto-suave tabular-nums">
-                  {m.total > 0 ? reaisCurtos(m.total) : ""}
-                </span>
-                <span
-                  aria-hidden
-                  className="w-full max-w-10 rounded-t-[3px]"
-                  style={{ height: altura(m.total), backgroundColor: COR_BARRA }}
-                />
-              </li>
+                <span className={cn("h-px flex-1", f === 0 ? "bg-borda-superficie" : "border-t border-dashed border-borda")} />
+              </div>
             ))}
-          </ul>
-          <ul aria-hidden className="mt-2 flex justify-around gap-2 text-xs text-texto-suave">
+            <ul className="absolute inset-y-0 right-0 left-16 flex items-end justify-around gap-3">
+              {meses.map((m) => (
+                <li key={m.competencia} className="flex h-full flex-1 flex-col items-center justify-end">
+                  <span className="sr-only">
+                    {rotuloDoMes(m.competencia)}: {formatarReais(m.total)}
+                  </span>
+                  <span
+                    aria-hidden
+                    className="relative w-full max-w-14 rounded-t-[4px]"
+                    style={{ height: altura(m.total), backgroundColor: COR_BARRA }}
+                  >
+                    {m.total > 0 ? (
+                      <span
+                        className={cn(
+                          "absolute -top-6 left-1/2 -translate-x-1/2 text-xs whitespace-nowrap tabular-nums",
+                          m.competencia === atual ? "font-semibold text-texto" : "text-texto-suave",
+                        )}
+                      >
+                        {reaisCurtos(m.total)}
+                      </span>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <ul aria-hidden className="mt-2 ml-16 flex justify-around gap-3 text-xs text-texto-suave">
             {meses.map((m) => (
               <li key={m.competencia} className={cn("flex-1 text-center", m.competencia === atual && "font-semibold text-texto")}>
                 {mesCurto(m.competencia)}
@@ -87,7 +115,10 @@ export function LancadoPorMes({ meses, atual }: { meses: ValorDoMes[]; atual: st
 
 /** Para onde foi o mês, por rubrica. */
 export function RubricasDoMes({ lancamentos, mes }: { lancamentos: LancamentoDoEscopo[]; mes: string | undefined }) {
-  const rubricas = totaisPorRubrica(lancamentos);
+  // A folha tem cartão próprio, em quatro partes: aqui ela entra numa fatia só.
+  const rubricas = totaisPorRubrica(
+    lancamentos.map((l) => (l.rubrica_chave.startsWith("folha_") ? { ...l, rubrica: "Folha de pagamento" } : l)),
+  );
   const principais = rubricas.slice(0, CORES.length);
   const resto = rubricas.slice(CORES.length).reduce((s, r) => s + r.total, 0);
   const fatias: Fatia[] = principais.map((r, i) => ({ chave: r.rubrica, rotulo: r.rubrica, valor: r.total, cor: CORES[i] }));

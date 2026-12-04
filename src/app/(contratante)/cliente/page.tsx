@@ -147,7 +147,7 @@ function SituacaoPorUnidade({ quadro }: { quadro: PessoaDoQuadro[] }) {
       {linhas.length === 0 ? (
         <p className="mt-3 text-texto-suave">Nenhuma pessoa alocada nos seus contratos.</p>
       ) : (
-        <div className="mt-3 overflow-x-auto rounded-lg border border-borda">
+        <div className="superficie mt-3 overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-fundo-alt text-left text-texto-suave">
               <tr>
@@ -189,7 +189,7 @@ function Pendencias({ pendencias }: { pendencias: PendenciaDeCiencia[] }) {
       {pendencias.length === 0 ? (
         <p className="mt-3 text-texto-suave">Ninguém do seu quadro com confirmação pendente.</p>
       ) : (
-        <ul className="mt-3 divide-y divide-borda rounded-lg border border-borda">
+        <ul className="superficie mt-3 divide-y divide-borda">
           {pendencias.map((p) => (
             <li key={p.documento_id} className="grid gap-2 px-4 py-3">
               <span className="flex flex-wrap items-center justify-between gap-2">

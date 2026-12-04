@@ -39,7 +39,8 @@ abaixo das regras.
 --fundo-hover:      #EEF0F2;   /* hover de linha e de item de navegação */
 
 /* contorno */
---borda:            #DDE1E6;   /* divisória e contorno de superfície */
+--borda:            #DDE1E6;   /* divisória DENTRO da superfície */
+--borda-superficie: #C3C9D1;   /* contorno do card sobre o fundo da página */
 --borda-campo:      #7E8792;   /* input, select, textarea, checkbox — 3:1 */
 
 /* texto e ação */
@@ -53,7 +54,7 @@ abaixo das regras.
 --sucesso:          #15803D;
 
 /* profundidade: duas sombras e só duas */
---sombra-card:      0 1px 2px rgb(16 24 40 / .06);   /* card, sempre com borda */
+--sombra-card:      0 1px 3px rgb(16 24 40 / .10), 0 1px 2px rgb(16 24 40 / .06);   /* card, sempre com borda */
 --sombra-elevada:   0 4px 12px rgb(16 24 40 / .08);  /* dropdown, popover, modal */
 ```
 
@@ -79,7 +80,9 @@ significado junto com texto ou ícone — nunca sozinha (daltonismo e impressão
 ### Superfície e respiro
 
 - **Superfície** é a classe `superficie` (`src/app/globals.css`): fundo branco, borda
-  `--borda`, raio 8px, `--sombra-card`. Card, tabela, lista, painel e formulário solto
+  `--borda-superficie`, raio 8px, `--sombra-card`. Desde 2026-12-04 o contorno é mais
+  escuro que a divisória interna e a sombra um pouco mais funda: na apresentação à Marcon
+  o card se perdia no cinza da página ("não dá para ver as linhas das caixas"). Card, tabela, lista, painel e formulário solto
   na página são superfícies. Borda e sombra andam juntas: a borda segura a forma onde a
   sombra some (impressão, tela ruim, luz forte).
 - Superfície dentro de superfície não leva sombra: o que está dentro de um card é faixa
