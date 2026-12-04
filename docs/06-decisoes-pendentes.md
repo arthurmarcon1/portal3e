@@ -370,6 +370,24 @@ custa mais caro.
       um usuário do Portal — contar visitas por pessoa pede um cadastro de quem visita;
       (c) o painel da propriedade e o "lançado no mês" da empresa contam só o custo da
       propriedade; o da empresa aparece no cartão próprio.
+- [ ] **Folha de pagamento no Conecta (pedido do gerente, 2026-12-03).** "Quanto deu a
+      folha, quanto foi salário, quanto foi imposto", visual para a empresa e para a
+      propriedade. Decidido pelo Arthur: a folha em **quatro rubricas** — salários, INSS,
+      FGTS, férias e 13º (a antiga "Folha e encargos" virou "Folha — salários", mesmo id).
+      Feito: cartão "Folha de pagamento" no início da empresa (total do mês, as quatro
+      partes, seis meses, por propriedade) e no do produtor (a folha da propriedade dele).
+      **Em aberto:**
+  - [ ] A quebra é a da folha que a contabilidade manda; as alíquotas da demo (INSS 20%,
+        FGTS 8%) são de exemplo e **não** são regra do Portal — o Portal registra o
+        valor, não calcula (docs/01).
+  - [ ] **Datas de liberação** da folha (quando foi paga): o lançamento só guarda o mês.
+        Falta dizer o que é "liberação" e quem informa — é coluna nova.
+  - [ ] **Ler o arquivo da folha pelo WhatsApp com IA** (a Marcon manda o PDF da folha
+        da fazenda e a IA separa as quatro partes): só em vídeo/protótipo. Esbarra no
+        BLOQUEANTE de LGPD da folha acima (salário e CPF reais para IA externa) e o
+        webhook hoje aceita só áudio e foto. A empresa também não origina pelo WhatsApp.
+  - [ ] Extração por regras: "INSS dos peões" empata entre salários (peões) e INSS, e a
+        rubrica fica para a conferência escolher.
 - [ ] **Quem confere na Marcon** — por ora só o Admin geral tem `alimentacoes`
       (docs/02). Quando se souber, é `insert` em `perfil_permissoes`, não migração.
 - [ ] **Ciclo de vida do lançamento** — estorno, correção, exclusão. Hoje o lançamento

@@ -14,7 +14,8 @@
  * - contratante, contrato "Santo Ângelo (provisório)" e as propriedades
  *   "Estância Aurora (provisório)" e "Fazenda São Pedro (provisório)" — todos
  *   FICTÍCIOS (docs/06). O contrato com a planilha real não é tocado;
- * - as 9 rubricas provisórias.
+ * - as 12 rubricas provisórias (a folha em quatro: salários, INSS, FGTS,
+ *   férias e 13º).
  *
  * - três logins FICTÍCIOS de Santo Ângelo, um por nível (senha do seed,
  *   portal3e2026): a empresa (`gestor.empresa@conecta.portal3e`, escopo no
@@ -100,14 +101,28 @@ insert into rubricas (id, org_id, chave, nome, palavras_chave) values
    array['adubo', 'semente', 'sementes', 'fertilizante', 'ureia', 'defensivo', 'veneno', 'herbicida', 'racao', 'sal mineral', 'vacina', 'calcario', 'material', 'materiais', 'arame']),
   ('50f798dd-077f-4ae2-9ed2-d728afecb155', '${ORG}', 'manutencao', 'Manutenção',
    array['conserto', 'consertei', 'manutencao', 'peca', 'pecas', 'pneu', 'pneus', 'mecanico', 'oficina', 'revisao', 'troca de oleo']),
-  ('0f12ffaf-6ca0-4949-a0d9-fba3aa2e0761', '${ORG}', 'folha', 'Folha e encargos',
-   array['salario', 'salarios', 'peao', 'peoes', 'funcionario', 'funcionarios', 'folha', 'inss', 'fgts', 'diarista', 'diaria', 'diarias', 'ferias', 'decimo']),
+  ('0f12ffaf-6ca0-4949-a0d9-fba3aa2e0761', '${ORG}', 'folha_salarios', 'Folha — salários',
+   array['salario', 'salarios', 'peao', 'peoes', 'funcionario', 'funcionarios', 'folha', 'diarista', 'diaria', 'diarias']),
+  ('39407d92-f7ce-4ec2-b20d-f6fee1b221d7', '${ORG}', 'folha_inss', 'Folha — INSS',
+   array['inss', 'previdencia', 'gps']),
+  ('6f51e28a-5365-4c9c-916f-0959d47a0b78', '${ORG}', 'folha_fgts', 'Folha — FGTS',
+   array['fgts']),
+  ('ed53df7b-2b8a-400c-b522-3983480000df', '${ORG}', 'folha_ferias_13', 'Folha — férias e 13º',
+   array['ferias', 'decimo', '13o', 'terco']),
   ('6d3ae412-3a19-4f26-8884-1cf6329f7218', '${ORG}', 'arrendamento', 'Arrendamento',
    array['arrendamento', 'arrendei', 'arrendo', 'arrendada', 'aluguel da terra']),
   ('b9a88816-ca72-4c5b-af90-3b54cc74afd5', '${ORG}', 'frete', 'Frete',
    array['frete', 'fretes', 'carreto', 'caminhoneiro', 'transporte']),
   ('84c1fa31-32e3-4bd1-a95e-76a5d5294426', '${ORG}', 'outras', 'Outras', '{}')
 on conflict do nothing;
+
+-- A folha em quatro (pedido do gerente, 2026-12-03): no banco que já tinha a
+-- rubrica única "Folha e encargos", ela vira "Folha — salários" (mesmo id —
+-- os lançamentos antigos eram salário) e as outras três entram acima.
+update rubricas
+   set chave = 'folha_salarios', nome = 'Folha — salários',
+       palavras_chave = array['salario', 'salarios', 'peao', 'peoes', 'funcionario', 'funcionarios', 'folha', 'diarista', 'diaria', 'diarias']
+ where id = '0f12ffaf-6ca0-4949-a0d9-fba3aa2e0761' and chave = 'folha';
 
 -- Logins fictícios de Santo Ângelo, um por nível.
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,

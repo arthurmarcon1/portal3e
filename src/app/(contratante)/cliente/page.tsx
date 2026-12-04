@@ -4,6 +4,7 @@ import { ClipboardList, FileCheck, Users, Wallet } from "lucide-react";
 import { BadgeStatus } from "@/components/badge-status";
 import { BarraProgresso } from "@/components/barra-progresso";
 import { CartaoNumero } from "@/components/cartao-numero";
+import { FolhaDePagamento } from "@/components/conecta/folha-de-pagamento";
 import { lancamentosDoEscopo } from "@/features/alimentacoes/do-escopo";
 import {
   competencias,
@@ -99,6 +100,14 @@ export default paginaProtegida(
           ) : null}
         </div>
 
+        {lancamentos && mes ? (
+          <FolhaDePagamento
+            lancamentos={lancamentos}
+            mes={mes}
+            porPropriedade={new Set(lancamentos.map((l) => l.unidade_id)).size > 1}
+            className="mt-8"
+          />
+        ) : null}
         {lancamentos && mes ? <ParaOndeFoi lancamentos={doMesAtual} mes={mes} /> : null}
         {quadro ? <SituacaoPorUnidade quadro={quadro} /> : null}
         {pendencias ? <Pendencias pendencias={pendencias} /> : null}

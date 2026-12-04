@@ -185,11 +185,13 @@ for (const f of dados.fazendas) {
       rubrica_chave: l.rubrica,
     };
     arquivos.push(caminho);
+    // Custo da empresa (0037): quem mandou foi a própria Marcon, não o produtor.
+    const daEmpresa = l.custo_de === "empresa";
     alimentacoes.push(
-      `(${q(alim)}, ${q(contrato)}, 'audio', ${q(caminho)}, ${q(produtor)}, ${q(l.texto)}, ${q(JSON.stringify(extracao))}, ${q(enviada)}, ${q(conferida)}, ${q(l.rubrica)})`,
+      `(${q(alim)}, ${q(contrato)}, 'audio', ${q(caminho)}, ${q(daEmpresa ? MARCON : produtor)}, ${q(l.texto)}, ${q(JSON.stringify(extracao))}, ${q(enviada)}, ${q(conferida)}, ${q(l.rubrica)})`,
     );
     lancamentos.push(
-      `(${q(id("lancamento", f.chave, i))}, ${q(contrato)}, ${q(unidade)}, ${q(alim)}, ${q(l.rubrica)}, ${q(l.texto)}, ${l.valor}, ${q(competencia)}, ${q(conferida)})`,
+      `(${q(id("lancamento", f.chave, i))}, ${q(contrato)}, ${q(unidade)}, ${q(alim)}, ${q(l.rubrica)}, ${q(l.texto)}, ${l.valor}, ${q(competencia)}, ${q(conferida)}, ${q(daEmpresa ? "empresa" : "propriedade")}, ${l.responsavel ? q(l.responsavel) : "null"})`,
     );
   }
 }
@@ -202,8 +204,9 @@ begin;
 
 do $$
 begin
-  if (select count(*) from rubricas where org_id = '${ORG}' and status = 'ativo') < 9 then
-    raise exception 'Rubricas do Conecta ausentes — rode conecta:demo:nuvem antes.';
+  if (select count(*) from rubricas where org_id = '${ORG}' and status = 'ativo'
+        and chave in ('folha_salarios', 'folha_inss', 'folha_fgts', 'folha_ferias_13')) < 4 then
+    raise exception 'Rubricas da folha ausentes — rode conecta:demo:nuvem antes.';
   end if;
   if not exists (select 1 from perfis where org_id = '${ORG}' and chave = 'produtor')
      or not exists (select 1 from perfis where org_id = '${ORG}' and chave = 'gestor_empresa') then
@@ -300,12 +303,12 @@ select a.id::uuid, '${ORG}', a.contrato_id::uuid, a.tipo::tipo_alimentacao, a.ca
 on conflict do nothing;
 
 insert into lancamentos_conecta (id, org_id, contrato_id, unidade_id, alimentacao_id, rubrica_id, descricao, valor,
-                                 competencia, criado_por, criado_em)
+                                 competencia, criado_por, criado_em, custo_de, responsavel)
 select l.id::uuid, '${ORG}', l.contrato_id::uuid, l.unidade_id::uuid, l.alimentacao_id::uuid, r.id, l.descricao, l.valor,
-       l.competencia::date, '${ADMIN_SEED}', l.criado_em::timestamptz
+       l.competencia::date, '${ADMIN_SEED}', l.criado_em::timestamptz, l.custo_de, l.responsavel
   from (values
   ${lancamentos.join(",\n  ")}
-  ) as l(id, contrato_id, unidade_id, alimentacao_id, rubrica, descricao, valor, competencia, criado_em)
+  ) as l(id, contrato_id, unidade_id, alimentacao_id, rubrica, descricao, valor, competencia, criado_em, custo_de, responsavel)
   join rubricas r on r.org_id = '${ORG}' and r.chave = l.rubrica
 on conflict do nothing;
 

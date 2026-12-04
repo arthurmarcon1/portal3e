@@ -1,0 +1,122 @@
+import type { LancamentoDoEscopo } from "./resumo";
+
+/**
+ * Folha de pagamento e custo da empresa, a partir dos lançamentos do Conecta
+ * vistos de fora da 3e. Puro, sem banco: o recorte (quem vê o quê) já veio de
+ * `lancamentos_conecta_do_escopo()` — o produtor nem recebe o custo da empresa.
+ *
+ * A folha é separada em quatro rubricas (pedido do gerente, 2026-12-03,
+ * docs/06): salários, INSS, FGTS, férias e 13º. Agrupa pela CHAVE da rubrica,
+ * nunca pelo nome — o nome é texto de tela e pode mudar.
+ */
+
+export const PARTES_DA_FOLHA = [
+  { chave: "folha_salarios", rotulo: "Salários" },
+  { chave: "folha_inss", rotulo: "INSS" },
+  { chave: "folha_fgts", rotulo: "FGTS" },
+  { chave: "folha_ferias_13", rotulo: "Férias e 13º" },
+] as const;
+
+export type ParteDaFolha = (typeof PARTES_DA_FOLHA)[number]["chave"];
+export type Partes = Record<ParteDaFolha, number>;
+
+const CHAVES = new Set<string>(PARTES_DA_FOLHA.map((p) => p.chave));
+
+export function ehFolha(l: LancamentoDoEscopo): l is LancamentoDoEscopo & { rubrica_chave: ParteDaFolha } {
+  return l.custo_de === "propriedade" && CHAVES.has(l.rubrica_chave);
+}
+
+/** Gasto no cliente (a propriedade). É o que os painéis de movimento somam. */
+export const daPropriedade = (lancamentos: readonly LancamentoDoEscopo[]) =>
+  lancamentos.filter((l) => l.custo_de === "propriedade");
+
+/** Gasto da empresa para atender o cliente (0037). */
+export const daEmpresa = (lancamentos: readonly LancamentoDoEscopo[]) =>
+  lancamentos.filter((l) => l.custo_de === "empresa");
+
+export type FolhaDoMes = { competencia: string; partes: Partes; total: number };
+
+function vazias(): Partes {
+  return { folha_salarios: 0, folha_inss: 0, folha_fgts: 0, folha_ferias_13: 0 };
+}
+
+function somarPartes(lancamentos: readonly LancamentoDoEscopo[]): { partes: Partes; total: number } {
+  const partes = vazias();
+  let total = 0;
+  for (const l of lancamentos) {
+    if (!ehFolha(l)) continue;
+    partes[l.rubrica_chave] = centavos(partes[l.rubrica_chave], l.valor);
+    total = centavos(total, l.valor);
+  }
+  return { partes, total };
+}
+
+/** A folha de um mês, em quatro partes e no total. */
+export function folhaDoMes(lancamentos: readonly LancamentoDoEscopo[], competencia: string): FolhaDoMes {
+  return { competencia, ...somarPartes(lancamentos.filter((l) => l.competencia === competencia)) };
+}
+
+/**
+ * Os `quantos` meses que terminam em `ate`, do mais antigo para o mais novo.
+ * Mês sem folha entra com zero — senão a coluna some e o eixo do tempo mente.
+ */
+export function folhaPorMes(lancamentos: readonly LancamentoDoEscopo[], ate: string, quantos = 6): FolhaDoMes[] {
+  const [ano, mes] = ate.split("-").map(Number);
+  const meses: FolhaDoMes[] = [];
+  for (let i = quantos - 1; i >= 0; i--) {
+    const d = new Date(Date.UTC(ano, mes - 1 - i, 1));
+    const competencia = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01`;
+    meses.push(folhaDoMes(lancamentos, competencia));
+  }
+  return meses;
+}
+
+export type FolhaDaPropriedade = { unidade_id: string | null; unidade_nome: string; partes: Partes; total: number };
+
+/** A folha do mês por propriedade, da maior para a menor. */
+export function folhaPorPropriedade(lancamentos: readonly LancamentoDoEscopo[], competencia: string): FolhaDaPropriedade[] {
+  const grupos = new Map<string, LancamentoDoEscopo[]>();
+  for (const l of lancamentos) {
+    if (l.competencia !== competencia || !ehFolha(l)) continue;
+    const chave = l.unidade_id ?? "";
+    grupos.set(chave, [...(grupos.get(chave) ?? []), l]);
+  }
+  return [...grupos.values()]
+    .map((ls) => ({
+      unidade_id: ls[0].unidade_id,
+      unidade_nome: ls[0].unidade_nome ?? "Sem propriedade",
+      ...somarPartes(ls),
+    }))
+    .sort((a, b) => b.total - a.total || a.unidade_nome.localeCompare(b.unidade_nome, "pt-BR"));
+}
+
+export type Soma = { rotulo: string; total: number; lancamentos: number };
+
+/** Soma por um rótulo qualquer, da maior para a menor. */
+function somarPor(lancamentos: readonly LancamentoDoEscopo[], rotulo: (l: LancamentoDoEscopo) => string): Soma[] {
+  const mapa = new Map<string, Soma>();
+  for (const l of lancamentos) {
+    const r = rotulo(l);
+    const atual = mapa.get(r) ?? { rotulo: r, total: 0, lancamentos: 0 };
+    atual.total = centavos(atual.total, l.valor);
+    atual.lancamentos += 1;
+    mapa.set(r, atual);
+  }
+  return [...mapa.values()].sort((a, b) => b.total - a.total || a.rotulo.localeCompare(b.rotulo, "pt-BR"));
+}
+
+/** Custo da empresa no mês: por propriedade atendida e por quem teve o custo. */
+export function custosDaEmpresaNoMes(lancamentos: readonly LancamentoDoEscopo[], competencia: string) {
+  const doMes = daEmpresa(lancamentos).filter((l) => l.competencia === competencia);
+  return {
+    total: doMes.reduce((s, l) => centavos(s, l.valor), 0),
+    porPropriedade: somarPor(doMes, (l) => l.unidade_nome ?? "Sem propriedade"),
+    porPessoa: somarPor(doMes, (l) => l.responsavel ?? "Não informado"),
+    porRubrica: somarPor(doMes, (l) => l.rubrica),
+  };
+}
+
+// Centavos inteiros, como em resumo.ts.
+function centavos(a: number, b: number): number {
+  return Math.round(a * 100 + b * 100) / 100;
+}

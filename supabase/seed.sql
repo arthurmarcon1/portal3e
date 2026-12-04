@@ -421,7 +421,8 @@ insert into contrato_unidades (contrato_id, unidade_id) values
 -- Rubricas PROVISÓRIAS (Arthur, 2026-11-23): do protótipo e do óbvio no agro.
 -- Palavras-chave sem acento, minúsculas — é o que a extração por regras
 -- procura (src/features/alimentacoes/extracao.ts). "Outras" não tem palavra:
--- nunca é sugerida, só escolhida na conferência.
+-- nunca é sugerida, só escolhida na conferência. A folha é separada em
+-- quatro (salários, INSS, FGTS, férias e 13º) a pedido do gerente (2026-12-03).
 insert into rubricas (id, org_id, chave, nome, palavras_chave) values
   ('7de25b52-578c-4a62-b98d-8069136cfc1d', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'combustivel', 'Combustível',
    array['gasolina', 'diesel', 'combustivel', 'abasteci', 'abastecimento', 'abastecer', 'etanol', 'alcool', 'posto']),
@@ -433,8 +434,14 @@ insert into rubricas (id, org_id, chave, nome, palavras_chave) values
    array['adubo', 'semente', 'sementes', 'fertilizante', 'ureia', 'defensivo', 'veneno', 'herbicida', 'racao', 'sal mineral', 'vacina', 'calcario', 'material', 'materiais', 'arame']),
   ('50f798dd-077f-4ae2-9ed2-d728afecb155', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'manutencao', 'Manutenção',
    array['conserto', 'consertei', 'manutencao', 'peca', 'pecas', 'pneu', 'pneus', 'mecanico', 'oficina', 'revisao', 'troca de oleo']),
-  ('0f12ffaf-6ca0-4949-a0d9-fba3aa2e0761', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'folha', 'Folha e encargos',
-   array['salario', 'salarios', 'peao', 'peoes', 'funcionario', 'funcionarios', 'folha', 'inss', 'fgts', 'diarista', 'diaria', 'diarias', 'ferias', 'decimo']),
+  ('0f12ffaf-6ca0-4949-a0d9-fba3aa2e0761', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'folha_salarios', 'Folha — salários',
+   array['salario', 'salarios', 'peao', 'peoes', 'funcionario', 'funcionarios', 'folha', 'diarista', 'diaria', 'diarias']),
+  ('39407d92-f7ce-4ec2-b20d-f6fee1b221d7', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'folha_inss', 'Folha — INSS',
+   array['inss', 'previdencia', 'gps']),
+  ('6f51e28a-5365-4c9c-916f-0959d47a0b78', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'folha_fgts', 'Folha — FGTS',
+   array['fgts']),
+  ('ed53df7b-2b8a-400c-b522-3983480000df', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'folha_ferias_13', 'Folha — férias e 13º',
+   array['ferias', 'decimo', '13o', 'terco']),
   ('6d3ae412-3a19-4f26-8884-1cf6329f7218', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'arrendamento', 'Arrendamento',
    array['arrendamento', 'arrendei', 'arrendo', 'arrendada', 'aluguel da terra']),
   ('b9a88816-ca72-4c5b-af90-3b54cc74afd5', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'frete', 'Frete',

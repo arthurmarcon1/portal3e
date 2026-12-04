@@ -115,6 +115,9 @@ export function PainelDeLancamentos({
                     <span className="block text-sm text-texto-suave">
                       {l.rubrica}
                       {l.unidade_nome ? ` · ${l.unidade_nome}` : ""} · lançado em {formatarData(l.lancado_em)}
+                      {l.custo_de === "empresa"
+                        ? ` · custo da empresa para atender${l.responsavel ? ` (${l.responsavel})` : ""}`
+                        : ""}
                     </span>
                   </span>
                   <span className="shrink-0 tabular-nums">{formatarReais(l.valor)}</span>
