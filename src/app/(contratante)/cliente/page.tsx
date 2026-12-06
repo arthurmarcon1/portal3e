@@ -51,7 +51,7 @@ export default paginaProtegida(
         <h1 className="text-xl">Olá, {usuario.nome.split(" ")[0]}</h1>
         <p className="mt-1 text-sm text-texto-suave">Os contratos e propriedades sob a sua responsabilidade.</p>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {lancamentos ? <CartoesDoBalanco lancamentos={doMesAtual} mes={mes} href="/cliente/lancamentos" /> : null}
           {quadro ? (
             <CartaoNumero
