@@ -12,6 +12,16 @@ import { cn } from "@/lib/utils";
  * já chega em `LancamentoDoEscopo` — nada de lista fixa aqui.
  */
 
+/** A frase do resultado, escrita — o sentido não depende só da cor. */
+export function notaDoResultado(resultado: number): string {
+  if (resultado > 0) return "entrou mais do que saiu";
+  if (resultado < 0) return "saiu mais do que entrou";
+  return "entrou o mesmo que saiu";
+}
+
+/** Resultado negativo em vermelho; positivo e zero na cor normal do texto. */
+export const classeDoResultado = (resultado: number) => (resultado < 0 ? "text-erro" : undefined);
+
 /** Três cartões do mês: Entradas, Saídas e Resultado. Vão dentro da grade de cartões da página. */
 export function CartoesDoBalanco({
   lancamentos,
@@ -32,19 +42,11 @@ export function CartoesDoBalanco({
       <CartaoNumero
         rotulo="Resultado"
         valor={formatarReais(b.resultado)}
-        nota={
-          !mes
-            ? quando
-            : b.resultado > 0
-              ? "entrou mais do que saiu"
-              : b.resultado < 0
-                ? "saiu mais do que entrou"
-                : "entrou o mesmo que saiu"
-        }
+        nota={mes ? notaDoResultado(b.resultado) : quando}
         icone={Scale}
         tom={b.resultado < 0 ? "vermelho" : "cinza"}
         // Negativo em vermelho; o sinal "−" e a nota escrita dizem o mesmo sem depender da cor.
-        classeDoValor={b.resultado < 0 ? "text-erro" : undefined}
+        classeDoValor={classeDoResultado(b.resultado)}
         href={href}
       />
     </>

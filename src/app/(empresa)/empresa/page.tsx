@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ClipboardList, MapPin, Users } from "lucide-react";
 
 import { CartaoNumero } from "@/components/cartao-numero";
-import { CartoesDoBalanco } from "@/components/conecta/balanco-do-mes";
+import { CartoesDoBalanco, classeDoResultado, notaDoResultado } from "@/components/conecta/balanco-do-mes";
 import { CustosDaEmpresa, FolhaDePagamento } from "@/components/conecta/folha-de-pagamento";
 import { lancamentosDoEscopo } from "@/features/alimentacoes/do-escopo";
 import { daPropriedade } from "@/features/alimentacoes/folha";
@@ -14,6 +14,7 @@ import { pedidosDaEmpresa, propriedadesDaEmpresa, quadroDaEmpresa } from "@/feat
 import { formatarReais } from "@/features/financeiro/painel";
 import { temPermissao } from "@/lib/auth/sessao";
 import { paginaProtegida } from "@/lib/auth/pagina-protegida";
+import { cn } from "@/lib/utils";
 
 import { LancadoPorMes, PedidosPorSituacao, QuadroPorFuncao, RubricasDoMes } from "./graficos";
 
@@ -118,7 +119,24 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
                       {p.cliente}
                       {p.cidade ? ` · ${p.cidade}${p.uf ? `/${p.uf}` : ""}` : ""}
                     </span>
-                    <span className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
+                    {/* O resultado da propriedade, no padrão do cartão Resultado do topo. */}
+                    {lancamentos ? (
+                      <span className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-borda pt-3">
+                        <span className="text-sm text-texto-suave">Resultado do mês</span>
+                        <span className="text-right">
+                          <span
+                            className={cn(
+                              "block text-lg font-semibold leading-tight tabular-nums",
+                              classeDoResultado(doMesDela.resultado),
+                            )}
+                          >
+                            {formatarReais(doMesDela.resultado)}
+                          </span>
+                          <span className="block text-xs text-texto-suave">{notaDoResultado(doMesDela.resultado)}</span>
+                        </span>
+                      </span>
+                    ) : null}
+                    <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
                       {lancamentos ? (
                         <span>
                           {formatarReais(doMesDela.entradas)} de entradas · {formatarReais(doMesDela.saidas)} de saídas
