@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 
 import { IconeEmQuadro, type Tom } from "@/components/icone-em-quadro";
+import { cn } from "@/lib/utils";
 
 /**
  * Cartão de número (docs/04, "Cartão de painel"): rótulo pequeno, valor
@@ -15,6 +16,7 @@ export function CartaoNumero({
   icone,
   tom,
   href,
+  classeDoValor,
 }: {
   rotulo: string;
   valor: string;
@@ -22,6 +24,8 @@ export function CartaoNumero({
   icone: LucideIcon;
   tom: Tom;
   href?: string;
+  /** Cor do número, quando ela diz algo (ex.: resultado negativo em `text-erro`). */
+  classeDoValor?: string;
 }) {
   const corpo = (
     <>
@@ -29,7 +33,7 @@ export function CartaoNumero({
         <p className="text-sm font-medium">{rotulo}</p>
         <IconeEmQuadro icone={icone} tom={tom} />
       </div>
-      <p className="mt-2 text-[28px] font-semibold leading-tight tracking-tight tabular-nums">{valor}</p>
+      <p className={cn("mt-2 text-[28px] font-semibold leading-tight tracking-tight tabular-nums", classeDoValor)}>{valor}</p>
       {nota ? <p className="mt-2 text-sm text-texto-suave">{nota}</p> : null}
     </>
   );

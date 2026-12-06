@@ -83,7 +83,12 @@ export function PainelDeLancamentos({
             <SetaMes href={anterior ? link({ mes: anterior }) : undefined} rotulo="Mês anterior" icone="anterior" />
             <div className="text-center">
               <p className="text-sm text-texto-suave first-letter:uppercase">{rotuloDoMes(atual)}</p>
-              <p className="text-[28px] font-semibold leading-tight tracking-tight tabular-nums">
+              <p
+                className={cn(
+                  "text-[28px] font-semibold leading-tight tracking-tight tabular-nums",
+                  b.resultado < 0 && "text-erro",
+                )}
+              >
                 {formatarReais(b.resultado)}
               </p>
               <p className="text-sm text-texto-suave tabular-nums">

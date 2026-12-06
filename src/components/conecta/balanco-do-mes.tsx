@@ -43,6 +43,8 @@ export function CartoesDoBalanco({
         }
         icone={Scale}
         tom={b.resultado < 0 ? "vermelho" : "cinza"}
+        // Negativo em vermelho; o sinal "−" e a nota escrita dizem o mesmo sem depender da cor.
+        classeDoValor={b.resultado < 0 ? "text-erro" : undefined}
         href={href}
       />
     </>
