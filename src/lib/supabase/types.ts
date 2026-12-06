@@ -281,6 +281,7 @@ export type Database = {
           chave: string
           criado_em: string
           id: string
+          natureza: Database["public"]["Enums"]["natureza_lancamento"]
           nome: string
           org_id: string
           palavras_chave: string[]
@@ -291,6 +292,7 @@ export type Database = {
           chave: string
           criado_em?: string
           id?: string
+          natureza?: Database["public"]["Enums"]["natureza_lancamento"]
           nome: string
           org_id: string
           palavras_chave?: string[]
@@ -301,6 +303,7 @@ export type Database = {
           chave?: string
           criado_em?: string
           id?: string
+          natureza?: Database["public"]["Enums"]["natureza_lancamento"]
           nome?: string
           org_id?: string
           palavras_chave?: string[]
@@ -2062,6 +2065,7 @@ export type Database = {
           descricao: string
           lancado_em: string
           lancamento_id: string
+          natureza: string
           responsavel: string | null
           rubrica: string
           rubrica_chave: string

@@ -1,0 +1,109 @@
+import { ArrowDownLeft, ArrowUpRight, Scale } from "lucide-react";
+
+import { BarraProgresso } from "@/components/barra-progresso";
+import { CartaoNumero } from "@/components/cartao-numero";
+import { balanco, rotuloDoMes, total, totaisPorRubrica, type LancamentoDoEscopo } from "@/features/alimentacoes/resumo";
+import { formatarReais } from "@/features/financeiro/painel";
+import { cn } from "@/lib/utils";
+
+/**
+ * Entrada e saída do Conecta, separadas (0038): venda de gado não soma com
+ * combustível. Quem diz o que é cada lançamento é a natureza da RUBRICA, que
+ * já chega em `LancamentoDoEscopo` — nada de lista fixa aqui.
+ */
+
+/** Três cartões do mês: Entradas, Saídas e Resultado. Vão dentro da grade de cartões da página. */
+export function CartoesDoBalanco({
+  lancamentos,
+  mes,
+  href,
+}: {
+  /** Os lançamentos do mês. */
+  lancamentos: readonly LancamentoDoEscopo[];
+  mes: string | undefined;
+  href: string;
+}) {
+  const b = balanco(lancamentos);
+  const quando = mes ? rotuloDoMes(mes) : "Nenhum lançamento ainda";
+  return (
+    <>
+      <CartaoNumero rotulo="Entradas" valor={formatarReais(b.entradas)} nota={quando} icone={ArrowDownLeft} tom="verde" href={href} />
+      <CartaoNumero rotulo="Saídas" valor={formatarReais(b.saidas)} nota={quando} icone={ArrowUpRight} tom="ambar" href={href} />
+      <CartaoNumero
+        rotulo="Resultado"
+        valor={formatarReais(b.resultado)}
+        nota={
+          !mes
+            ? quando
+            : b.resultado > 0
+              ? "entrou mais do que saiu"
+              : b.resultado < 0
+                ? "saiu mais do que entrou"
+                : "entrou o mesmo que saiu"
+        }
+        icone={Scale}
+        tom={b.resultado < 0 ? "vermelho" : "cinza"}
+        href={href}
+      />
+    </>
+  );
+}
+
+/**
+ * Lista por rubrica com a parte de cada uma no total — só de UMA natureza
+ * (quem chama passa `entradas(...)` ou `saidas(...)`).
+ */
+export function PorRubrica({
+  lancamentos,
+  titulo,
+  vazio,
+  className,
+  comoSecao = true,
+}: {
+  lancamentos: readonly LancamentoDoEscopo[];
+  titulo: string;
+  vazio: string;
+  className?: string;
+  /** Na tela do cliente o título fica fora do cartão; no painel de lançamentos, dentro. */
+  comoSecao?: boolean;
+}) {
+  const soma = total(lancamentos);
+  const rubricas = totaisPorRubrica(lancamentos);
+  const lista =
+    rubricas.length === 0 ? (
+      <p className="text-sm text-texto-suave">{vazio}</p>
+    ) : (
+      <ul className="grid gap-3">
+        {rubricas.map((r) => (
+          <li key={r.rubrica} className="grid gap-1">
+            <span className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="font-medium">{r.rubrica}</span>
+              <span className="tabular-nums">{formatarReais(r.total)}</span>
+            </span>
+            <BarraProgresso parte={r.total} total={soma} rotulo={`${r.rubrica}: parte de ${titulo.toLowerCase()}`} />
+          </li>
+        ))}
+      </ul>
+    );
+
+  if (!comoSecao) {
+    return (
+      <section className={cn("superficie p-5", className)}>
+        <h2 className="flex items-baseline justify-between gap-3 text-base font-semibold">
+          <span>{titulo}</span>
+          <span className="text-sm font-normal text-texto-suave tabular-nums">{formatarReais(soma)}</span>
+        </h2>
+        <div className="mt-3">{lista}</div>
+      </section>
+    );
+  }
+  return (
+    <section className={className}>
+      <h2 className="flex items-baseline justify-between gap-3 text-lg">
+        <span>{titulo}</span>
+        <span className="text-sm text-texto-suave tabular-nums">{formatarReais(soma)}</span>
+      </h2>
+      <div className="superficie mt-3 p-5">{lista}</div>
+    </section>
+  );
+}

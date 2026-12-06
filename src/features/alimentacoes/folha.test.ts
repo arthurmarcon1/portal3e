@@ -18,6 +18,7 @@ function lancamento(parcial: Partial<LancamentoDoEscopo>): LancamentoDoEscopo {
     lancado_em: "2026-11-05T12:00:00Z",
     custo_de: "propriedade",
     responsavel: null,
+    natureza: "despesa",
     ...parcial,
   };
 }

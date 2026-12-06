@@ -1,19 +1,13 @@
 import type { Metadata } from "next";
-import { ClipboardList, FileCheck, Users, Wallet } from "lucide-react";
+import { ClipboardList, FileCheck, Users } from "lucide-react";
 
 import { BadgeStatus } from "@/components/badge-status";
-import { BarraProgresso } from "@/components/barra-progresso";
 import { CartaoNumero } from "@/components/cartao-numero";
+import { BarraProgresso } from "@/components/barra-progresso";
+import { CartoesDoBalanco, PorRubrica } from "@/components/conecta/balanco-do-mes";
 import { FolhaDePagamento } from "@/components/conecta/folha-de-pagamento";
 import { lancamentosDoEscopo } from "@/features/alimentacoes/do-escopo";
-import {
-  competencias,
-  doMes,
-  rotuloDoMes,
-  total,
-  totaisPorRubrica,
-  type LancamentoDoEscopo,
-} from "@/features/alimentacoes/resumo";
+import { competencias, doMes, entradas, rotuloDoMes, saidas } from "@/features/alimentacoes/resumo";
 import {
   pendenciasDeCiencia,
   quadroDoContratante,
@@ -23,7 +17,6 @@ import {
 import { situacaoPorUnidade, totalDePessoas, type PessoaDoQuadro } from "@/features/contratante/quadro";
 import { formatarData } from "@/features/documentos/formato";
 import { hojeEmBrasilia } from "@/features/documentos/funcionario";
-import { formatarReais } from "@/features/financeiro/painel";
 import { temPermissao } from "@/lib/auth/sessao";
 import { paginaProtegida } from "@/lib/auth/pagina-protegida";
 
@@ -59,16 +52,7 @@ export default paginaProtegida(
         <p className="mt-1 text-sm text-texto-suave">Os contratos e propriedades sob a sua responsabilidade.</p>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {lancamentos ? (
-            <CartaoNumero
-              rotulo="Lançado no mês"
-              valor={formatarReais(total(doMesAtual))}
-              nota={mes ? rotuloDoMes(mes) : "Nenhum lançamento ainda"}
-              icone={Wallet}
-              tom="azul"
-              href="/cliente/lancamentos"
-            />
-          ) : null}
+          {lancamentos ? <CartoesDoBalanco lancamentos={doMesAtual} mes={mes} href="/cliente/lancamentos" /> : null}
           {quadro ? (
             <CartaoNumero
               rotulo="Funcionários"
@@ -108,33 +92,26 @@ export default paginaProtegida(
             className="mt-8"
           />
         ) : null}
-        {lancamentos && mes ? <ParaOndeFoi lancamentos={doMesAtual} mes={mes} /> : null}
+        {lancamentos && mes ? (
+          <div className="mt-8 grid gap-8 lg:grid-cols-2">
+            <PorRubrica
+              lancamentos={saidas(doMesAtual)}
+              titulo={`Para onde foi em ${rotuloDoMes(mes)}`}
+              vazio="Nenhuma saída lançada no mês."
+            />
+            <PorRubrica
+              lancamentos={entradas(doMesAtual)}
+              titulo={`De onde veio em ${rotuloDoMes(mes)}`}
+              vazio="Nenhuma entrada lançada no mês."
+            />
+          </div>
+        ) : null}
         {quadro ? <SituacaoPorUnidade quadro={quadro} /> : null}
         {pendencias ? <Pendencias pendencias={pendencias} /> : null}
       </main>
     );
   },
 );
-
-function ParaOndeFoi({ lancamentos, mes }: { lancamentos: LancamentoDoEscopo[]; mes: string }) {
-  const totalDoMes = total(lancamentos);
-  return (
-    <section className="mt-8">
-      <h2 className="text-lg">Para onde foi em {rotuloDoMes(mes)}</h2>
-      <ul className="superficie mt-3 grid gap-3 p-5">
-        {totaisPorRubrica(lancamentos).map((r) => (
-          <li key={r.rubrica} className="grid gap-1">
-            <span className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="font-medium">{r.rubrica}</span>
-              <span className="tabular-nums">{formatarReais(r.total)}</span>
-            </span>
-            <BarraProgresso parte={r.total} total={totalDoMes} rotulo={`${r.rubrica}: parte do mês`} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
 
 function SituacaoPorUnidade({ quadro }: { quadro: PessoaDoQuadro[] }) {
   const linhas = situacaoPorUnidade(quadro);

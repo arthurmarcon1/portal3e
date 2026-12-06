@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClipboardList, MapPin, Users, Wallet } from "lucide-react";
+import { ClipboardList, MapPin, Users } from "lucide-react";
 
 import { CartaoNumero } from "@/components/cartao-numero";
+import { CartoesDoBalanco } from "@/components/conecta/balanco-do-mes";
 import { CustosDaEmpresa, FolhaDePagamento } from "@/components/conecta/folha-de-pagamento";
 import { lancamentosDoEscopo } from "@/features/alimentacoes/do-escopo";
 import { daPropriedade } from "@/features/alimentacoes/folha";
-import { competencias, doMes, rotuloDoMes, total } from "@/features/alimentacoes/resumo";
+import { balanco, competencias, doMes } from "@/features/alimentacoes/resumo";
 import { totalDePessoas } from "@/features/contratante/quadro";
 import { lancadoPorMes, pedidosPorGrupo, quadroPorFuncao } from "@/features/empresa/painel";
 import { pedidosDaEmpresa, propriedadesDaEmpresa, quadroDaEmpresa } from "@/features/empresa/queries";
@@ -53,7 +54,7 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
       <h1 className="text-2xl font-semibold">Olá, {usuario.nome.split(" ")[0]}</h1>
       <p className="mt-1 text-sm text-texto-suave">Os clientes, as propriedades e o pessoal dos seus contratos.</p>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {propriedades ? (
           <CartaoNumero
             rotulo="Propriedades"
@@ -63,16 +64,7 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
             tom="verde"
           />
         ) : null}
-        {lancamentos ? (
-          <CartaoNumero
-            rotulo="Lançado no mês"
-            valor={formatarReais(total(doMesAtual))}
-            nota={mes ? rotuloDoMes(mes) : "Nenhum lançamento ainda"}
-            icone={Wallet}
-            tom="azul"
-            href="/empresa/lancamentos"
-          />
-        ) : null}
+        {lancamentos ? <CartoesDoBalanco lancamentos={doMesAtual} mes={mes} href="/empresa/lancamentos" /> : null}
         {quadro ? (
           <CartaoNumero
             rotulo="Funcionários"
@@ -99,7 +91,8 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
           {lancamentos && mes ? <FolhaDePagamento lancamentos={lancamentos} mes={mes} porPropriedade className="lg:col-span-2" /> : null}
           {movimento ? <LancadoPorMes meses={lancadoPorMes(movimento)} atual={mes} /> : null}
-          {movimento ? <RubricasDoMes lancamentos={doMesAtual} mes={mes} /> : null}
+          {movimento ? <RubricasDoMes lancamentos={doMesAtual} mes={mes} natureza="despesa" /> : null}
+          {movimento ? <RubricasDoMes lancamentos={doMesAtual} mes={mes} natureza="receita" /> : null}
           {lancamentos && mes ? <CustosDaEmpresa lancamentos={lancamentos} mes={mes} /> : null}
           {quadro ? <QuadroPorFuncao funcoes={quadroPorFuncao(quadro)} /> : null}
           {pedidos ? <PedidosPorSituacao grupos={pedidosPorGrupo(pedidos)} /> : null}
@@ -116,7 +109,7 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
           ) : (
             <ul className="mt-3 grid gap-3 sm:grid-cols-2">
               {propriedades.map((p) => {
-                const doMesDela = doMesAtual.filter((l) => l.unidade_id === p.id);
+                const doMesDela = balanco(doMesAtual.filter((l) => l.unidade_id === p.id));
                 const pessoas = (quadro ?? []).filter((q) => q.unidade_id === p.id).length;
                 const corpo = (
                   <>
@@ -126,7 +119,11 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
                       {p.cidade ? ` · ${p.cidade}${p.uf ? `/${p.uf}` : ""}` : ""}
                     </span>
                     <span className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
-                      {lancamentos ? <span>{formatarReais(total(doMesDela))} no mês</span> : null}
+                      {lancamentos ? (
+                        <span>
+                          {formatarReais(doMesDela.entradas)} de entradas · {formatarReais(doMesDela.saidas)} de saídas
+                        </span>
+                      ) : null}
                       {quadro ? <span>{pessoas === 1 ? "1 funcionário" : `${pessoas} funcionários`}</span> : null}
                     </span>
                   </>

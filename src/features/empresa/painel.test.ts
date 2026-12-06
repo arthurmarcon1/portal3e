@@ -6,7 +6,7 @@ import type { PessoaDoQuadro } from "@/features/contratante/quadro";
 import { lancadoPorMes, pedidosPorGrupo, quadroPorFuncao } from "./painel";
 import type { PedidoDaEmpresa } from "./pedidos";
 
-const lancamento = (competencia: string, valor: number): LancamentoDoEscopo => ({
+const lancamento = (competencia: string, valor: number, natureza: LancamentoDoEscopo["natureza"] = "despesa"): LancamentoDoEscopo => ({
   lancamento_id: crypto.randomUUID(),
   contrato_id: "c",
   contrato_numero: "C",
@@ -20,6 +20,7 @@ const lancamento = (competencia: string, valor: number): LancamentoDoEscopo => (
   lancado_em: "2026-12-01T00:00:00Z",
   custo_de: "propriedade",
   responsavel: null,
+  natureza,
 });
 
 describe("lancadoPorMes", () => {
@@ -29,10 +30,16 @@ describe("lancadoPorMes", () => {
       4,
     );
     expect(meses).toEqual([
-      { competencia: "2026-09-01", total: 0 },
-      { competencia: "2026-10-01", total: 320 },
-      { competencia: "2026-11-01", total: 0 },
-      { competencia: "2026-12-01", total: 0.3 },
+      { competencia: "2026-09-01", entradas: 0, saidas: 0 },
+      { competencia: "2026-10-01", entradas: 0, saidas: 320 },
+      { competencia: "2026-11-01", entradas: 0, saidas: 0 },
+      { competencia: "2026-12-01", entradas: 0, saidas: 0.3 },
+    ]);
+  });
+
+  it("separa entrada de saída pela natureza da rubrica", () => {
+    expect(lancadoPorMes([lancamento("2026-12-01", 5000, "receita"), lancamento("2026-12-01", 760)], 1)).toEqual([
+      { competencia: "2026-12-01", entradas: 5000, saidas: 760 },
     ]);
   });
 

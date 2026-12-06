@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { BarraProgresso } from "@/components/barra-progresso";
+import { PorRubrica } from "@/components/conecta/balanco-do-mes";
 import {
+  balanco,
   competencias,
   doMes,
+  entradas,
   rotuloDoMes,
-  total,
-  totaisPorRubrica,
+  saidas,
   type LancamentoDoEscopo,
 } from "@/features/alimentacoes/resumo";
 import { formatarData } from "@/features/documentos/formato";
@@ -16,7 +17,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Lançamentos conferidos do Conecta, do jeito que quem é de fora lê: um mês
- * por vez, o total, para onde foi (por rubrica) e a lista. Serve à empresa e
+ * por vez, entradas, saídas e resultado (nunca somados — 0038), para onde foi
+ * e de onde veio (por rubrica) e a lista. Serve à empresa e
  * ao produtor — o recorte de quem vê o quê já veio do banco (0033).
  *
  * Filtros pela URL (`?mes=2026-11-01&propriedade=<id>`), sem JavaScript.
@@ -40,6 +42,7 @@ export function PainelDeLancamentos({
   const meses = competencias(daPropriedade);
   const atual = mes && meses.includes(mes) ? mes : meses[0];
   const doMesAtual = atual ? doMes(daPropriedade, atual) : [];
+  const b = balanco(doMesAtual);
   const indice = atual ? meses.indexOf(atual) : -1;
   const anterior = indice >= 0 ? meses[indice + 1] : undefined;
   const seguinte = indice > 0 ? meses[indice - 1] : undefined;
@@ -81,7 +84,10 @@ export function PainelDeLancamentos({
             <div className="text-center">
               <p className="text-sm text-texto-suave first-letter:uppercase">{rotuloDoMes(atual)}</p>
               <p className="text-[28px] font-semibold leading-tight tracking-tight tabular-nums">
-                {formatarReais(total(doMesAtual))}
+                {formatarReais(b.resultado)}
+              </p>
+              <p className="text-sm text-texto-suave tabular-nums">
+                resultado: {formatarReais(b.entradas)} de entradas − {formatarReais(b.saidas)} de saídas
               </p>
               <p className="text-sm text-texto-suave">
                 {doMesAtual.length === 1 ? "1 lançamento" : `${doMesAtual.length} lançamentos`}
@@ -90,20 +96,10 @@ export function PainelDeLancamentos({
             <SetaMes href={seguinte ? link({ mes: seguinte }) : undefined} rotulo="Mês seguinte" icone="seguinte" />
           </div>
 
-          <section className="superficie p-5">
-            <h2 className="text-base font-semibold">Por rubrica</h2>
-            <ul className="mt-3 grid gap-3">
-              {totaisPorRubrica(doMesAtual).map((r) => (
-                <li key={r.rubrica} className="grid gap-1">
-                  <span className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="font-medium">{r.rubrica}</span>
-                    <span className="tabular-nums">{formatarReais(r.total)}</span>
-                  </span>
-                  <BarraProgresso parte={r.total} total={total(doMesAtual)} rotulo={`${r.rubrica}: parte do mês`} />
-                </li>
-              ))}
-            </ul>
-          </section>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <PorRubrica lancamentos={saidas(doMesAtual)} titulo="Saídas" vazio="Nenhuma saída no mês." comoSecao={false} />
+            <PorRubrica lancamentos={entradas(doMesAtual)} titulo="Entradas" vazio="Nenhuma entrada no mês." comoSecao={false} />
+          </div>
 
           <section className="superficie">
             <h2 className="border-b border-borda px-5 py-3 text-base font-semibold">Lançamentos do mês</h2>
@@ -120,7 +116,11 @@ export function PainelDeLancamentos({
                         : ""}
                     </span>
                   </span>
-                  <span className="shrink-0 tabular-nums">{formatarReais(l.valor)}</span>
+                  <span className="shrink-0 tabular-nums">
+                    {l.natureza === "receita" ? "+ " : "− "}
+                    {formatarReais(l.valor)}
+                    <span className="sr-only">{l.natureza === "receita" ? " (entrada)" : " (saída)"}</span>
+                  </span>
                 </li>
               ))}
             </ul>

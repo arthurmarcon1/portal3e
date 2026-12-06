@@ -204,6 +204,8 @@ describe("funções da empresa: colunas de docs/02, e só do escopo", () => {
     expect(linha!.custo_de).toBe("empresa");
     expect(linha!.responsavel).toBe("Técnico de campo (teste)");
     expect(linha!.rubrica_chave).toBe("combustivel");
+    // 0038: a natureza vem da rubrica — combustível é saída.
+    expect(linha!.natureza).toBe("despesa");
     expect(JSON.stringify(data)).not.toContain("TRANSCRICAO-TESTE-EMPRESA");
   });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  balanco,
   competencias,
   doMes,
   rotuloDoMes,
@@ -25,6 +26,7 @@ function lancamento(parcial: Partial<LancamentoDoEscopo>): LancamentoDoEscopo {
     lancado_em: "2026-11-20T12:00:00Z",
     custo_de: "propriedade",
     responsavel: null,
+    natureza: "despesa",
     ...parcial,
   };
 }
@@ -32,7 +34,7 @@ function lancamento(parcial: Partial<LancamentoDoEscopo>): LancamentoDoEscopo {
 const LISTA = [
   lancamento({ rubrica: "Combustível", valor: 0.1 }),
   lancamento({ rubrica: "Combustível", valor: 0.2 }),
-  lancamento({ rubrica: "Venda de gado", valor: 5000 }),
+  lancamento({ rubrica: "Venda de gado", rubrica_chave: "venda_gado", natureza: "receita", valor: 5000 }),
   lancamento({ rubrica: "Insumos e materiais", valor: 320.5, competencia: "2026-10-01" }),
 ];
 
@@ -58,6 +60,11 @@ describe("resumo dos lançamentos do Conecta", () => {
     expect(doMes(LISTA, null)).toHaveLength(4);
     expect(total(doMes(LISTA, "2026-11-01"))).toBe(5000.3);
     expect(total([])).toBe(0);
+  });
+
+  it("entrada e saída não se somam: o resultado é a diferença, e a natureza vem da rubrica", () => {
+    expect(balanco(doMes(LISTA, "2026-11-01"))).toEqual({ entradas: 5000, saidas: 0.3, resultado: 4999.7 });
+    expect(balanco(doMes(LISTA, "2026-10-01"))).toEqual({ entradas: 0, saidas: 320.5, resultado: -320.5 });
   });
 
   it("escreve o mês por extenso", () => {

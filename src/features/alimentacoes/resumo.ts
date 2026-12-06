@@ -23,9 +23,12 @@ export type LancamentoDoEscopo = {
   custo_de: CustoDe;
   /** Quem teve o custo (ex.: quem fez a visita), quando informado. */
   responsavel: string | null;
+  /** Da rubrica (0038): receita entra, despesa sai. Os painéis nunca somam as duas. */
+  natureza: Natureza;
 };
 
 export type CustoDe = "propriedade" | "empresa";
+export type Natureza = "receita" | "despesa";
 
 /** Os campos que a função devolve — e só eles. O teste de integração compara com isto. */
 export const CAMPOS_DO_LANCAMENTO = [
@@ -42,6 +45,7 @@ export const CAMPOS_DO_LANCAMENTO = [
   "lancado_em",
   "custo_de",
   "responsavel",
+  "natureza",
 ] as const satisfies readonly (keyof LancamentoDoEscopo)[];
 
 export type TotalPorRubrica = { rubrica: string; total: number; lancamentos: number };
@@ -80,6 +84,23 @@ export function doMes(lancamentos: readonly LancamentoDoEscopo[], competencia: s
 
 export function total(lancamentos: readonly LancamentoDoEscopo[]): number {
   return lancamentos.reduce((soma, l) => somar(soma, l.valor), 0);
+}
+
+/** O que entrou (venda de gado, de grãos…): rubrica de natureza receita. */
+export const entradas = (lancamentos: readonly LancamentoDoEscopo[]) =>
+  lancamentos.filter((l) => l.natureza === "receita");
+
+/** O que saiu: rubrica de natureza despesa. */
+export const saidas = (lancamentos: readonly LancamentoDoEscopo[]) =>
+  lancamentos.filter((l) => l.natureza === "despesa");
+
+export type Balanco = { entradas: number; saidas: number; resultado: number };
+
+/** Entradas, saídas e o resultado (entradas − saídas). Nunca a soma das duas. */
+export function balanco(lancamentos: readonly LancamentoDoEscopo[]): Balanco {
+  const e = total(entradas(lancamentos));
+  const s = total(saidas(lancamentos));
+  return { entradas: e, saidas: s, resultado: somar(e, -s) };
 }
 
 /** "2026-11-01" → "novembro de 2026". */

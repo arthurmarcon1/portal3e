@@ -2,9 +2,8 @@ import Link from "next/link";
 import { BarChart3, ClipboardList, PieChart, Users } from "lucide-react";
 
 import { CabecalhoDeCard } from "@/components/cabecalho-de-card";
-import { topoRedondo } from "@/components/conecta/folha-de-pagamento";
 import { Rosca, type Fatia } from "@/components/rosca";
-import { rotuloDoMes, totaisPorRubrica, type LancamentoDoEscopo } from "@/features/alimentacoes/resumo";
+import { entradas, rotuloDoMes, saidas, totaisPorRubrica, type LancamentoDoEscopo } from "@/features/alimentacoes/resumo";
 import { ROTULO_DO_GRUPO, type Contagem, type GrupoDePedido, type ValorDoMes } from "@/features/empresa/painel";
 import { formatarReais } from "@/features/financeiro/painel";
 import { cn } from "@/lib/utils";
@@ -18,13 +17,17 @@ import { cn } from "@/lib/utils";
  * Cores com 3:1 sobre o branco.
  */
 
-const COR_BARRA = "#2563eb";
+/** Entrada em verde, saída em laranja — sempre com a legenda escrita ao lado. 5.0 e 5.2 no branco. */
+const COR_ENTRADA = "#15803d";
+const COR_SAIDA = "#c2410c";
 /**
  * Categóricas, na ordem em que as fatias aparecem; o resto vira "Outras".
  * Matizes bem separados (azul, verde-água, violeta, laranja, rosa) para que
  * fatia vizinha nunca pareça a mesma cor — feedback de 2026-12-04.
  */
 const CORES = ["#1d4ed8", "#0f766e", "#7c3aed", "#c2410c", "#be185d"];
+/** As entradas são poucas (venda de gado, de grãos): verdes e azul-petróleo. */
+const CORES_ENTRADA = ["#15803d", "#0e7490", "#4d7c0f", "#1d4ed8", "#7c3aed"];
 const COR_OUTRAS = "#6b7280";
 const CORES_PEDIDO: Record<GrupoDePedido, string> = {
   andamento: "#b45309",
@@ -41,16 +44,20 @@ function reaisCurtos(valor: number): string {
   return `R$ ${Math.round(valor).toLocaleString("pt-BR")}`;
 }
 
-/** Lançado por mês: uma coluna por mês, com o valor escrito em cima. */
+/**
+ * Entradas e saídas por mês, em barras deitadas: um par por mês, o valor
+ * escrito ao lado de cada barra. Deitadas porque o valor cabe sempre — em
+ * pé, dois rótulos por mês se atropelam no cartão de meia largura.
+ */
 export function LancadoPorMes({ meses, atual }: { meses: ValorDoMes[]; atual: string | undefined }) {
-  const topo = topoRedondo(Math.max(...meses.map((m) => m.total), 0));
-  const altura = (v: number) => (topo > 0 ? `${Math.max((v / topo) * 100, v > 0 ? 2 : 0)}%` : "0%");
+  const maior = Math.max(...meses.flatMap((m) => [m.entradas, m.saidas]), 0);
+  const largura = (v: number) => (maior > 0 ? `${Math.max((v / maior) * 100, v > 0 ? 1 : 0)}%` : "0%");
 
   return (
     <section aria-labelledby="lancado-por-mes" className="superficie grid content-start gap-5 p-6">
       <CabecalhoDeCard
         id="lancado-por-mes"
-        titulo="Lançado por mês"
+        titulo="Entradas e saídas por mês"
         subtitulo="lançamentos conferidos dos seus contratos"
         icone={BarChart3}
         tom="verde"
@@ -58,90 +65,103 @@ export function LancadoPorMes({ meses, atual }: { meses: ValorDoMes[]; atual: st
       {meses.length === 0 ? (
         <p className="py-10 text-center text-sm text-texto-suave">O gráfico aparece com o primeiro lançamento conferido.</p>
       ) : (
-        <div>
-          {/* Linhas de guia em números redondos; o respiro de cima é do valor da coluna mais alta. */}
-          <div className="relative mt-6 h-48">
-            {[1, 0.5, 0].map((f) => (
-              <div
-                key={f}
-                aria-hidden
-                className="absolute inset-x-0 flex items-center gap-2"
-                style={{ bottom: `${f * 100}%`, transform: "translateY(50%)" }}
-              >
-                <span className="w-14 shrink-0 text-right text-xs text-texto-suave tabular-nums">
-                  {f === 0 ? "0" : reaisCurtos(topo * f)}
+        <>
+          <ul aria-hidden className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-texto-suave">
+            <li className="flex items-center gap-2">
+              <span className="size-2.5 rounded-full" style={{ backgroundColor: COR_ENTRADA }} />
+              Entradas
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="size-2.5 rounded-full" style={{ backgroundColor: COR_SAIDA }} />
+              Saídas
+            </li>
+          </ul>
+          <ul className="grid gap-3">
+            {meses.map((m) => (
+              <li key={m.competencia} className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-3">
+                <span className="sr-only">
+                  {rotuloDoMes(m.competencia)}: entradas {formatarReais(m.entradas)}, saídas {formatarReais(m.saidas)}
                 </span>
-                <span className={cn("h-px flex-1", f === 0 ? "bg-borda-superficie" : "border-t border-dashed border-borda")} />
-              </div>
-            ))}
-            <ul className="absolute inset-y-0 right-0 left-16 flex items-end justify-around gap-3">
-              {meses.map((m) => (
-                <li key={m.competencia} className="flex h-full flex-1 flex-col items-center justify-end">
-                  <span className="sr-only">
-                    {rotuloDoMes(m.competencia)}: {formatarReais(m.total)}
-                  </span>
-                  <span
-                    aria-hidden
-                    className="relative w-full max-w-14 rounded-t-[4px]"
-                    style={{ height: altura(m.total), backgroundColor: COR_BARRA }}
-                  >
-                    {m.total > 0 ? (
+                <span
+                  aria-hidden
+                  className={cn("text-sm text-texto-suave", m.competencia === atual && "font-semibold text-texto")}
+                >
+                  {mesCurto(m.competencia)}
+                </span>
+                <span aria-hidden className="grid gap-1">
+                  {[
+                    { valor: m.entradas, cor: COR_ENTRADA },
+                    { valor: m.saidas, cor: COR_SAIDA },
+                  ].map((barra, i) => (
+                    <span key={i} className="flex items-center gap-2">
+                      <span className="h-3.5 rounded-r-[3px]" style={{ width: largura(barra.valor), backgroundColor: barra.cor }} />
                       <span
                         className={cn(
-                          "absolute -top-6 left-1/2 -translate-x-1/2 text-xs whitespace-nowrap tabular-nums",
+                          "shrink-0 text-xs whitespace-nowrap tabular-nums",
                           m.competencia === atual ? "font-semibold text-texto" : "text-texto-suave",
                         )}
                       >
-                        {reaisCurtos(m.total)}
+                        {reaisCurtos(barra.valor)}
                       </span>
-                    ) : null}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <ul aria-hidden className="mt-2 ml-16 flex justify-around gap-3 text-xs text-texto-suave">
-            {meses.map((m) => (
-              <li key={m.competencia} className={cn("flex-1 text-center", m.competencia === atual && "font-semibold text-texto")}>
-                {mesCurto(m.competencia)}
+                    </span>
+                  ))}
+                </span>
               </li>
             ))}
           </ul>
-        </div>
+        </>
       )}
     </section>
   );
 }
 
-/** Para onde foi o mês, por rubrica. */
-export function RubricasDoMes({ lancamentos, mes }: { lancamentos: LancamentoDoEscopo[]; mes: string | undefined }) {
-  // A folha tem cartão próprio, em quatro partes: aqui ela entra numa fatia só.
+/**
+ * Para onde foi (saídas) ou de onde veio (entradas) o mês, por rubrica. Uma
+ * rosca por natureza: venda de gado não divide pizza com combustível (0038).
+ */
+export function RubricasDoMes({
+  lancamentos,
+  mes,
+  natureza,
+}: {
+  lancamentos: LancamentoDoEscopo[];
+  mes: string | undefined;
+  natureza: "receita" | "despesa";
+}) {
+  const ehEntrada = natureza === "receita";
+  const cores = ehEntrada ? CORES_ENTRADA : CORES;
+  // A folha tem cartão próprio, em partes: aqui ela entra numa fatia só.
   const rubricas = totaisPorRubrica(
-    lancamentos.map((l) => (l.rubrica_chave.startsWith("folha_") ? { ...l, rubrica: "Folha de pagamento" } : l)),
+    (ehEntrada ? entradas(lancamentos) : saidas(lancamentos)).map((l) =>
+      l.rubrica_chave.startsWith("folha_") ? { ...l, rubrica: "Folha de pagamento" } : l,
+    ),
   );
-  const principais = rubricas.slice(0, CORES.length);
-  const resto = rubricas.slice(CORES.length).reduce((s, r) => s + r.total, 0);
-  const fatias: Fatia[] = principais.map((r, i) => ({ chave: r.rubrica, rotulo: r.rubrica, valor: r.total, cor: CORES[i] }));
+  const principais = rubricas.slice(0, cores.length);
+  const resto = rubricas.slice(cores.length).reduce((s, r) => s + r.total, 0);
+  const fatias: Fatia[] = principais.map((r, i) => ({ chave: r.rubrica, rotulo: r.rubrica, valor: r.total, cor: cores[i] }));
   if (resto > 0) fatias.push({ chave: "outras", rotulo: "Outras", valor: resto, cor: COR_OUTRAS });
   const total = rubricas.reduce((s, r) => s + r.total, 0);
+  const id = ehEntrada ? "de-onde-veio" : "para-onde-foi";
 
   return (
-    <section aria-labelledby="por-rubrica" className="superficie grid content-start gap-5 p-6">
+    <section aria-labelledby={id} className="superficie grid content-start gap-5 p-6">
       <CabecalhoDeCard
-        id="por-rubrica"
-        titulo="Por rubrica"
-        subtitulo={mes ? rotuloDoMes(mes) : "nenhum mês ainda"}
+        id={id}
+        titulo={ehEntrada ? "De onde veio" : "Para onde foi"}
+        subtitulo={`${ehEntrada ? "entradas" : "saídas"} · ${mes ? rotuloDoMes(mes) : "nenhum mês ainda"}`}
         icone={PieChart}
-        tom="azul"
+        tom={ehEntrada ? "verde" : "ambar"}
       />
       {fatias.length === 0 ? (
-        <p className="py-10 text-center text-sm text-texto-suave">A rosca aparece com o primeiro lançamento conferido.</p>
+        <p className="py-10 text-center text-sm text-texto-suave">
+          {ehEntrada ? "Nenhuma entrada lançada no mês." : "Nenhuma saída lançada no mês."}
+        </p>
       ) : (
         <>
           <Rosca
             fatias={fatias}
             centro={reaisCurtos(total)}
-            legendaCentro="no mês"
+            legendaCentro={ehEntrada ? "entrou" : "saiu"}
             rotuloAcessivel={`${mes ? rotuloDoMes(mes) : ""}: ${fatias.map((f) => `${f.rotulo} ${formatarReais(f.valor)}`).join("; ")}`}
             formatar={formatarReais}
           />

@@ -423,30 +423,30 @@ insert into contrato_unidades (contrato_id, unidade_id) values
 -- procura (src/features/alimentacoes/extracao.ts). "Outras" não tem palavra:
 -- nunca é sugerida, só escolhida na conferência. A folha é separada em
 -- quatro (salários, INSS, FGTS, férias e 13º) a pedido do gerente (2026-12-03).
-insert into rubricas (id, org_id, chave, nome, palavras_chave) values
-  ('7de25b52-578c-4a62-b98d-8069136cfc1d', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'combustivel', 'Combustível',
+insert into rubricas (id, org_id, chave, nome, natureza, palavras_chave) values
+  ('7de25b52-578c-4a62-b98d-8069136cfc1d', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'combustivel', 'Combustível', 'despesa',
    array['gasolina', 'diesel', 'combustivel', 'abasteci', 'abastecimento', 'abastecer', 'etanol', 'alcool', 'posto']),
-  ('2bfe605b-48f3-4780-b57d-e7b878a017b9', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'venda_gado', 'Venda de gado',
+  ('2bfe605b-48f3-4780-b57d-e7b878a017b9', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'venda_gado', 'Venda de gado', 'receita',
    array['gado', 'boi', 'bois', 'novilho', 'novilhos', 'novilha', 'terneiro', 'terneiros', 'vaca', 'vacas', 'rebanho', 'cabeca', 'cabecas', 'leilao']),
-  ('4784f5e9-b1e0-442a-afa7-a4c7d2653b4f', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'venda_graos', 'Venda de grãos',
+  ('4784f5e9-b1e0-442a-afa7-a4c7d2653b4f', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'venda_graos', 'Venda de grãos', 'receita',
    array['soja', 'milho', 'trigo', 'arroz', 'grao', 'graos', 'saca', 'sacas', 'cooperativa']),
-  ('e9976335-6207-4f96-bec4-095b1b8a34ed', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'insumos', 'Insumos e materiais',
+  ('e9976335-6207-4f96-bec4-095b1b8a34ed', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'insumos', 'Insumos e materiais', 'despesa',
    array['adubo', 'semente', 'sementes', 'fertilizante', 'ureia', 'defensivo', 'veneno', 'herbicida', 'racao', 'sal mineral', 'vacina', 'calcario', 'material', 'materiais', 'arame']),
-  ('50f798dd-077f-4ae2-9ed2-d728afecb155', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'manutencao', 'Manutenção',
+  ('50f798dd-077f-4ae2-9ed2-d728afecb155', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'manutencao', 'Manutenção', 'despesa',
    array['conserto', 'consertei', 'manutencao', 'peca', 'pecas', 'pneu', 'pneus', 'mecanico', 'oficina', 'revisao', 'troca de oleo']),
-  ('0f12ffaf-6ca0-4949-a0d9-fba3aa2e0761', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'folha_salarios', 'Folha — salários',
+  ('0f12ffaf-6ca0-4949-a0d9-fba3aa2e0761', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'folha_salarios', 'Folha — salários', 'despesa',
    array['salario', 'salarios', 'peao', 'peoes', 'funcionario', 'funcionarios', 'folha', 'diarista', 'diaria', 'diarias']),
-  ('39407d92-f7ce-4ec2-b20d-f6fee1b221d7', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'folha_inss', 'Folha — INSS',
+  ('39407d92-f7ce-4ec2-b20d-f6fee1b221d7', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'folha_inss', 'Folha — INSS', 'despesa',
    array['inss', 'previdencia', 'gps']),
-  ('6f51e28a-5365-4c9c-916f-0959d47a0b78', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'folha_fgts', 'Folha — FGTS',
+  ('6f51e28a-5365-4c9c-916f-0959d47a0b78', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'folha_fgts', 'Folha — FGTS', 'despesa',
    array['fgts']),
-  ('ed53df7b-2b8a-400c-b522-3983480000df', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'folha_ferias_13', 'Folha — férias e 13º',
+  ('ed53df7b-2b8a-400c-b522-3983480000df', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'folha_ferias_13', 'Folha — férias e 13º', 'despesa',
    array['ferias', 'decimo', '13o', 'terco']),
-  ('6d3ae412-3a19-4f26-8884-1cf6329f7218', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'arrendamento', 'Arrendamento',
+  ('6d3ae412-3a19-4f26-8884-1cf6329f7218', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'arrendamento', 'Arrendamento', 'despesa',
    array['arrendamento', 'arrendei', 'arrendo', 'arrendada', 'aluguel da terra']),
-  ('b9a88816-ca72-4c5b-af90-3b54cc74afd5', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'frete', 'Frete',
+  ('b9a88816-ca72-4c5b-af90-3b54cc74afd5', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'frete', 'Frete', 'despesa',
    array['frete', 'fretes', 'carreto', 'caminhoneiro', 'transporte']),
-  ('84c1fa31-32e3-4bd1-a95e-76a5d5294426', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'outras', 'Outras', '{}');
+  ('84c1fa31-32e3-4bd1-a95e-76a5d5294426', '1fac8b3c-4860-5606-836b-ca4c8dd420d0', 'outras', 'Outras', 'despesa', '{}');
 
 -- ---------------------------------------------------------------------
 -- 30 pessoas fictícias + alocações (CPF com dígito verificador válido)

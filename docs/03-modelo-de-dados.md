@@ -675,6 +675,18 @@ manda áudio ou foto; a equipe confere a sugestão antes de virar registro.
   `tests/rls/produtor.integracao.test.ts` (não vê, Admin geral lê o mesmo lançamento) e
   `tests/rls/empresa.integracao.test.ts` (vê, com quem teve o custo).
 
+### Natureza da rubrica (0038)
+
+- `rubricas.natureza` (enum `natureza_lancamento` do financeiro: `receita` · `despesa`,
+  default `despesa`). Venda de gado e de grãos são receita; o resto, despesa.
+- `lancamentos_conecta_do_escopo()` devolve também `natureza`. **Os painéis nunca somam
+  receita com despesa**: mostram Entradas, Saídas e Resultado (entradas − saídas), e
+  cada rosca/lista por rubrica é de uma natureza só. A marcação vem da rubrica, nunca de
+  lista fixa na tela (`entradas()`/`saidas()`/`balanco()` em
+  `src/features/alimentacoes/resumo.ts`).
+- O custo da empresa para atender (0037) continua à parte: é sempre saída, e fica no
+  cartão próprio.
+
 ## Retenção e descarte
 
 `documento_tipos.retencao_meses` define o prazo por categoria. Uma rotina mensal

@@ -9,7 +9,8 @@ import type { PedidoDaEmpresa } from "./pedidos";
  * pedidos do escopo). Nada de custo nem margem da 3e (docs/06, 2026-11-27).
  */
 
-export type ValorDoMes = { competencia: string; total: number };
+/** Entradas e saídas do mês, lado a lado — nunca somadas (0038). */
+export type ValorDoMes = { competencia: string; entradas: number; saidas: number };
 
 /**
  * Os `quantos` meses que terminam na competência mais recente, do mais antigo
@@ -18,8 +19,13 @@ export type ValorDoMes = { competencia: string; total: number };
  */
 export function lancadoPorMes(lancamentos: readonly LancamentoDoEscopo[], quantos = 6): ValorDoMes[] {
   if (lancamentos.length === 0) return [];
-  const somas = new Map<string, number>();
-  for (const l of lancamentos) somas.set(l.competencia, centavos(somas.get(l.competencia) ?? 0, l.valor));
+  const somas = new Map<string, { entradas: number; saidas: number }>();
+  for (const l of lancamentos) {
+    const atual = somas.get(l.competencia) ?? { entradas: 0, saidas: 0 };
+    if (l.natureza === "receita") atual.entradas = centavos(atual.entradas, l.valor);
+    else atual.saidas = centavos(atual.saidas, l.valor);
+    somas.set(l.competencia, atual);
+  }
 
   const ultima = [...somas.keys()].sort().at(-1)!;
   const [ano, mes] = ultima.split("-").map(Number);
@@ -27,7 +33,7 @@ export function lancadoPorMes(lancamentos: readonly LancamentoDoEscopo[], quanto
   for (let i = quantos - 1; i >= 0; i--) {
     const d = new Date(Date.UTC(ano, mes - 1 - i, 1));
     const competencia = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01`;
-    meses.push({ competencia, total: somas.get(competencia) ?? 0 });
+    meses.push({ competencia, ...(somas.get(competencia) ?? { entradas: 0, saidas: 0 }) });
   }
   return meses;
 }
