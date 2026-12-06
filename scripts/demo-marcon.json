@@ -38,7 +38,8 @@
         { "mes": "2026-12", "dia": 9, "rubrica": "combustivel", "valor": 310, "texto": "Gasolina da visita à Boa Vista.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" },
         { "mes": "2026-12", "dia": 9, "rubrica": "outras", "valor": 65, "texto": "Almoço na visita à Boa Vista.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" },
         { "mes": "2026-10", "dia": 5, "rubrica": "folha_13", "valor": 517, "texto": "Folha de outubro da Boa Vista: provisão de 13º 517." },
-        { "mes": "2026-11", "dia": 5, "rubrica": "folha_13", "valor": 517, "texto": "Folha de novembro da Boa Vista: provisão de 13º 517." }
+        { "mes": "2026-11", "dia": 5, "rubrica": "folha_13", "valor": 517, "texto": "Folha de novembro da Boa Vista: provisão de 13º 517." },
+        { "mes": "2026-11", "dia": 20, "rubrica": "venda_gado", "valor": 55000, "texto": "Vendi 22 novilhos no leilão de novembro, deu 55 mil reais." }
       ]
     },
     {
@@ -76,7 +77,8 @@
         { "mes": "2026-12", "dia": 9, "rubrica": "combustivel", "valor": 220, "texto": "Gasolina da visita à Santa Clara.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" },
         { "mes": "2026-12", "dia": 9, "rubrica": "outras", "valor": 58, "texto": "Almoço na visita à Santa Clara.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" },
         { "mes": "2026-10", "dia": 5, "rubrica": "folha_13", "valor": 650, "texto": "Folha de outubro da Santa Clara: provisão de 13º 650." },
-        { "mes": "2026-11", "dia": 5, "rubrica": "folha_13", "valor": 650, "texto": "Folha de novembro da Santa Clara: provisão de 13º 650." }
+        { "mes": "2026-11", "dia": 5, "rubrica": "folha_13", "valor": 650, "texto": "Folha de novembro da Santa Clara: provisão de 13º 650." },
+        { "mes": "2026-12", "dia": 12, "rubrica": "venda_gado", "valor": 36000, "texto": "Venda de 14 bois da Santa Clara, 36 mil reais." }
       ]
     },
     {
@@ -113,7 +115,8 @@
         { "mes": "2026-12", "dia": 9, "rubrica": "combustivel", "valor": 360, "texto": "Gasolina da visita à Cerro Azul.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" },
         { "mes": "2026-12", "dia": 9, "rubrica": "outras", "valor": 72, "texto": "Almoço na visita à Cerro Azul.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" },
         { "mes": "2026-10", "dia": 5, "rubrica": "folha_13", "valor": 450, "texto": "Folha de outubro da Cerro Azul: provisão de 13º 450." },
-        { "mes": "2026-11", "dia": 5, "rubrica": "folha_13", "valor": 450, "texto": "Folha de novembro da Cerro Azul: provisão de 13º 450." }
+        { "mes": "2026-11", "dia": 5, "rubrica": "folha_13", "valor": 450, "texto": "Folha de novembro da Cerro Azul: provisão de 13º 450." },
+        { "mes": "2026-12", "dia": 11, "rubrica": "venda_graos", "valor": 32000, "texto": "Vendi 230 sacas de soja na cooperativa, 32 mil." }
       ]
     }
   ]
