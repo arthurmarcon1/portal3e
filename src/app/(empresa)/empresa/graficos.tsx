@@ -21,13 +21,15 @@ import { cn } from "@/lib/utils";
 const COR_ENTRADA = "#15803d";
 const COR_SAIDA = "#c2410c";
 /**
- * Categóricas, na ordem em que as fatias aparecem; o resto vira "Outras".
- * Matizes bem separados (azul, verde-água, violeta, laranja, rosa) para que
- * fatia vizinha nunca pareça a mesma cor — feedback de 2026-12-04.
+ * Categóricas das roscas, na ordem em que as fatias aparecem; o resto vira
+ * "Outras". NÃO reusam as cores do cartão da folha (azuis, ciano, âmbar,
+ * violeta — folha-de-pagamento.tsx), que fica na mesma página: azul ali é
+ * "Salários", e não pode ser outra coisa aqui (teste de 2026-12-06).
+ * Saídas: verde-água, rosa, marrom, fúcsia — 5.5, 6.0, 9.7 e 6.4 no branco.
  */
-const CORES = ["#1d4ed8", "#0f766e", "#7c3aed", "#c2410c", "#be185d"];
-/** As entradas são poucas (venda de gado, de grãos): verdes e azul-petróleo. */
-const CORES_ENTRADA = ["#15803d", "#0e7490", "#4d7c0f", "#1d4ed8", "#7c3aed"];
+const CORES = ["#0f766e", "#be185d", "#78350f", "#a21caf"];
+/** Entradas (venda de gado, de grãos): verdes — 5.0, 7.7 e 7.4 no branco. */
+const CORES_ENTRADA = ["#15803d", "#065f46", "#3f6212"];
 const COR_OUTRAS = "#6b7280";
 const CORES_PEDIDO: Record<GrupoDePedido, string> = {
   andamento: "#b45309",
@@ -202,7 +204,7 @@ export function QuadroPorFuncao({ funcoes }: { funcoes: Contagem[] }) {
                 <span aria-hidden className="h-2.5 overflow-hidden rounded-sm bg-fundo-alt">
                   <span
                     className="block h-full rounded-sm"
-                    style={{ width: `${(f.quantidade / maior) * 100}%`, backgroundColor: CORES[2] }}
+                    style={{ width: `${(f.quantidade / maior) * 100}%`, backgroundColor: CORES[0] }}
                   />
                 </span>
               </li>
