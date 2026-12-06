@@ -5,8 +5,8 @@ import type { LancamentoDoEscopo } from "./resumo";
  * vistos de fora da 3e. Puro, sem banco: o recorte (quem vê o quê) já veio de
  * `lancamentos_conecta_do_escopo()` — o produtor nem recebe o custo da empresa.
  *
- * A folha é separada em quatro rubricas (pedido do gerente, 2026-12-03,
- * docs/06): salários, INSS, FGTS, férias e 13º. Agrupa pela CHAVE da rubrica,
+ * A folha é separada em cinco rubricas (pedido do gerente, 2026-12-03, e
+ * teste de 2026-12-06, docs/06): salários, INSS, FGTS, férias e 13º. Agrupa pela CHAVE da rubrica,
  * nunca pelo nome — o nome é texto de tela e pode mudar.
  */
 
@@ -19,7 +19,8 @@ export const PARTES_DA_FOLHA = [
   { chave: "folha_salarios", rotulo: "Salários", base: "folha" },
   { chave: "folha_inss", rotulo: "INSS", base: "salarios" },
   { chave: "folha_fgts", rotulo: "FGTS", base: "salarios" },
-  { chave: "folha_ferias_13", rotulo: "Férias e 13º", base: "folha" },
+  { chave: "folha_ferias", rotulo: "Férias", base: "folha" },
+  { chave: "folha_13", rotulo: "13º salário", base: "folha" },
 ] as const;
 
 export type ParteDaFolha = (typeof PARTES_DA_FOLHA)[number]["chave"];
@@ -54,7 +55,7 @@ export function percentualDaParte(chave: ParteDaFolha, folha: Pick<FolhaDoMes, "
 }
 
 function vazias(): Partes {
-  return { folha_salarios: 0, folha_inss: 0, folha_fgts: 0, folha_ferias_13: 0 };
+  return { folha_salarios: 0, folha_inss: 0, folha_fgts: 0, folha_ferias: 0, folha_13: 0 };
 }
 
 function somarPartes(lancamentos: readonly LancamentoDoEscopo[]): { partes: Partes; total: number } {
@@ -68,7 +69,7 @@ function somarPartes(lancamentos: readonly LancamentoDoEscopo[]): { partes: Part
   return { partes, total };
 }
 
-/** A folha de um mês, em quatro partes e no total. */
+/** A folha de um mês, em cinco partes e no total. */
 export function folhaDoMes(lancamentos: readonly LancamentoDoEscopo[], competencia: string): FolhaDoMes {
   return { competencia, ...somarPartes(lancamentos.filter((l) => l.competencia === competencia)) };
 }

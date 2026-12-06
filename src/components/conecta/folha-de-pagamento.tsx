@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Relatórios do Conecta para quem é de fora da 3e: a folha de pagamento (em
- * quatro partes) e o custo da empresa para atender cada propriedade. Servem à
+ * cinco partes) e o custo da empresa para atender cada propriedade. Servem à
  * empresa e ao produtor; o recorte já veio do banco (0033/0037).
  *
  * docs/04: número escrito junto de toda marca, cor nunca sozinha (a legenda
@@ -25,14 +25,15 @@ import { cn } from "@/lib/utils";
 
 /**
  * Salário e os dois impostos em tons de azul (a mesma família: é o que se paga
- * pelo mês), férias e 13º em âmbar (provisão, outra natureza). Todas com 3:1
- * ou mais no branco: 10.4, 5.2, 3.7 e 3.2.
+ * pelo mês); férias em âmbar e 13º em violeta (outra natureza, e um não pode
+ * parecer o outro). Todas com 3:1 ou mais no branco: 10.4, 5.2, 3.7, 3.2 e 5.7.
  */
 const COR: Record<ParteDaFolha, string> = {
   folha_salarios: "#1e3a8a",
   folha_inss: "#2563eb",
   folha_fgts: "#0891b2",
-  folha_ferias_13: "#d97706",
+  folha_ferias: "#d97706",
+  folha_13: "#7c3aed",
 };
 const COR_CUSTO = "#14532d";
 
@@ -87,7 +88,7 @@ export function FolhaDePagamento({
         </p>
       ) : (
         <div className="grid gap-8 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-          {/* O mês: total e as quatro partes, com valor e parte do total escritos. */}
+          {/* O mês: total e as cinco partes, com valor e parte do total escritos. */}
           <div className="grid content-start gap-4">
             <div>
               <p className="text-3xl font-semibold tabular-nums">{formatarReais(doMes.total)}</p>

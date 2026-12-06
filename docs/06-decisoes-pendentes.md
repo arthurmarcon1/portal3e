@@ -377,8 +377,13 @@ custa mais caro.
       folha, quanto foi salário, quanto foi imposto", visual para a empresa e para a
       propriedade. Decidido pelo Arthur: a folha em **quatro rubricas** — salários, INSS,
       FGTS, férias e 13º (a antiga "Folha e encargos" virou "Folha — salários", mesmo id).
-      Feito: cartão "Folha de pagamento" no início da empresa (total do mês, as quatro
-      partes, seis meses, por propriedade) e no do produtor (a folha da propriedade dele).
+      **2026-12-06 (teste do sistema): cinco rubricas** — férias e 13º separados. A
+      "Folha — férias e 13º" virou "Folha — férias" (mesmo id) e "Folha — 13º salário"
+      entrou com id próprio. No cartão, INSS e FGTS aparecem como alíquota sobre os
+      salários ("20% dos salários"); salários, férias e 13º como fatia da folha.
+      Feito: cartão "Folha de pagamento" no início da empresa (total do mês, as cinco
+      partes, os meses com folha, por propriedade) e no do produtor (a folha da
+      propriedade dele).
       **Em aberto:**
   - [ ] A quebra é a da folha que a contabilidade manda; as alíquotas da demo (INSS 20%,
         FGTS 8%) são de exemplo e **não** são regra do Portal — o Portal registra o
@@ -386,7 +391,7 @@ custa mais caro.
   - [ ] **Datas de liberação** da folha (quando foi paga): o lançamento só guarda o mês.
         Falta dizer o que é "liberação" e quem informa — é coluna nova.
   - [ ] **Ler o arquivo da folha pelo WhatsApp com IA** (a Marcon manda o PDF da folha
-        da fazenda e a IA separa as quatro partes): só em vídeo/protótipo. Esbarra no
+        da fazenda e a IA separa as cinco partes): só em vídeo/protótipo. Esbarra no
         BLOQUEANTE de LGPD da folha acima (salário e CPF reais para IA externa) e o
         webhook hoje aceita só áudio e foto. A empresa também não origina pelo WhatsApp.
   - [ ] Extração por regras: "INSS dos peões" empata entre salários (peões) e INSS, e a

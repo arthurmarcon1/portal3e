@@ -14,8 +14,8 @@
  * - contratante, contrato "Santo Ângelo (provisório)" e as propriedades
  *   "Estância Aurora (provisório)" e "Fazenda São Pedro (provisório)" — todos
  *   FICTÍCIOS (docs/06). O contrato com a planilha real não é tocado;
- * - as 12 rubricas provisórias (a folha em quatro: salários, INSS, FGTS,
- *   férias e 13º).
+ * - as 13 rubricas provisórias (a folha em cinco: salários, INSS, FGTS,
+ *   férias, 13º), com a natureza (receita · despesa, 0038).
  *
  * - três logins FICTÍCIOS de Santo Ângelo, um por nível (senha do seed,
  *   portal3e2026): a empresa (`gestor.empresa@conecta.portal3e`, escopo no
@@ -107,8 +107,10 @@ insert into rubricas (id, org_id, chave, nome, natureza, palavras_chave) values
    array['inss', 'previdencia', 'gps']),
   ('6f51e28a-5365-4c9c-916f-0959d47a0b78', '${ORG}', 'folha_fgts', 'Folha — FGTS', 'despesa',
    array['fgts']),
-  ('ed53df7b-2b8a-400c-b522-3983480000df', '${ORG}', 'folha_ferias_13', 'Folha — férias e 13º', 'despesa',
-   array['ferias', 'decimo', '13o', 'terco']),
+  ('ed53df7b-2b8a-400c-b522-3983480000df', '${ORG}', 'folha_ferias', 'Folha — férias', 'despesa',
+   array['ferias', 'terco']),
+  ('13b194b2-7c39-434e-a912-2ba7b807c802', '${ORG}', 'folha_13', 'Folha — 13º salário', 'despesa',
+   array['decimo', 'decimo terceiro', '13o', 'natalina']),
   ('6d3ae412-3a19-4f26-8884-1cf6329f7218', '${ORG}', 'arrendamento', 'Arrendamento', 'despesa',
    array['arrendamento', 'arrendei', 'arrendo', 'arrendada', 'aluguel da terra']),
   ('b9a88816-ca72-4c5b-af90-3b54cc74afd5', '${ORG}', 'frete', 'Frete', 'despesa',
@@ -123,6 +125,13 @@ update rubricas
    set chave = 'folha_salarios', nome = 'Folha — salários',
        palavras_chave = array['salario', 'salarios', 'peao', 'peoes', 'funcionario', 'funcionarios', 'folha', 'diarista', 'diaria', 'diarias']
  where id = '0f12ffaf-6ca0-4949-a0d9-fba3aa2e0761' and chave = 'folha';
+
+-- Férias e 13º separados (teste de 2026-12-06): a rubrica única "Folha —
+-- férias e 13º" vira "Folha — férias" (mesmo id) e o 13º entra acima, com id
+-- próprio. Os lançamentos antigos dela são acertados por demo:marcon:nuvem.
+update rubricas
+   set chave = 'folha_ferias', nome = 'Folha — férias', palavras_chave = array['ferias', 'terco']
+ where id = 'ed53df7b-2b8a-400c-b522-3983480000df' and chave = 'folha_ferias_13';
 
 -- Logins fictícios de Santo Ângelo, um por nível.
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,

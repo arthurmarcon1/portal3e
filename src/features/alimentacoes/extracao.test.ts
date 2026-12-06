@@ -112,6 +112,16 @@ describe("rubrica", () => {
   it("empate não sugere", () => {
     expect(extrairRubrica("gasolina e soja", RUBRICAS)).toBeNull();
   });
+
+  it("férias e 13º são rubricas distintas (palavras-chave do seed)", () => {
+    const folha = [
+      { id: "folha_salarios", palavras_chave: ["salario", "salarios", "peao", "peoes", "folha"] },
+      { id: "folha_ferias", palavras_chave: ["ferias", "terco"] },
+      { id: "folha_13", palavras_chave: ["decimo", "decimo terceiro", "13o", "natalina"] },
+    ];
+    expect(extrairRubrica("paguei o décimo terceiro dos peões", folha)).toBe("folha_13");
+    expect(extrairRubrica("férias com um terço", folha)).toBe("folha_ferias");
+  });
 });
 
 describe("cliente (unidade do contrato)", () => {

@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Início · Portal 3e" };
 const EM_ANDAMENTO = new Set(["aberta", "em_analise", "pendente_solicitante"]);
 
 /**
- * Início da empresa: quatro números, a folha de pagamento, os gráficos da
+ * Início da empresa: os números (entradas, saídas e resultado à parte), a folha de pagamento, os gráficos da
  * operação, o custo para atender e as propriedades. Cada bloco só aparece se o perfil tem o módulo; o dado vem
  * recortado pelo banco (0033). Gráfico só do que a empresa já vê — nada do
  * financeiro da 3e (docs/06, 2026-11-27).

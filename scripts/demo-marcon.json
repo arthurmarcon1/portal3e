@@ -26,17 +26,19 @@
         { "mes": "2026-10", "dia": 5, "rubrica": "folha_salarios", "valor": 6200, "texto": "Folha de outubro da Boa Vista: salários 6.200." },
         { "mes": "2026-10", "dia": 5, "rubrica": "folha_inss", "valor": 1240, "texto": "Folha de outubro da Boa Vista: INSS 1.240." },
         { "mes": "2026-10", "dia": 5, "rubrica": "folha_fgts", "valor": 496, "texto": "Folha de outubro da Boa Vista: FGTS 496." },
-        { "mes": "2026-10", "dia": 5, "rubrica": "folha_ferias_13", "valor": 1205, "texto": "Folha de outubro da Boa Vista: provisão de férias e 13º 1.205." },
+        { "mes": "2026-10", "dia": 5, "rubrica": "folha_ferias", "valor": 688, "texto": "Folha de outubro da Boa Vista: provisão de férias 688." },
         { "mes": "2026-11", "dia": 5, "rubrica": "folha_inss", "valor": 1240, "texto": "Folha de novembro da Boa Vista: INSS 1.240." },
         { "mes": "2026-11", "dia": 5, "rubrica": "folha_fgts", "valor": 496, "texto": "Folha de novembro da Boa Vista: FGTS 496." },
-        { "mes": "2026-11", "dia": 5, "rubrica": "folha_ferias_13", "valor": 1205, "texto": "Folha de novembro da Boa Vista: provisão de férias e 13º 1.205." },
+        { "mes": "2026-11", "dia": 5, "rubrica": "folha_ferias", "valor": 688, "texto": "Folha de novembro da Boa Vista: provisão de férias 688." },
         { "mes": "2026-12", "dia": 5, "rubrica": "folha_salarios", "valor": 6200, "texto": "Folha de dezembro da Boa Vista: salários 6.200." },
         { "mes": "2026-12", "dia": 5, "rubrica": "folha_inss", "valor": 1240, "texto": "Folha de dezembro da Boa Vista: INSS 1.240." },
         { "mes": "2026-12", "dia": 5, "rubrica": "folha_fgts", "valor": 496, "texto": "Folha de dezembro da Boa Vista: FGTS 496." },
-        { "mes": "2026-12", "dia": 5, "rubrica": "folha_ferias_13", "valor": 6200, "texto": "Folha de dezembro da Boa Vista: 13º salário 6.200." },
+        { "mes": "2026-12", "dia": 5, "rubrica": "folha_13", "valor": 6200, "texto": "Folha de dezembro da Boa Vista: 13º salário 6.200." },
         { "mes": "2026-11", "dia": 18, "rubrica": "combustivel", "valor": 280, "texto": "Gasolina da visita à Boa Vista, ida e volta.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" },
         { "mes": "2026-12", "dia": 9, "rubrica": "combustivel", "valor": 310, "texto": "Gasolina da visita à Boa Vista.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" },
-        { "mes": "2026-12", "dia": 9, "rubrica": "outras", "valor": 65, "texto": "Almoço na visita à Boa Vista.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" }
+        { "mes": "2026-12", "dia": 9, "rubrica": "outras", "valor": 65, "texto": "Almoço na visita à Boa Vista.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" },
+        { "mes": "2026-10", "dia": 5, "rubrica": "folha_13", "valor": 517, "texto": "Folha de outubro da Boa Vista: provisão de 13º 517." },
+        { "mes": "2026-11", "dia": 5, "rubrica": "folha_13", "valor": 517, "texto": "Folha de novembro da Boa Vista: provisão de 13º 517." }
       ]
     },
     {
@@ -62,17 +64,19 @@
         { "mes": "2026-10", "dia": 5, "rubrica": "folha_salarios", "valor": 7800, "texto": "Folha de outubro da Santa Clara: salários 7.800." },
         { "mes": "2026-10", "dia": 5, "rubrica": "folha_inss", "valor": 1560, "texto": "Folha de outubro da Santa Clara: INSS 1.560." },
         { "mes": "2026-10", "dia": 5, "rubrica": "folha_fgts", "valor": 624, "texto": "Folha de outubro da Santa Clara: FGTS 624." },
-        { "mes": "2026-10", "dia": 5, "rubrica": "folha_ferias_13", "valor": 1516, "texto": "Folha de outubro da Santa Clara: provisão de férias e 13º 1.516." },
+        { "mes": "2026-10", "dia": 5, "rubrica": "folha_ferias", "valor": 866, "texto": "Folha de outubro da Santa Clara: provisão de férias 866." },
         { "mes": "2026-11", "dia": 5, "rubrica": "folha_inss", "valor": 1560, "texto": "Folha de novembro da Santa Clara: INSS 1.560." },
         { "mes": "2026-11", "dia": 5, "rubrica": "folha_fgts", "valor": 624, "texto": "Folha de novembro da Santa Clara: FGTS 624." },
-        { "mes": "2026-11", "dia": 5, "rubrica": "folha_ferias_13", "valor": 1516, "texto": "Folha de novembro da Santa Clara: provisão de férias e 13º 1.516." },
+        { "mes": "2026-11", "dia": 5, "rubrica": "folha_ferias", "valor": 866, "texto": "Folha de novembro da Santa Clara: provisão de férias 866." },
         { "mes": "2026-12", "dia": 5, "rubrica": "folha_salarios", "valor": 7800, "texto": "Folha de dezembro da Santa Clara: salários 7.800." },
         { "mes": "2026-12", "dia": 5, "rubrica": "folha_inss", "valor": 1560, "texto": "Folha de dezembro da Santa Clara: INSS 1.560." },
         { "mes": "2026-12", "dia": 5, "rubrica": "folha_fgts", "valor": 624, "texto": "Folha de dezembro da Santa Clara: FGTS 624." },
-        { "mes": "2026-12", "dia": 5, "rubrica": "folha_ferias_13", "valor": 7800, "texto": "Folha de dezembro da Santa Clara: 13º salário 7.800." },
+        { "mes": "2026-12", "dia": 5, "rubrica": "folha_13", "valor": 7800, "texto": "Folha de dezembro da Santa Clara: 13º salário 7.800." },
         { "mes": "2026-11", "dia": 18, "rubrica": "combustivel", "valor": 190, "texto": "Gasolina da visita à Santa Clara, ida e volta.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" },
         { "mes": "2026-12", "dia": 9, "rubrica": "combustivel", "valor": 220, "texto": "Gasolina da visita à Santa Clara.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" },
-        { "mes": "2026-12", "dia": 9, "rubrica": "outras", "valor": 58, "texto": "Almoço na visita à Santa Clara.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" }
+        { "mes": "2026-12", "dia": 9, "rubrica": "outras", "valor": 58, "texto": "Almoço na visita à Santa Clara.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" },
+        { "mes": "2026-10", "dia": 5, "rubrica": "folha_13", "valor": 650, "texto": "Folha de outubro da Santa Clara: provisão de 13º 650." },
+        { "mes": "2026-11", "dia": 5, "rubrica": "folha_13", "valor": 650, "texto": "Folha de novembro da Santa Clara: provisão de 13º 650." }
       ]
     },
     {
@@ -97,17 +101,19 @@
         { "mes": "2026-10", "dia": 5, "rubrica": "folha_salarios", "valor": 5400, "texto": "Folha de outubro da Cerro Azul: salários 5.400." },
         { "mes": "2026-10", "dia": 5, "rubrica": "folha_inss", "valor": 1080, "texto": "Folha de outubro da Cerro Azul: INSS 1.080." },
         { "mes": "2026-10", "dia": 5, "rubrica": "folha_fgts", "valor": 432, "texto": "Folha de outubro da Cerro Azul: FGTS 432." },
-        { "mes": "2026-10", "dia": 5, "rubrica": "folha_ferias_13", "valor": 1050, "texto": "Folha de outubro da Cerro Azul: provisão de férias e 13º 1.050." },
+        { "mes": "2026-10", "dia": 5, "rubrica": "folha_ferias", "valor": 600, "texto": "Folha de outubro da Cerro Azul: provisão de férias 600." },
         { "mes": "2026-11", "dia": 5, "rubrica": "folha_inss", "valor": 1080, "texto": "Folha de novembro da Cerro Azul: INSS 1.080." },
         { "mes": "2026-11", "dia": 5, "rubrica": "folha_fgts", "valor": 432, "texto": "Folha de novembro da Cerro Azul: FGTS 432." },
-        { "mes": "2026-11", "dia": 5, "rubrica": "folha_ferias_13", "valor": 1050, "texto": "Folha de novembro da Cerro Azul: provisão de férias e 13º 1.050." },
+        { "mes": "2026-11", "dia": 5, "rubrica": "folha_ferias", "valor": 600, "texto": "Folha de novembro da Cerro Azul: provisão de férias 600." },
         { "mes": "2026-12", "dia": 5, "rubrica": "folha_salarios", "valor": 5400, "texto": "Folha de dezembro da Cerro Azul: salários 5.400." },
         { "mes": "2026-12", "dia": 5, "rubrica": "folha_inss", "valor": 1080, "texto": "Folha de dezembro da Cerro Azul: INSS 1.080." },
         { "mes": "2026-12", "dia": 5, "rubrica": "folha_fgts", "valor": 432, "texto": "Folha de dezembro da Cerro Azul: FGTS 432." },
-        { "mes": "2026-12", "dia": 5, "rubrica": "folha_ferias_13", "valor": 5400, "texto": "Folha de dezembro da Cerro Azul: 13º salário 5.400." },
+        { "mes": "2026-12", "dia": 5, "rubrica": "folha_13", "valor": 5400, "texto": "Folha de dezembro da Cerro Azul: 13º salário 5.400." },
         { "mes": "2026-11", "dia": 18, "rubrica": "combustivel", "valor": 340, "texto": "Gasolina da visita à Cerro Azul, ida e volta.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" },
         { "mes": "2026-12", "dia": 9, "rubrica": "combustivel", "valor": 360, "texto": "Gasolina da visita à Cerro Azul.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" },
-        { "mes": "2026-12", "dia": 9, "rubrica": "outras", "valor": 72, "texto": "Almoço na visita à Cerro Azul.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" }
+        { "mes": "2026-12", "dia": 9, "rubrica": "outras", "valor": 72, "texto": "Almoço na visita à Cerro Azul.", "custo_de": "empresa", "responsavel": "Técnico de campo (teste)" },
+        { "mes": "2026-10", "dia": 5, "rubrica": "folha_13", "valor": 450, "texto": "Folha de outubro da Cerro Azul: provisão de 13º 450." },
+        { "mes": "2026-11", "dia": 5, "rubrica": "folha_13", "valor": 450, "texto": "Folha de novembro da Cerro Azul: provisão de 13º 450." }
       ]
     }
   ]

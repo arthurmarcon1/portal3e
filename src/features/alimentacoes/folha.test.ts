@@ -35,7 +35,8 @@ const LISTA = [
   lancamento({ rubrica_chave: "folha_inss", valor: 1240 }),
   lancamento({ rubrica_chave: "folha_fgts", valor: 0.1 }),
   lancamento({ rubrica_chave: "folha_fgts", valor: 0.2 }),
-  lancamento({ rubrica_chave: "folha_ferias_13", valor: 1205, unidade_id: "sc", unidade_nome: "Santa Clara" }),
+  lancamento({ rubrica_chave: "folha_ferias", valor: 688, unidade_id: "sc", unidade_nome: "Santa Clara" }),
+  lancamento({ rubrica_chave: "folha_13", valor: 517, unidade_id: "sc", unidade_nome: "Santa Clara" }),
   lancamento({ rubrica_chave: "combustivel", rubrica: "Combustível", valor: 760 }),
   lancamento({ valor: 5400, competencia: "2026-09-01" }),
   // Custo da empresa com rubrica de folha não é folha da propriedade.
@@ -43,10 +44,10 @@ const LISTA = [
 ];
 
 describe("folhaDoMes", () => {
-  it("soma as quatro partes em centavos e deixa de fora o que não é folha", () => {
+  it("soma as cinco partes em centavos — férias e 13º separados — e deixa de fora o que não é folha", () => {
     expect(folhaDoMes(LISTA, "2026-11-01")).toEqual({
       competencia: "2026-11-01",
-      partes: { folha_salarios: 6200, folha_inss: 1240, folha_fgts: 0.3, folha_ferias_13: 1205 },
+      partes: { folha_salarios: 6200, folha_inss: 1240, folha_fgts: 0.3, folha_ferias: 688, folha_13: 517 },
       total: 8645.3,
     });
   });
@@ -54,7 +55,7 @@ describe("folhaDoMes", () => {
 
 describe("percentualDaParte", () => {
   const folha = {
-    partes: { folha_salarios: 19400, folha_inss: 3880, folha_fgts: 1552, folha_ferias_13: 19400 },
+    partes: { folha_salarios: 19400, folha_inss: 3880, folha_fgts: 1552, folha_ferias: 0, folha_13: 19400 },
     total: 44232,
   };
 
@@ -63,8 +64,9 @@ describe("percentualDaParte", () => {
     expect(percentualDaParte("folha_fgts", folha)).toBe("8% dos salários");
   });
 
-  it("salários e férias/13º são fatia da folha, e o rótulo diz isso", () => {
+  it("salários, férias e 13º são fatia da folha, e o rótulo diz isso", () => {
     expect(percentualDaParte("folha_salarios", folha)).toBe("43,9% da folha");
+    expect(percentualDaParte("folha_13", folha)).toBe("43,9% da folha");
   });
 
   it("sem salário, não inventa alíquota", () => {

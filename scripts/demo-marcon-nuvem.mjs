@@ -140,6 +140,8 @@ const alocacoes = [];
 const alimentacoes = [];
 const lancamentos = [];
 const arquivos = [];
+/** id, rubrica, descrição e valor de cada lançamento: acerta o que já existia (ver o SQL). */
+const sincronia = [];
 
 for (const f of dados.fazendas) {
   const contratante = id("contratante", f.chave);
@@ -190,6 +192,7 @@ for (const f of dados.fazendas) {
     alimentacoes.push(
       `(${q(alim)}, ${q(contrato)}, 'audio', ${q(caminho)}, ${q(daEmpresa ? MARCON : produtor)}, ${q(l.texto)}, ${q(JSON.stringify(extracao))}, ${q(enviada)}, ${q(conferida)}, ${q(l.rubrica)})`,
     );
+    sincronia.push(`(${q(id("lancamento", f.chave, i))}, ${q(l.rubrica)}, ${q(l.texto)}, ${l.valor})`);
     lancamentos.push(
       `(${q(id("lancamento", f.chave, i))}, ${q(contrato)}, ${q(unidade)}, ${q(alim)}, ${q(l.rubrica)}, ${q(l.texto)}, ${l.valor}, ${q(competencia)}, ${q(conferida)}, ${q(daEmpresa ? "empresa" : "propriedade")}, ${l.responsavel ? q(l.responsavel) : "null"})`,
     );
@@ -205,7 +208,7 @@ begin;
 do $$
 begin
   if (select count(*) from rubricas where org_id = '${ORG}' and status = 'ativo'
-        and chave in ('folha_salarios', 'folha_inss', 'folha_fgts', 'folha_ferias_13')) < 4 then
+        and chave in ('folha_salarios', 'folha_inss', 'folha_fgts', 'folha_ferias', 'folha_13')) < 5 then
     raise exception 'Rubricas da folha ausentes — rode conecta:demo:nuvem antes.';
   end if;
   if not exists (select 1 from perfis where org_id = '${ORG}' and chave = 'produtor')
@@ -311,6 +314,19 @@ select l.id::uuid, '${ORG}', l.contrato_id::uuid, l.unidade_id::uuid, l.alimenta
   ) as l(id, contrato_id, unidade_id, alimentacao_id, rubrica, descricao, valor, competencia, criado_em, custo_de, responsavel)
   join rubricas r on r.org_id = '${ORG}' and r.chave = l.rubrica
 on conflict do nothing;
+
+-- Lançamento de exemplo que já existia com rubrica ou valor antigos (férias e
+-- 13º separados em 2026-12-06): acerta pelo id determinístico, só os desta
+-- demo fictícia. A alimentação de origem não muda (é imutável depois de
+-- conferida) — a transcrição dela continua dizendo "férias e 13º".
+update lancamentos_conecta l
+   set rubrica_id = r.id, valor = v.valor, descricao = v.descricao
+  from (values
+  ${sincronia.join(",\n  ")}
+  ) as v(id, rubrica, descricao, valor)
+  join rubricas r on r.org_id = '${ORG}' and r.chave = v.rubrica
+ where l.id = v.id::uuid
+   and (l.rubrica_id <> r.id or l.valor <> v.valor or l.descricao <> v.descricao);
 
 commit;
 
