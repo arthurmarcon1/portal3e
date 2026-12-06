@@ -10,11 +10,16 @@ import type { LancamentoDoEscopo } from "./resumo";
  * nunca pelo nome — o nome é texto de tela e pode mudar.
  */
 
+/**
+ * `base` diz contra o que a parte se mede no cartão: INSS e FGTS são alíquota
+ * sobre os SALÁRIOS (20%, 8%) — é assim que o produtor confere a guia; as
+ * outras partes são fatia da FOLHA inteira.
+ */
 export const PARTES_DA_FOLHA = [
-  { chave: "folha_salarios", rotulo: "Salários" },
-  { chave: "folha_inss", rotulo: "INSS" },
-  { chave: "folha_fgts", rotulo: "FGTS" },
-  { chave: "folha_ferias_13", rotulo: "Férias e 13º" },
+  { chave: "folha_salarios", rotulo: "Salários", base: "folha" },
+  { chave: "folha_inss", rotulo: "INSS", base: "salarios" },
+  { chave: "folha_fgts", rotulo: "FGTS", base: "salarios" },
+  { chave: "folha_ferias_13", rotulo: "Férias e 13º", base: "folha" },
 ] as const;
 
 export type ParteDaFolha = (typeof PARTES_DA_FOLHA)[number]["chave"];
@@ -35,6 +40,18 @@ export const daEmpresa = (lancamentos: readonly LancamentoDoEscopo[]) =>
   lancamentos.filter((l) => l.custo_de === "empresa");
 
 export type FolhaDoMes = { competencia: string; partes: Partes; total: number };
+
+/**
+ * A porcentagem que o cartão escreve ao lado de cada parte, já com o rótulo:
+ * "20% dos salários" (INSS, FGTS) ou "45% da folha". `null` sem base.
+ */
+export function percentualDaParte(chave: ParteDaFolha, folha: Pick<FolhaDoMes, "partes" | "total">): string | null {
+  const base = PARTES_DA_FOLHA.find((p) => p.chave === chave)!.base;
+  const divisor = base === "salarios" ? folha.partes.folha_salarios : folha.total;
+  if (divisor <= 0) return null;
+  const valor = ((folha.partes[chave] / divisor) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  return base === "salarios" ? `${valor}% dos salários` : `${valor}% da folha`;
+}
 
 function vazias(): Partes {
   return { folha_salarios: 0, folha_inss: 0, folha_fgts: 0, folha_ferias_13: 0 };

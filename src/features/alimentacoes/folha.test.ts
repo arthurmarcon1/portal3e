@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { custosDaEmpresaNoMes, daPropriedade, folhaDoMes, folhaPorMes, folhaPorPropriedade } from "./folha";
+import {
+  custosDaEmpresaNoMes,
+  daPropriedade,
+  folhaDoMes,
+  folhaPorMes,
+  folhaPorPropriedade,
+  percentualDaParte,
+} from "./folha";
 import type { LancamentoDoEscopo } from "./resumo";
 
 function lancamento(parcial: Partial<LancamentoDoEscopo>): LancamentoDoEscopo {
@@ -42,6 +49,26 @@ describe("folhaDoMes", () => {
       partes: { folha_salarios: 6200, folha_inss: 1240, folha_fgts: 0.3, folha_ferias_13: 1205 },
       total: 8645.3,
     });
+  });
+});
+
+describe("percentualDaParte", () => {
+  const folha = {
+    partes: { folha_salarios: 19400, folha_inss: 3880, folha_fgts: 1552, folha_ferias_13: 19400 },
+    total: 44232,
+  };
+
+  it("INSS e FGTS são alíquota sobre os salários, não fatia do total", () => {
+    expect(percentualDaParte("folha_inss", folha)).toBe("20% dos salários");
+    expect(percentualDaParte("folha_fgts", folha)).toBe("8% dos salários");
+  });
+
+  it("salários e férias/13º são fatia da folha, e o rótulo diz isso", () => {
+    expect(percentualDaParte("folha_salarios", folha)).toBe("43,9% da folha");
+  });
+
+  it("sem salário, não inventa alíquota", () => {
+    expect(percentualDaParte("folha_inss", { partes: { ...folha.partes, folha_salarios: 0 }, total: 5000 })).toBeNull();
   });
 });
 

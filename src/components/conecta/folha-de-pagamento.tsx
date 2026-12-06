@@ -7,6 +7,7 @@ import {
   folhaPorMes,
   folhaPorPropriedade,
   PARTES_DA_FOLHA,
+  percentualDaParte,
   type ParteDaFolha,
 } from "@/features/alimentacoes/folha";
 import { rotuloDoMes, type LancamentoDoEscopo } from "@/features/alimentacoes/resumo";
@@ -42,8 +43,6 @@ function reaisCurtos(valor: number): string {
   if (Math.abs(valor) >= 1000) return `R$ ${(valor / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`;
   return `R$ ${Math.round(valor).toLocaleString("pt-BR")}`;
 }
-
-const pct = (parte: number, total: number) => (total > 0 ? Math.round((parte / total) * 100) : 0);
 
 /** Topo do eixo: o próximo 1, 2 ou 5 × 10ⁿ acima do maior valor — linhas de guia em números redondos. */
 export function topoRedondo(maior: number): number {
@@ -111,11 +110,12 @@ export function FolhaDePagamento({
                 </div>
                 <ul className="grid gap-2.5 text-sm">
                   {PARTES_DA_FOLHA.map((p) => (
-                    <li key={p.chave} className="flex items-center gap-2.5">
-                      <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: COR[p.chave] }} />
-                      <span className="min-w-0 flex-1 text-texto-suave">{p.rotulo}</span>
-                      <span className="shrink-0 text-xs text-texto-suave tabular-nums">
-                        {pct(doMes.partes[p.chave], doMes.total)}%
+                    <li key={p.chave} className="flex items-start gap-2.5">
+                      <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ backgroundColor: COR[p.chave] }} />
+                      {/* INSS e FGTS: alíquota sobre os salários; o resto, fatia da folha. */}
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-texto-suave">{p.rotulo}</span>
+                        <span className="block text-xs text-texto-suave tabular-nums">{percentualDaParte(p.chave, doMes)}</span>
                       </span>
                       <span className="w-28 shrink-0 text-right font-semibold whitespace-nowrap tabular-nums">
                         {formatarReais(doMes.partes[p.chave])}
