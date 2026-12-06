@@ -9,8 +9,10 @@ import { cn } from "@/lib/utils";
 
 export type Fatia = { chave: string; rotulo: string; valor: number; cor: string; destaque?: string };
 
-const RAIO = 44;
-const ESPESSURA = 20;
+// Anel mais fino e rosca maior que antes: o furo do meio tem de caber
+// "R$ 137,3 mil" sem o anel cortar o texto (teste de 2026-12-06).
+const RAIO = 48;
+const ESPESSURA = 14;
 const CIRCUNFERENCIA = 2 * Math.PI * RAIO;
 const FOLGA = 1.5;
 
@@ -39,7 +41,7 @@ export function Rosca({
 
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-5">
-      <div className="relative mx-auto size-40 shrink-0 sm:mx-0">
+      <div className="relative mx-auto size-44 shrink-0 sm:mx-0">
         <svg viewBox="0 0 120 120" role="img" aria-label={rotuloAcessivel} className="size-full -rotate-90">
           <circle cx="60" cy="60" r={RAIO} fill="none" stroke="var(--fundo-alt)" strokeWidth={ESPESSURA} />
           {desenhadas.map((f) => (
@@ -56,8 +58,16 @@ export function Rosca({
             />
           ))}
         </svg>
-        <div aria-hidden className="absolute inset-0 grid place-content-center text-center">
-          <span className="text-xl font-semibold tabular-nums">{centro}</span>
+        {/* O furo tem ~120 px: número curto em fonte grande, valor longo encolhe. */}
+        <div aria-hidden className="absolute inset-0 grid place-content-center px-6 text-center">
+          <span
+            className={cn(
+              "leading-tight font-semibold tracking-tight whitespace-nowrap tabular-nums",
+              centro.length <= 6 ? "text-2xl" : centro.length <= 9 ? "text-lg" : "text-base",
+            )}
+          >
+            {centro}
+          </span>
           <span className="text-xs text-texto-suave">{legendaCentro}</span>
         </div>
       </div>
