@@ -71,6 +71,10 @@ export function FolhaDePagamento({
   const maior = Math.max(...meses.map((m) => m.total), 0);
   const topo = topoRedondo(maior);
   const encargos = doMes.total - doMes.partes.folha_salarios;
+  // Parte zerada no mês (férias em dezembro) não vira linha "R$ 0,00" na
+  // legenda; coluna da tabela só some se TODAS as propriedades estão zeradas.
+  const partesDoMes = PARTES_DA_FOLHA.filter((p) => doMes.partes[p.chave] > 0);
+  const colunas = PARTES_DA_FOLHA.filter((p) => propriedades.some((prop) => prop.partes[p.chave] > 0));
 
   return (
     <section aria-labelledby="folha-de-pagamento" className={cn("superficie grid content-start gap-6 p-6", className)}>
@@ -101,7 +105,7 @@ export function FolhaDePagamento({
             {doMes.total > 0 ? (
               <>
                 <div aria-hidden className="flex h-3 overflow-hidden rounded-sm bg-fundo-alt">
-                  {PARTES_DA_FOLHA.map((p) => (
+                  {partesDoMes.map((p) => (
                     <span
                       key={p.chave}
                       className="h-full border-r-2 border-fundo last:border-r-0"
@@ -110,7 +114,7 @@ export function FolhaDePagamento({
                   ))}
                 </div>
                 <ul className="grid gap-2.5 text-sm">
-                  {PARTES_DA_FOLHA.map((p) => (
+                  {partesDoMes.map((p) => (
                     <li key={p.chave} className="flex items-start gap-2.5">
                       <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ backgroundColor: COR[p.chave] }} />
                       {/* INSS e FGTS: alíquota sobre os salários; o resto, fatia da folha. */}
@@ -152,7 +156,9 @@ export function FolhaDePagamento({
                     <span className="sr-only">
                       {rotuloDoMes(m.competencia)}: {formatarReais(m.total)}
                       {m.total > 0
-                        ? ` (${PARTES_DA_FOLHA.map((p) => `${p.rotulo} ${formatarReais(m.partes[p.chave])}`).join(", ")})`
+                        ? ` (${PARTES_DA_FOLHA.filter((p) => m.partes[p.chave] > 0)
+                            .map((p) => `${p.rotulo} ${formatarReais(m.partes[p.chave])}`)
+                            .join(", ")})`
                         : ""}
                     </span>
                     <span
@@ -170,7 +176,8 @@ export function FolhaDePagamento({
                           {reaisCurtos(m.total)}
                         </span>
                       ) : null}
-                      {PARTES_DA_FOLHA.map((p) => (
+                      {/* Parte zerada fica de fora: senão a borda dela desenha um risco de 2 px. */}
+                      {PARTES_DA_FOLHA.filter((p) => m.partes[p.chave] > 0).map((p) => (
                         <span
                           key={p.chave}
                           className="block w-full border-t-2 border-fundo last:rounded-t-[4px] last:border-t-0"
@@ -200,7 +207,7 @@ export function FolhaDePagamento({
             <thead className="text-left text-texto-suave">
               <tr>
                 <th className="py-2 pr-3 font-normal">Propriedade</th>
-                {PARTES_DA_FOLHA.map((p) => (
+                {colunas.map((p) => (
                   <th key={p.chave} className="px-3 py-2 text-right font-normal">
                     {p.rotulo}
                   </th>
@@ -212,7 +219,7 @@ export function FolhaDePagamento({
               {propriedades.map((p) => (
                 <tr key={p.unidade_id ?? "sem"}>
                   <td className="py-2 pr-3">{p.unidade_nome}</td>
-                  {PARTES_DA_FOLHA.map((parte) => (
+                  {colunas.map((parte) => (
                     <td key={parte.chave} className="px-3 py-2 text-right whitespace-nowrap">
                       {formatarReais(p.partes[parte.chave])}
                     </td>
