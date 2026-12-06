@@ -46,17 +46,21 @@ describe("folhaDoMes", () => {
 });
 
 describe("folhaPorMes", () => {
-  it("termina no mês pedido e preenche mês sem folha com zero", () => {
+  it("só os meses com folha, até o mês pedido", () => {
     const meses = folhaPorMes(LISTA, "2026-11-01", 3);
     expect(meses.map((m) => [m.competencia, m.total])).toEqual([
       ["2026-09-01", 5400],
-      ["2026-10-01", 0],
       ["2026-11-01", 8645.3],
+    ]);
+    // Depois do mês pedido não entra; o mês pedido entra mesmo sem folha.
+    expect(folhaPorMes(LISTA, "2026-10-01").map((m) => [m.competencia, m.total])).toEqual([
+      ["2026-09-01", 5400],
+      ["2026-10-01", 0],
     ]);
   });
 
-  it("vira o ano", () => {
-    expect(folhaPorMes([], "2027-01-01", 2).map((m) => m.competencia)).toEqual(["2026-12-01", "2027-01-01"]);
+  it("guarda os mais recentes quando passa do limite", () => {
+    expect(folhaPorMes(LISTA, "2026-11-01", 1).map((m) => m.competencia)).toEqual(["2026-11-01"]);
   });
 });
 

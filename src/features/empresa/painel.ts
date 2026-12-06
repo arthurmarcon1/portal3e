@@ -13,12 +13,12 @@ import type { PedidoDaEmpresa } from "./pedidos";
 export type ValorDoMes = { competencia: string; entradas: number; saidas: number };
 
 /**
- * Os `quantos` meses que terminam na competência mais recente, do mais antigo
- * para o mais novo. Mês sem lançamento entra com zero — senão a barra some e
- * o eixo do tempo mente.
+ * Os últimos `quantos` meses COM lançamento, do mais antigo para o mais novo.
+ * Mês sem nada não entra: uma janela fixa com metade das colunas vazias só
+ * empurra o dado para o canto (teste de 2026-12-06). O rótulo de cada mês
+ * diz qual é, então um buraco no meio não engana ninguém.
  */
 export function lancadoPorMes(lancamentos: readonly LancamentoDoEscopo[], quantos = 6): ValorDoMes[] {
-  if (lancamentos.length === 0) return [];
   const somas = new Map<string, { entradas: number; saidas: number }>();
   for (const l of lancamentos) {
     const atual = somas.get(l.competencia) ?? { entradas: 0, saidas: 0 };
@@ -26,16 +26,10 @@ export function lancadoPorMes(lancamentos: readonly LancamentoDoEscopo[], quanto
     else atual.saidas = centavos(atual.saidas, l.valor);
     somas.set(l.competencia, atual);
   }
-
-  const ultima = [...somas.keys()].sort().at(-1)!;
-  const [ano, mes] = ultima.split("-").map(Number);
-  const meses: ValorDoMes[] = [];
-  for (let i = quantos - 1; i >= 0; i--) {
-    const d = new Date(Date.UTC(ano, mes - 1 - i, 1));
-    const competencia = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01`;
-    meses.push({ competencia, ...(somas.get(competencia) ?? { entradas: 0, saidas: 0 }) });
-  }
-  return meses;
+  return [...somas]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-quantos)
+    .map(([competencia, v]) => ({ competencia, ...v }));
 }
 
 export type Contagem = { rotulo: string; quantidade: number };

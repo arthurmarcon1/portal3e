@@ -65,11 +65,8 @@ export function FolhaDePagamento({
   className?: string;
 }) {
   const doMes = folhaDoMes(lancamentos, mes);
-  // Sem os meses vazios do começo (o gráfico não abre com três colunas em
-  // branco), mas com pelo menos três meses para a tendência aparecer.
-  const todos = folhaPorMes(lancamentos, mes);
-  const primeiro = todos.findIndex((m) => m.total > 0);
-  const meses = todos.slice(Math.min(primeiro < 0 ? todos.length : primeiro, todos.length - 3));
+  // Só os meses com folha (e o do cartão): nada de colunas vazias.
+  const meses = folhaPorMes(lancamentos, mes);
   const propriedades = porPropriedade ? folhaPorPropriedade(lancamentos, mes) : [];
   const maior = Math.max(...meses.map((m) => m.total), 0);
   const topo = topoRedondo(maior);

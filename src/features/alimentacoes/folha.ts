@@ -57,18 +57,18 @@ export function folhaDoMes(lancamentos: readonly LancamentoDoEscopo[], competenc
 }
 
 /**
- * Os `quantos` meses que terminam em `ate`, do mais antigo para o mais novo.
- * Mês sem folha entra com zero — senão a coluna some e o eixo do tempo mente.
+ * Os últimos `quantos` meses COM folha, até `ate`, do mais antigo para o mais
+ * novo. Mês sem folha não entra: uma janela fixa com colunas vazias só empurra
+ * o dado para o canto (teste de 2026-12-06). O mês pedido entra sempre, mesmo
+ * zerado — é o mês que o cartão conta.
  */
 export function folhaPorMes(lancamentos: readonly LancamentoDoEscopo[], ate: string, quantos = 6): FolhaDoMes[] {
-  const [ano, mes] = ate.split("-").map(Number);
-  const meses: FolhaDoMes[] = [];
-  for (let i = quantos - 1; i >= 0; i--) {
-    const d = new Date(Date.UTC(ano, mes - 1 - i, 1));
-    const competencia = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01`;
-    meses.push(folhaDoMes(lancamentos, competencia));
-  }
-  return meses;
+  const comFolha = new Set(lancamentos.filter((l) => ehFolha(l) && l.competencia <= ate).map((l) => l.competencia));
+  comFolha.add(ate);
+  return [...comFolha]
+    .sort()
+    .slice(-quantos)
+    .map((competencia) => folhaDoMes(lancamentos, competencia));
 }
 
 export type FolhaDaPropriedade = { unidade_id: string | null; unidade_nome: string; partes: Partes; total: number };
