@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { PorRubrica } from "@/components/conecta/balanco-do-mes";
+import { daPropriedade } from "@/features/alimentacoes/folha";
 import {
   balanco,
   competencias,
@@ -22,6 +23,11 @@ import { cn } from "@/lib/utils";
  * ao produtor — o recorte de quem vê o quê já veio do banco (0033).
  *
  * Filtros pela URL (`?mes=2026-11-01&propriedade=<id>`), sem JavaScript.
+ *
+ * O "Custo para atender" (custo da empresa, 0037) fica fora de tudo aqui —
+ * totais, resultado, rubricas, lista e contagem —, como na tela inicial: é
+ * o movimento da propriedade, não o custo da empresa (docs/06). Ele tem o
+ * cartão próprio em /empresa. O produtor nem recebe essas linhas do banco.
  */
 export function PainelDeLancamentos({
   lancamentos,
@@ -38,10 +44,11 @@ export function PainelDeLancamentos({
   /** Opções de propriedade; com uma só, o filtro nem aparece. */
   propriedades: { id: string; nome: string }[];
 }) {
-  const daPropriedade = propriedade ? lancamentos.filter((l) => l.unidade_id === propriedade) : lancamentos;
-  const meses = competencias(daPropriedade);
+  const movimento = daPropriedade(lancamentos);
+  const daUnidade = propriedade ? movimento.filter((l) => l.unidade_id === propriedade) : movimento;
+  const meses = competencias(daUnidade);
   const atual = mes && meses.includes(mes) ? mes : meses[0];
-  const doMesAtual = atual ? doMes(daPropriedade, atual) : [];
+  const doMesAtual = atual ? doMes(daUnidade, atual) : [];
   const b = balanco(doMesAtual);
   const indice = atual ? meses.indexOf(atual) : -1;
   const anterior = indice >= 0 ? meses[indice + 1] : undefined;
@@ -116,9 +123,6 @@ export function PainelDeLancamentos({
                     <span className="block text-sm text-texto-suave">
                       {l.rubrica}
                       {l.unidade_nome ? ` · ${l.unidade_nome}` : ""} · lançado em {formatarData(l.lancado_em)}
-                      {l.custo_de === "empresa"
-                        ? ` · custo da empresa para atender${l.responsavel ? ` (${l.responsavel})` : ""}`
-                        : ""}
                     </span>
                   </span>
                   <span className="shrink-0 tabular-nums">

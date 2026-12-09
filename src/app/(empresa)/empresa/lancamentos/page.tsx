@@ -23,7 +23,7 @@ export default paginaProtegida(
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6">
         <h1 className="text-2xl font-semibold">Lançamentos</h1>
         <p className="mb-5 mt-1 text-sm text-texto-suave">
-          O que cada propriedade movimentou, já conferido pela equipe.
+          O que cada propriedade movimentou, já conferido pela equipe. O custo da empresa para atender fica no cartão próprio da tela inicial.
         </p>
         <PainelDeLancamentos
           lancamentos={lancamentos}
