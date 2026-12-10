@@ -423,6 +423,31 @@ custa mais caro.
   citada no áudio é procurada entre as unidades do contrato. Rever quando o blueprint
   disser o que é "cliente" no Conecta.
 
+## Livro caixa da fazenda — roadmap Bica (desde 2026-12-09)
+
+A planilha financeira de um cliente da Marcon entra no Conecta. O plano de contas e os
+cadastros (fornecedor, conta bancária) são **do cliente**, não da organização (decisão
+do gestor, 2026-12-09). Valores e nomes da planilha **não** entram neste repositório.
+
+- [ ] **Subcontas que só existem numa propriedade** (o script de importação do plano
+      lista todas; foram 15 na simulação de 2026-12-09). Entram na união; conferir se
+      alguma é a mesma com outro nome — "Férias" (BC) e "Férias - Pec" (SGF-INV) parecem
+      ser — e se uma subconta chamada só "." (Bovinos, SGF-INV) é lixo da planilha.
+- [ ] **Para onde vão os lançamentos da conta "38.Frete BICA-SGF".** Decidido
+      (2026-12-09) que ela não vira conta própria: é frete normal com propriedade de
+      origem e destino. Falta dizer **em qual conta/subconta de frete** eles entram (há
+      fretes em Pastagens, Suplementação e Aquisição de Animais) e se "origem e destino"
+      vira campo novo no lançamento — hoje o lançamento tem uma propriedade só. Trava o
+      prompt 3 (importar os lançamentos) para essas linhas.
+- [ ] **Fornecedor com grafia diferente.** O livro caixa tem 227 nomes distintos como
+      escritos; 4 pares são o mesmo fornecedor com caixa ou espaço diferente, e o banco os
+      une (índice sem diferença de caixa, 0039): ficam 223. Confirmar que é isso.
+- [ ] **Projeto da importação: `khdfmx` (`portal3e-producao`)** — decidido em
+      2026-12-09, não o dev que serve a demonstração. Antes de gravar, as migrações
+      0039–0044 têm de estar lá (`npx supabase db push --db-url "$PROD_DB"`, docs/08), o
+      cliente, o contrato e as duas propriedades (BC e SGF-INV) cadastrados, e a higiene
+      do roadmap feita (senhas de demo, `service_role` girada, combinado de LGPD).
+
 ## Decisões provisórias (registro)
 
 Fechadas para destravar a Fase 3, **todas reversíveis**. Cada uma diz quem dá a

@@ -55,3 +55,10 @@ next-env.d.ts
 portal3e-*-dados.sql
 portal3e-*-esquema.sql
 *.sql.gpg
+
+# Planilha de cliente nunca entra no git (roadmap Bica: caminho por parâmetro).
+# Fixture de teste em planilha, se um dia precisar, vai com `git add -f` e dado fictício.
+*.xls
+*.xlsx
+# O roadmap da Bica tem valores reais da planilha do cliente.
+/08-roadmap-bica-whatsapp.md

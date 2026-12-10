@@ -17,7 +17,8 @@
     "demo:santo-angelo:nuvem": "node scripts/demo-santo-angelo-nuvem.mjs",
     "demo:santo-angelo:equipe:nuvem": "node scripts/demo-santo-angelo-equipe-nuvem.mjs",
     "demo:marcon:nuvem": "node scripts/demo-marcon-nuvem.mjs",
-    "backup:producao": "node scripts/backup-producao.mjs"
+    "backup:producao": "node scripts/backup-producao.mjs",
+    "livro-caixa:importar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/importar-livro-caixa.mts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
