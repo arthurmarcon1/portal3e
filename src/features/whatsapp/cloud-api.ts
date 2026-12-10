@@ -9,6 +9,7 @@ import "server-only";
  * - `WHATSAPP_APP_SECRET` — confere a assinatura do webhook (rota).
  * - `WHATSAPP_VERIFY_TOKEN` — o desafio do GET quando a Meta cadastra o webhook.
  * - `WHATSAPP_NUMEROS_PERMITIDOS` — trava da prova de conceito (docs/06, LGPD).
+ * - `WHATSAPP_TRAVA` — "cadastro" troca a lista pelo cadastro de usuários (docs/08, passo 10).
  */
 
 import { ErroDeOriginal } from "@/features/alimentacoes/original";

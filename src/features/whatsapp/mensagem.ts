@@ -52,6 +52,22 @@ export function telefoneMascarado(bruto: string): string {
 }
 
 /** Lista de números liberados (env), já canônicos. Vazia = ninguém. */
+/**
+ * Qual trava vale no canal real (roadmap Bica, prompt 5):
+ *
+ * - `lista` (padrão) — prova de conceito: só os números de
+ *   `WHATSAPP_NUMEROS_PERMITIDOS`, e depois o cadastro;
+ * - `cadastro` — número próprio verificado: qualquer telefone de um usuário
+ *   ativo do Portal; o resto é recusado com educação e auditado.
+ *
+ * Só a palavra exata `cadastro` em `WHATSAPP_TRAVA` liga o modo aberto.
+ * Variável ausente, vazia ou com erro de digitação continua na lista — errar
+ * para o lado fechado. Ligar é decisão de LGPD (docs/06), não de deploy.
+ */
+export function modoDaTrava(valor: string | undefined): "lista" | "cadastro" {
+  return valor?.trim().toLowerCase() === "cadastro" ? "cadastro" : "lista";
+}
+
 export function numerosPermitidos(valor: string | undefined): Set<string> {
   return new Set(
     (valor ?? "")

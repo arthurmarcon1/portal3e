@@ -196,6 +196,32 @@ describe("recusas", () => {
     }
   });
 
+  it("trava por cadastro (prompt 5): sem lista, o número cadastrado entra e o desconhecido é recusado", async () => {
+    const antes = { lista: process.env.WHATSAPP_NUMEROS_PERMITIDOS, trava: process.env.WHATSAPP_TRAVA };
+    process.env.WHATSAPP_NUMEROS_PERMITIDOS = "";
+    process.env.WHATSAPP_TRAVA = "cadastro";
+    try {
+      const aceita = await receberMensagem(
+        { id: `wamid.teste.${crypto.randomUUID()}`, de: TELEFONE_META, tipo: "audio", midiaId: "m", texto: null },
+        { canal: "whatsapp", obterMidia: async () => OGG },
+      );
+      if (aceita.alimentacaoId) criadas.push(aceita.alimentacaoId);
+      expect(aceita.situacao).toBe("criada");
+
+      let baixou = false;
+      const desconhecido = await receberMensagem(
+        { id: `wamid.teste.${crypto.randomUUID()}`, de: "5555999990000", tipo: "audio", midiaId: "m", texto: null },
+        { canal: "whatsapp", obterMidia: async () => ((baixou = true), OGG) },
+      );
+      expect(desconhecido).toEqual({ situacao: "recusada", resposta: RESPOSTAS.numeroDesconhecido, alimentacaoId: null });
+      expect(baixou).toBe(false);
+    } finally {
+      process.env.WHATSAPP_NUMEROS_PERMITIDOS = antes.lista;
+      if (antes.trava === undefined) delete process.env.WHATSAPP_TRAVA;
+      else process.env.WHATSAPP_TRAVA = antes.trava;
+    }
+  });
+
   it("canal real liberado: o mesmo wamid não vira duas alimentações", async () => {
     const antes = process.env.WHATSAPP_NUMEROS_PERMITIDOS;
     process.env.WHATSAPP_NUMEROS_PERMITIDOS = TELEFONE_CADASTRO;

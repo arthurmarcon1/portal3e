@@ -12,7 +12,7 @@ import { hojeEmBrasilia } from "@/features/documentos/funcionario";
 import { registrarAuditoria } from "@/lib/audit";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 
-import { numerosPermitidos, telefoneCanonico, telefoneMascarado, type MensagemRecebida } from "./mensagem";
+import { modoDaTrava, numerosPermitidos, telefoneCanonico, telefoneMascarado, type MensagemRecebida } from "./mensagem";
 import { RESPOSTAS, respostaDeRecebido } from "./resposta";
 
 /**
@@ -28,11 +28,16 @@ import { RESPOSTAS, respostaDeRecebido } from "./resposta";
  * 1. reenvio da Meta (mesmo `wamid`) → ignora, sem responder de novo;
  * 2. trava da prova de conceito: no canal real, só os números de
  *    `WHATSAPP_NUMEROS_PERMITIDOS` (docs/06 — LGPD, áudio real de produtor
- *    não entra até decisão formal). Lista vazia = ninguém;
+ *    não entra até decisão formal). Lista vazia = ninguém. Com
+ *    `WHATSAPP_TRAVA=cadastro` (número próprio, prompt 5) a lista sai e a
+ *    trava passa a ser o passo 3;
  * 3. o telefone tem de ser de UM usuário ativo do Portal;
  * 4. tipo contratante (o produtor) ou interno — funcionário e empresa não
  *    originam alimentação (docs/02);
  * 5. o escopo do usuário tem de levar a UM contrato ativo da organização dele.
+ *
+ * No canal real, toda recusa fica em `auditoria` (`recusar_whatsapp`), com o
+ * telefone mascarado — é o registro de quem tentou e por que não entrou.
  *
  * O produtor só origina: a alimentação nasce `pendente` e quem confere é a
  * equipe, com `alimentacoes:editar` (docs/02).
@@ -58,6 +63,20 @@ export async function receberMensagem(
   const admin = criarClienteAdmin();
   const telefone = telefoneCanonico(mensagem.de);
 
+  const recusar = async (motivo: string, resposta: string, quem?: { id: string; org_id: string }): Promise<Recebimento> => {
+    if (opcoes.canal === "whatsapp") {
+      await registrarAuditoria({
+        acao: "recusar_whatsapp",
+        entidade: "alimentacoes",
+        entidadeId: null,
+        usuarioId: quem?.id ?? null,
+        orgId: quem?.org_id ?? null,
+        detalhes: { motivo, telefone: telefoneMascarado(mensagem.de), tipo: mensagem.tipo, trava: modoDaTrava(process.env.WHATSAPP_TRAVA) },
+      });
+    }
+    return recusa(resposta);
+  };
+
   // 1. Reenvio.
   if (opcoes.canal === "whatsapp") {
     const { data: ja } = await admin.from("alimentacoes").select("id").eq("mensagem_externa_id", mensagem.id).maybeSingle();
@@ -65,9 +84,13 @@ export async function receberMensagem(
   }
 
   // 2. Trava da prova de conceito.
-  if (opcoes.canal === "whatsapp" && !numerosPermitidos(process.env.WHATSAPP_NUMEROS_PERMITIDOS).has(telefone)) {
+  if (
+    opcoes.canal === "whatsapp" &&
+    modoDaTrava(process.env.WHATSAPP_TRAVA) === "lista" &&
+    !numerosPermitidos(process.env.WHATSAPP_NUMEROS_PERMITIDOS).has(telefone)
+  ) {
     console.warn("[whatsapp] número fora da lista da prova de conceito", telefoneMascarado(mensagem.de));
-    return recusa(RESPOSTAS.naoLiberado);
+    return recusar("fora_da_lista", RESPOSTAS.naoLiberado);
   }
 
   // 3. Quem é.
@@ -79,27 +102,29 @@ export async function receberMensagem(
   const donos = (candidatos ?? []).filter((u) => u.status === "ativo" && telefoneCanonico(u.telefone) === telefone);
   if (donos.length !== 1) {
     if (donos.length > 1) console.warn("[whatsapp] telefone em mais de um usuário", telefoneMascarado(mensagem.de));
-    return recusa(RESPOSTAS.numeroDesconhecido);
+    return recusar(donos.length > 1 ? "telefone_repetido" : "numero_desconhecido", RESPOSTAS.numeroDesconhecido);
   }
   const usuario = donos[0];
 
   // 4. Que tipo de usuário.
-  if (usuario.tipo !== "contratante" && usuario.tipo !== "interno") return recusa(RESPOSTAS.tipoDeUsuario);
+  if (usuario.tipo !== "contratante" && usuario.tipo !== "interno") return recusar("tipo_de_usuario", RESPOSTAS.tipoDeUsuario, usuario);
 
   // 5. Em que contrato.
   const contexto = await contratoDoUsuario(usuario.id, usuario.org_id);
-  if (contexto === "nenhum") return recusa(RESPOSTAS.semContrato);
-  if (contexto === "varios") return recusa(RESPOSTAS.variosContratos);
+  if (contexto === "nenhum") return recusar("sem_contrato", RESPOSTAS.semContrato, usuario);
+  if (contexto === "varios") return recusar("varios_contratos", RESPOSTAS.variosContratos, usuario);
 
-  if (mensagem.tipo !== "audio" && mensagem.tipo !== "imagem" && mensagem.tipo !== "documento") return recusa(RESPOSTAS.oQueMandar);
-  if (!mensagem.midiaId) return recusa(RESPOSTAS.arquivoInvalido);
+  if (mensagem.tipo !== "audio" && mensagem.tipo !== "imagem" && mensagem.tipo !== "documento") {
+    return recusar("tipo_de_mensagem", RESPOSTAS.oQueMandar, usuario);
+  }
+  if (!mensagem.midiaId) return recusar("sem_midia", RESPOSTAS.arquivoInvalido, usuario);
 
   // O original.
   let conteudo: Uint8Array;
   try {
     conteudo = await opcoes.obterMidia(mensagem.midiaId);
   } catch (erro) {
-    if (erro instanceof ErroDeOriginal && erro.motivo === "grande") return recusa(RESPOSTAS.arquivoGrande);
+    if (erro instanceof ErroDeOriginal && erro.motivo === "grande") return recusar("arquivo_grande", RESPOSTAS.arquivoGrande, usuario);
     console.error("[whatsapp] mídia não baixou", erro);
     return recusa(RESPOSTAS.falha);
   }
@@ -107,7 +132,11 @@ export async function receberMensagem(
   try {
     original = validarOriginal(conteudo);
   } catch (erro) {
-    if (erro instanceof ErroDeOriginal) return recusa(erro.motivo === "grande" ? RESPOSTAS.arquivoGrande : RESPOSTAS.arquivoInvalido);
+    if (erro instanceof ErroDeOriginal) {
+      return erro.motivo === "grande"
+        ? recusar("arquivo_grande", RESPOSTAS.arquivoGrande, usuario)
+        : recusar("arquivo_invalido", RESPOSTAS.arquivoInvalido, usuario);
+    }
     throw erro;
   }
 

@@ -7,6 +7,7 @@ import {
   destinoDaResposta,
   mensagensDoWebhook,
   mesmoSegredo,
+  modoDaTrava,
   numerosPermitidos,
   telefoneCanonico,
   telefoneMascarado,
@@ -37,6 +38,20 @@ describe("telefoneCanonico", () => {
 
   it("máscara mostra só DDD e final", () => {
     expect(telefoneMascarado("5555999001234")).toBe("(55) •••••-1234");
+  });
+});
+
+describe("modoDaTrava", () => {
+  it("só a palavra exata liga o modo por cadastro", () => {
+    expect(modoDaTrava("cadastro")).toBe("cadastro");
+    expect(modoDaTrava(" Cadastro ")).toBe("cadastro");
+  });
+
+  it("ausente, vazio ou com erro de digitação: continua a lista (erra para o lado fechado)", () => {
+    expect(modoDaTrava(undefined)).toBe("lista");
+    expect(modoDaTrava("")).toBe("lista");
+    expect(modoDaTrava("cadastros")).toBe("lista");
+    expect(modoDaTrava("aberto")).toBe("lista");
   });
 });
 

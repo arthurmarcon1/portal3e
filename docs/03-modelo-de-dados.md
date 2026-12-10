@@ -650,9 +650,11 @@ manda áudio ou foto; a equipe confere a sugestão antes de virar registro.
   confere a assinatura `X-Hub-Signature-256` com `WHATSAPP_APP_SECRET` (sem segredo,
   503) e fica fora do proxy, como `/api/jobs/`. As checagens que a policy faria moram em
   `src/features/whatsapp/receber.ts`, em ordem: reenvio → lista de números da prova de
-  conceito (`WHATSAPP_NUMEROS_PERMITIDOS`, vazia = ninguém) → telefone de **um** usuário
+  conceito (`WHATSAPP_NUMEROS_PERMITIDOS`, vazia = ninguém; sai com
+  `WHATSAPP_TRAVA=cadastro`, número próprio — docs/08, passo 10) → telefone de **um** usuário
   ativo → tipo `contratante` ou `interno` → escopo que leva a **um** contrato ativo da
-  organização dele.
+  organização dele. No canal real, toda recusa grava `recusar_whatsapp` em `auditoria`
+  (motivo e telefone mascarado; usuário e organização quando o número é conhecido).
 - A alimentação nasce `pendente`, com `enviada_por` = o dono do telefone. A conferência
   continua só pela equipe (`alimentacoes:editar`); o produtor não lê o que mandou.
 - O simulador (`/admin/alimentacoes/whatsapp`, `alimentacoes:criar`) chama o mesmo

@@ -898,6 +898,41 @@ migrar dados; na Vercel, idem. O que muda no `vercel.json` está no passo 8.
 
 ---
 
+## 10. WhatsApp do Conecta com número próprio (roadmap Bica, prompt 5)
+
+O código está pronto e **desligado**: `WHATSAPP_TRAVA` vazia mantém a trava da prova de
+conceito (só os números de `WHATSAPP_NUMEROS_PERMITIDOS`). Ligar o modo por cadastro é
+**decisão de LGPD** (docs/06, seção do Conecta), não de deploy. Na ordem:
+
+1. **Verificação da empresa** na Meta (business.facebook.com → Configurações da empresa →
+   Central de segurança → Iniciar verificação). CNPJ, comprovante de endereço e domínio.
+   Leva de dias a semanas; sem ela o número fica no limite de teste.
+2. **Número próprio** na conta do WhatsApp Business (WhatsApp Manager → Números de
+   telefone → Adicionar). Número que **não** esteja em uso no app do WhatsApp; recebe
+   SMS ou ligação para confirmar. Nome de exibição aprovado pela Meta.
+3. **Forma de pagamento** na conta do WhatsApp Business (WhatsApp Manager → Configurações
+   de pagamento). Resposta dentro da janela de 24 h depois da mensagem do produtor é
+   texto livre (é o que o Portal faz — `enviarTexto`); conversa iniciada pela empresa
+   exigiria template e é cobrada. O Portal não inicia conversa.
+4. **Token permanente**: usuário do sistema (Configurações da empresa → Usuários do
+   sistema) com `whatsapp_business_messaging` e `whatsapp_business_management`, token sem
+   validade. O token estendido de hoje vence — 401/190 no webhook é token morto.
+5. **Na Vercel** (produção), com `vercel env add … --value … --force --no-sensitive` e
+   conferindo com `vercel env pull` (o pipe grava vazio):
+   `WHATSAPP_PHONE_NUMBER_ID` (o id do número novo, não o telefone), `WHATSAPP_TOKEN`,
+   e — só depois da decisão — `WHATSAPP_TRAVA=cadastro`. Redeploy.
+6. **Webhook** apontando para `https://<domínio>/api/whatsapp/webhook`, campo
+   `messages` assinado, com o mesmo `WHATSAPP_VERIFY_TOKEN`.
+7. **Teste ponta a ponta**, com um telefone da equipe cadastrado num usuário
+   `contratante` de escopo de **um** contrato: áudio, foto e PDF chegam em
+   `/admin/alimentacoes`, a resposta volta no WhatsApp, e um telefone **não** cadastrado
+   recebe a recusa e aparece em `auditoria` (`acao = 'recusar_whatsapp'`, telefone
+   mascarado). Confira as duas coisas antes de avisar produtor.
+
+Com `WHATSAPP_TRAVA=cadastro` a lista deixa de valer: entra qualquer telefone de usuário
+ativo do Portal, dentro das demais regras (tipo de usuário, um contrato). Para voltar à
+trava, apague a variável e faça redeploy.
+
 ## Se algo der errado
 
 - **Migração falhou no meio do passo 3:** o erro diz qual arquivo. **Não edite a

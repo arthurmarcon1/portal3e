@@ -413,6 +413,9 @@ custa mais caro.
 - [ ] **Trava da prova de conceito no WhatsApp real (2026-11-29).** Pela regra LGPD
       acima, o webhook só aceita os números de `WHATSAPP_NUMEROS_PERMITIDOS` (Arthur e
       Wesley); **lista vazia = ninguém**. Sai quando houver a decisão formal com a Marcon.
+      O código para depois já existe (roadmap Bica, prompt 5): `WHATSAPP_TRAVA=cadastro`
+      troca a lista pelo cadastro de usuários, com recusa auditada. **Não ligar** antes
+      da decisão; os passos na Meta estão em docs/08, passo 10.
 - [ ] **Quem pode originar pelo WhatsApp — provisório (2026-11-29).** Aceita
       `contratante` (o produtor) e `interno`; recusa `funcionario` e `empresa` com
       mensagem. O escopo do usuário tem de levar a **um** contrato; com mais de um, recusa
