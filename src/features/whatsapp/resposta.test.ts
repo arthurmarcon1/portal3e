@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { respostaDeRecebido } from "./resposta";
+import { RESPOSTAS, respostaDeRecebido } from "./resposta";
 
 describe("respostaDeRecebido", () => {
   it("repete o que entendeu e diz que a equipe confere", () => {
@@ -27,6 +27,16 @@ describe("respostaDeRecebido", () => {
     expect(respostaDeRecebido("imagem", null)).toBe(
       "Recebi sua foto e guardei. A equipe da 3e vai ver e conferir antes de lançar.",
     );
+  });
+
+  it("PDF: diz que recebeu o PDF", () => {
+    expect(respostaDeRecebido("documento", null)).toContain("Recebi seu PDF e guardei.");
+  });
+
+  it("arquivo grande: diz o limite e o que fazer", () => {
+    expect(RESPOSTAS.arquivoGrande).toContain("7 MB");
+    expect(RESPOSTAS.oQueMandar).toMatch(/PDF/);
+    expect(RESPOSTAS.oQueMandar).toMatch(/Planilha não entra/);
   });
 
   it("nunca diz que lançou", () => {

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { ErroDeOriginal } from "@/features/alimentacoes/original";
 import { receberMensagem } from "@/features/whatsapp/receber";
 import { RESPOSTAS } from "@/features/whatsapp/resposta";
 
@@ -37,6 +38,29 @@ const EMAIL = `teste-whatsapp-${crypto.randomUUID().slice(0, 8)}@conecta.portal3
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...new Array(64).fill(0)]);
 const OGG = new Uint8Array([0x4f, 0x67, 0x67, 0x53, ...new Array(64).fill(0)]);
+
+/** PDF mínimo de uma página com texto — o que um boleto ou nota em PDF traz. */
+function pdfComTexto(texto: string): Uint8Array {
+  const conteudo = `BT /F1 12 Tf 72 720 Td (${texto}) Tj ET`;
+  const objetos = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${conteudo.length} >>\nstream\n${conteudo}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let saida = "%PDF-1.4\n";
+  const posicoes: number[] = [];
+  objetos.forEach((o, i) => {
+    posicoes.push(saida.length);
+    saida += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const xref = saida.length;
+  saida += `xref\n0 ${objetos.length + 1}\n0000000000 65535 f \n`;
+  for (const p of posicoes) saida += `${String(p).padStart(10, "0")} 00000 n \n`;
+  saida += `trailer\n<< /Size ${objetos.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new TextEncoder().encode(saida);
+}
 
 let fixture: Cliente;
 let admin: Cliente;
@@ -128,6 +152,25 @@ describe("mensagem do produtor vira alimentação pendente", () => {
     expect(extracao.valor).toBe(320);
   });
 
+  it("PDF com texto: tipo documento, total e data tirados do PDF, legenda junto", async () => {
+    const r = await receberMensagem(
+      { id: `teste.${crypto.randomUUID()}`, de: TELEFONE_META, tipo: "documento", midiaId: "m", texto: "nota da racao" },
+      { canal: "simulador", obterMidia: async () => pdfComTexto("Agropecuaria Teste - Valor total R$ 1.500,00 - Emissao 20/11/2026") },
+    );
+    if (r.alimentacaoId) criadas.push(r.alimentacaoId);
+    expect(r.situacao).toBe("criada");
+    expect(r.resposta).toContain("Recebi seu PDF.");
+
+    const [linha] = exigir(
+      await fixture.from("alimentacoes").select("tipo, arquivo_mime, transcricao, transcricao_origem, extracao").eq("id", r.alimentacaoId!),
+      "alimentação do PDF",
+    );
+    expect(linha).toMatchObject({ tipo: "documento", arquivo_mime: "application/pdf", transcricao_origem: "pdf:texto" });
+    expect(linha.transcricao).toContain("nota da racao");
+    expect(linha.transcricao).toContain("Valor total R$ 1.500,00");
+    expect(linha.extracao).toMatchObject({ valor: 1500, competencia: "2026-11-01", unidade_id: ESTANCIA_AURORA });
+  });
+
   it("o produtor não lê a alimentação que originou; o Admin geral lê", async () => {
     expect((await produtor.from("alimentacoes").select("id").in("id", criadas)).data).toEqual([]);
     expect((await admin.from("alimentacoes").select("id").in("id", criadas)).data).toHaveLength(criadas.length);
@@ -170,6 +213,28 @@ describe("recusas", () => {
     } finally {
       process.env.WHATSAPP_NUMEROS_PERMITIDOS = antes;
     }
+  });
+
+  it("arquivo acima de 7 MB: recusa dizendo o limite, sem gravar", async () => {
+    const grande = new Uint8Array(7 * 1024 * 1024 + 1);
+    grande.set(JPEG);
+    const r = await receberMensagem(
+      { id: `teste.${crypto.randomUUID()}`, de: TELEFONE_META, tipo: "imagem", midiaId: "m", texto: null },
+      { canal: "simulador", obterMidia: async () => grande },
+    );
+    expect(r).toEqual({ situacao: "recusada", resposta: RESPOSTAS.arquivoGrande, alimentacaoId: null });
+
+    // A Cloud API recusa pelo tamanho informado, antes de baixar.
+    const r2 = await receberMensagem(
+      { id: `teste.${crypto.randomUUID()}`, de: TELEFONE_META, tipo: "documento", midiaId: "m", texto: null },
+      {
+        canal: "simulador",
+        obterMidia: async () => {
+          throw new ErroDeOriginal("mídia acima de 7 MB", "grande");
+        },
+      },
+    );
+    expect(r2.resposta).toBe(RESPOSTAS.arquivoGrande);
   });
 
   it("telefone que não é de ninguém: recusa e diz o que fazer", async () => {

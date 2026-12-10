@@ -450,9 +450,26 @@ do gestor, 2026-12-09). Valores e nomes da planilha **não** entram neste reposi
       une (índice sem diferença de caixa, 0039): ficam 223. Confirmar que é isso.
 - [ ] **Projeto da importação: `khdfmx` (`portal3e-producao`)** — decidido em
       2026-12-09, não o dev que serve a demonstração. Antes de gravar, as migrações
-      0039–0044 têm de estar lá (`npx supabase db push --db-url "$PROD_DB"`, docs/08), o
+      0039–0046 têm de estar lá (`npx supabase db push --db-url "$PROD_DB"`, docs/08), o
       cliente, o contrato e as duas propriedades (BC e SGF-INV) cadastrados, e a higiene
       do roadmap feita (senhas de demo, `service_role` girada, combinado de LGPD).
+- [ ] **Leitura da foto por visão (prompt 4) — desligada até decisão de LGPD.** O código
+      existe (`src/features/alimentacoes/leitura.ts`): com `GROQ_MODELO_VISAO`
+      configurado, a foto da nota vai ao Groq e volta fornecedor, total, data e número.
+      Mandar foto de nota a operador externo é a mesma questão do áudio (seção do
+      Conecta acima). **Quem decide:** gestor da 3e + jurídico. **O que muda:** só a
+      variável de ambiente; sem ela a foto é guardada e a equipe digita, como antes.
+      O texto do PDF sai no próprio servidor (`unpdf`), sem operador externo.
+- [ ] **PDF digitalizado (sem texto).** Roadmap pede "texto primeiro, visão se não
+      houver". A primeira metade está feita; a segunda exige renderizar a página do PDF
+      como imagem no servidor (canvas nativo na função da Vercel) e depende da visão
+      ligada. Hoje o PDF sem texto entra com aviso e a equipe escreve o que ele mostra.
+- [ ] **Folha de pagamento em 5 lançamentos (prompt 4).** Ler a folha por IA está
+      bloqueado pela LGPD (dado de funcionário de terceiro — CLAUDE.md, "Nunca importe
+      dado real de funcionário"). Além disso, hoje uma alimentação vira **um**
+      lançamento; dividir em salário, INSS, FGTS, férias e 13º pede uma conferência
+      com várias linhas (mudança de `conferir_alimentacao`). Fica para depois da
+      decisão; até lá a folha em PDF entra como qualquer PDF e a equipe lança.
 
 ## Decisões provisórias (registro)
 

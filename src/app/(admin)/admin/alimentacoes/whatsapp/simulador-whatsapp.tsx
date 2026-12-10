@@ -1,6 +1,6 @@
 "use client";
 
-import { ImageIcon, Mic, Paperclip, Send, Square } from "lucide-react";
+import { FileText, ImageIcon, Mic, Paperclip, Send, Square } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -13,7 +13,7 @@ import { TAMANHO_MAXIMO } from "@/features/documentos/arquivo-limites";
 import { simularMensagem } from "@/features/whatsapp/actions";
 
 type Bolha =
-  | { id: string; lado: "produtor"; tipo: "audio" | "imagem"; nome: string; previa: string | null; legenda: string | null }
+  | { id: string; lado: "produtor"; tipo: "audio" | "imagem" | "documento"; nome: string; previa: string | null; legenda: string | null }
   | { id: string; lado: "conecta"; texto: string; alimentacaoId: string | null };
 
 /**
@@ -84,23 +84,25 @@ export function SimuladorWhatsapp({
     setErro(null);
     if (telefone.replace(/\D/g, "").length < 10) return setErro("Informe o telefone de quem envia, com DDD.");
     if (!arquivo) return setErro("Grave um áudio ou escolha um arquivo.");
-    if (arquivo.size > TAMANHO_MAXIMO) return setErro("O arquivo passa de 7 MB. Use um áudio mais curto.");
+    if (arquivo.size > TAMANHO_MAXIMO) return setErro("O arquivo passa de 7 MB. Use um áudio mais curto, uma foto menor ou o PDF em partes.");
 
     const imagem = arquivo.type.startsWith("image/");
+    const pdf = arquivo.type === "application/pdf";
+    const comLegenda = imagem || pdf;
     const minha: Bolha = {
       id: crypto.randomUUID(),
       lado: "produtor",
-      tipo: imagem ? "imagem" : "audio",
+      tipo: imagem ? "imagem" : pdf ? "documento" : "audio",
       nome: arquivo.name,
-      previa: URL.createObjectURL(arquivo),
-      legenda: imagem && legenda.trim() ? legenda.trim() : null,
+      previa: pdf ? null : URL.createObjectURL(arquivo),
+      legenda: comLegenda && legenda.trim() ? legenda.trim() : null,
     };
     setBolhas((b) => [...b, minha]);
 
     const dados = new FormData();
     dados.set("telefone", telefone);
     dados.set("arquivo", arquivo);
-    if (imagem && legenda.trim()) dados.set("legenda", legenda.trim());
+    if (comLegenda && legenda.trim()) dados.set("legenda", legenda.trim());
     setEnviando(true);
     const r = await simularMensagem(dados);
     setEnviando(false);
@@ -174,7 +176,7 @@ export function SimuladorWhatsapp({
             <input
               id={idArquivo}
               type="file"
-              accept="audio/*,image/jpeg,image/png"
+              accept="audio/*,image/jpeg,image/png,application/pdf,.pdf"
               className="sr-only"
               onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
             />
@@ -186,7 +188,7 @@ export function SimuladorWhatsapp({
 
         {imagemEscolhida ? (
           <div className="grid gap-1.5">
-            <Label htmlFor={idLegenda}>Legenda da foto (opcional)</Label>
+            <Label htmlFor={idLegenda}>Legenda da foto ou do PDF (opcional)</Label>
             <Input
               id={idLegenda}
               value={legenda}
@@ -238,7 +240,13 @@ export function SimuladorWhatsapp({
                   <audio controls src={b.previa} className="h-10 w-56" />
                 ) : null}
                 <p className="mt-1 flex items-center gap-1 text-xs text-texto-suave">
-                  {b.tipo === "imagem" ? <ImageIcon aria-hidden className="size-3" /> : <Mic aria-hidden className="size-3" />}
+                  {b.tipo === "imagem" ? (
+                    <ImageIcon aria-hidden className="size-3" />
+                  ) : b.tipo === "documento" ? (
+                    <FileText aria-hidden className="size-3" />
+                  ) : (
+                    <Mic aria-hidden className="size-3" />
+                  )}
                   {b.legenda ?? b.nome}
                 </p>
               </div>

@@ -2,10 +2,11 @@ import "server-only";
 
 import { revalidatePath } from "next/cache";
 
+import { lerOriginal } from "@/features/alimentacoes/leitura";
+import { comDocumento } from "@/features/alimentacoes/leitura-documento";
 import { ErroDeOriginal, validarOriginal } from "@/features/alimentacoes/original";
 import { extrair, type Extracao } from "@/features/alimentacoes/extracao";
 import { planoDoCliente } from "@/features/alimentacoes/plano";
-import { transcricaoDisponivel, transcrever } from "@/features/alimentacoes/transcricao";
 import { hashDoArquivo } from "@/features/documentos/arquivo";
 import { hojeEmBrasilia } from "@/features/documentos/funcionario";
 import { registrarAuditoria } from "@/lib/audit";
@@ -90,7 +91,7 @@ export async function receberMensagem(
   if (contexto === "nenhum") return recusa(RESPOSTAS.semContrato);
   if (contexto === "varios") return recusa(RESPOSTAS.variosContratos);
 
-  if (mensagem.tipo !== "audio" && mensagem.tipo !== "imagem") return recusa(RESPOSTAS.oQueMandar);
+  if (mensagem.tipo !== "audio" && mensagem.tipo !== "imagem" && mensagem.tipo !== "documento") return recusa(RESPOSTAS.oQueMandar);
   if (!mensagem.midiaId) return recusa(RESPOSTAS.arquivoInvalido);
 
   // O original.
@@ -98,6 +99,7 @@ export async function receberMensagem(
   try {
     conteudo = await opcoes.obterMidia(mensagem.midiaId);
   } catch (erro) {
+    if (erro instanceof ErroDeOriginal && erro.motivo === "grande") return recusa(RESPOSTAS.arquivoGrande);
     console.error("[whatsapp] mídia não baixou", erro);
     return recusa(RESPOSTAS.falha);
   }
@@ -105,23 +107,20 @@ export async function receberMensagem(
   try {
     original = validarOriginal(conteudo);
   } catch (erro) {
-    if (erro instanceof ErroDeOriginal) return recusa(RESPOSTAS.arquivoInvalido);
+    if (erro instanceof ErroDeOriginal) return recusa(erro.motivo === "grande" ? RESPOSTAS.arquivoGrande : RESPOSTAS.arquivoInvalido);
     throw erro;
   }
 
-  // O texto: transcrição do áudio, ou a legenda da foto.
-  let texto: { texto: string; origem: string } | null = null;
-  if (original.tipo === "audio" && transcricaoDisponivel()) {
-    try {
-      texto = await transcrever(conteudo, original);
-    } catch (erro) {
-      console.error("[whatsapp] transcrição falhou — a equipe ouve e digita", erro);
-    }
-  } else if (original.tipo === "foto" && mensagem.texto) {
-    texto = { texto: mensagem.texto, origem: "whatsapp:legenda" };
-  }
+  // O texto: transcrição do áudio; leitura da foto (visão, se ligada) ou do
+  // PDF; e a legenda. Falha de leitura não impede guardar — a equipe digita.
+  const { texto, dados } = await lerOriginal(conteudo, original, original.tipo === "audio" ? null : mensagem.texto);
 
   const sugestao = texto ? await sugerir(texto.texto, contexto, usuario.org_id) : null;
+  if (sugestao && dados) {
+    sugestao.extracao = comDocumento(sugestao.extracao, dados, original.tipo === "documento");
+    sugestao.entendido.valor = sugestao.extracao.valor;
+    sugestao.entendido.competencia = sugestao.extracao.competencia;
+  }
 
   // Guarda e grava.
   const id = crypto.randomUUID();
@@ -180,7 +179,7 @@ export async function receberMensagem(
 
   return {
     situacao: "criada",
-    resposta: respostaDeRecebido(original.tipo === "audio" ? "audio" : "imagem", sugestao?.entendido ?? null),
+    resposta: respostaDeRecebido(original.tipo === "foto" ? "imagem" : original.tipo, sugestao?.entendido ?? null),
     alimentacaoId: id,
   };
 }

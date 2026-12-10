@@ -2429,7 +2429,7 @@ export type Database = {
       status_generico: "ativo" | "inativo" | "arquivado"
       status_lancamento: "confirmado" | "em_conferencia" | "descartado"
       status_alimentacao: "pendente" | "conferida" | "recusada"
-      tipo_alimentacao: "audio" | "foto"
+      tipo_alimentacao: "audio" | "foto" | "documento"
       status_solicitacao:
         | "aberta"
         | "em_analise"
@@ -2608,7 +2608,7 @@ export const Constants = {
       status_generico: ["ativo", "inativo", "arquivado"],
       status_lancamento: ["confirmado", "em_conferencia", "descartado"],
       status_alimentacao: ["pendente", "conferida", "recusada"],
-      tipo_alimentacao: ["audio", "foto"],
+      tipo_alimentacao: ["audio", "foto", "documento"],
       status_solicitacao: [
         "aberta",
         "em_analise",

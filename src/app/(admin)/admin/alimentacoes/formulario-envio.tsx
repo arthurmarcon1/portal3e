@@ -65,12 +65,12 @@ export function FormularioEnvio({
       <AvisoErro mensagem={erro} />
       <CampoSelecao rotulo="Contrato" opcoes={contratos} valor={contrato} aoMudar={setContrato} />
       <div className="grid gap-1.5">
-        <Label htmlFor={idArquivo}>Áudio ou foto</Label>
-        <p className="text-sm text-texto-suave">Áudio do WhatsApp, MP3, M4A ou WAV; foto JPG ou PNG. Até 7 MB.</p>
+        <Label htmlFor={idArquivo}>Áudio, foto ou PDF</Label>
+        <p className="text-sm text-texto-suave">Áudio do WhatsApp, MP3, M4A ou WAV; foto JPG ou PNG; PDF da nota ou do recibo. Até 7 MB.</p>
         <input
           id={idArquivo}
           type="file"
-          accept="audio/*,.ogg,.opus,.m4a,image/jpeg,image/png,image/webp"
+          accept="audio/*,.ogg,.opus,.m4a,image/jpeg,image/png,image/webp,application/pdf,.pdf"
           onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
           className="min-h-11 rounded-md border border-input bg-fundo px-2.5 py-2 text-sm file:mr-3 file:rounded-sm file:border-0 file:bg-fundo-alt file:px-3 file:py-1.5 file:text-sm file:font-medium"
         />

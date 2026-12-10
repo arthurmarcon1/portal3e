@@ -93,7 +93,7 @@ export function PainelConferencia({
       custo_de: "propriedade",
       responsavel: "",
       tipo: "movimento",
-      fornecedor: "",
+      fornecedor: extracao?.documento?.fornecedor ?? "",
       conta_bancaria_id: "",
       conta_destino_id: "",
       forma_pagamento: "",
@@ -353,7 +353,7 @@ export function TranscricaoEditavel({
 }: {
   id: string;
   transcricao: string | null;
-  tipo: "audio" | "foto";
+  tipo: "audio" | "foto" | "documento";
 }) {
   const router = useRouter();
   const idCampo = useId();
@@ -375,13 +375,13 @@ export function TranscricaoEditavel({
   return (
     <form onSubmit={salvar} className="grid gap-2" noValidate>
       <AvisoErro mensagem={erro} />
-      <Label htmlFor={idCampo}>{tipo === "audio" ? "Transcrição" : "O que a foto mostra"}</Label>
+      <Label htmlFor={idCampo}>{tipo === "audio" ? "Transcrição" : tipo === "documento" ? "O que o PDF mostra" : "O que a foto mostra"}</Label>
       <p className="text-sm text-texto-suave">
         {transcricao
           ? "Corrija o que a transcrição entendeu errado. O Portal refaz a sugestão a partir do texto."
           : tipo === "audio"
             ? "Ouça o áudio e escreva o que foi dito. O Portal sugere os campos a partir do texto."
-            : "Escreva o que a foto mostra (valor, o que foi comprado, de qual propriedade)."}
+            : `Escreva o que ${tipo === "documento" ? "o PDF" : "a foto"} mostra (valor, o que foi comprado, de qual propriedade).`}
       </p>
       <Textarea id={idCampo} rows={4} value={texto} onChange={(e) => setTexto(e.target.value)} />
       <div>

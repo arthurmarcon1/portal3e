@@ -15,8 +15,10 @@ export const RESPOSTAS = {
   semContrato: "Seu acesso não está ligado a nenhum contrato ativo. Fale com a equipe da 3e.",
   variosContratos:
     "Seu acesso está ligado a mais de um contrato e eu não sei em qual lançar. Fale com a equipe da 3e para separar.",
-  oQueMandar: "Mande um áudio contando o gasto ou a venda, ou a foto da nota. Na foto, pode escrever na legenda o que é.",
-  arquivoInvalido: "Não consegui abrir esse arquivo. Mande de novo como áudio do WhatsApp ou como foto.",
+  oQueMandar:
+    "Mande um áudio contando o gasto ou a venda, a foto da nota ou o PDF dela. Na legenda, pode escrever o que é. Planilha não entra por aqui: mande para a equipe da 3e.",
+  arquivoInvalido: "Não consegui abrir esse arquivo. Mande de novo como áudio do WhatsApp, foto ou PDF.",
+  arquivoGrande: "Esse arquivo passa de 7 MB e não cabe. Mande um áudio mais curto, uma foto menor ou o PDF em partes.",
   falha: "Tive um problema para guardar o que você mandou. Mande de novo daqui a alguns minutos.",
 } as const;
 
@@ -38,8 +40,8 @@ const ROTULO_FALTOU: Record<keyof Entendido, string> = {
  * Recebido e guardado. Repete o que foi entendido para o produtor corrigir
  * na hora se estiver errado, e diz o que faltou.
  */
-export function respostaDeRecebido(tipo: "audio" | "imagem", entendido: Entendido | null): string {
-  const oQue = tipo === "audio" ? "seu áudio" : "sua foto";
+export function respostaDeRecebido(tipo: "audio" | "imagem" | "documento", entendido: Entendido | null): string {
+  const oQue = tipo === "audio" ? "seu áudio" : tipo === "documento" ? "seu PDF" : "sua foto";
   if (!entendido) {
     return `Recebi ${oQue} e guardei. A equipe da 3e vai ${tipo === "audio" ? "ouvir" : "ver"} e conferir antes de lançar.`;
   }

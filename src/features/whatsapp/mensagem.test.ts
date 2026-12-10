@@ -98,6 +98,22 @@ describe("mensagensDoWebhook", () => {
     ]);
   });
 
+  it("PDF vira documento, com a legenda; planilha não (vai pela importação)", () => {
+    const lidas = mensagensDoWebhook(
+      webhook([
+        { id: "wamid.P", from: "1", type: "document", document: { id: "midia-3", mime_type: "application/pdf", caption: "nota da ração" } },
+        {
+          id: "wamid.X",
+          from: "1",
+          type: "document",
+          document: { id: "midia-4", mime_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+        },
+      ]),
+    );
+    expect(lidas[0]).toEqual({ id: "wamid.P", de: "1", tipo: "documento", midiaId: "midia-3", texto: "nota da ração" });
+    expect(lidas[1].tipo).toBe("outro");
+  });
+
   it("aviso de entrega (statuses) não é mensagem", () => {
     expect(mensagensDoWebhook(webhook([], { messages: undefined, statuses: [{ id: "x", status: "read" }] }))).toEqual([]);
   });

@@ -23,8 +23,18 @@ describe("validarOriginal", () => {
     expect(validarOriginal(bytes([0xff, 0xd8, 0xff]))).toMatchObject({ tipo: "foto", mime: "image/jpeg" });
   });
 
-  it("PDF não é aceito, com mensagem que diz o que enviar", () => {
-    expect(() => validarOriginal(bytes("%PDF-1.7"))).toThrow(/nem uma foto/);
+  it("PDF é documento (0046)", () => {
+    expect(validarOriginal(bytes("%PDF-1.7"))).toEqual({ tipo: "documento", mime: "application/pdf", extensao: "pdf" });
+  });
+
+  it("formato desconhecido: mensagem que diz o que enviar", () => {
+    expect(() => validarOriginal(bytes("PK\x03\x04"))).toThrow(/nem um PDF/);
+  });
+
+  it("acima de 7 MB: motivo 'grande', para o WhatsApp responder com o limite", () => {
+    const grande = new Uint8Array(7 * 1024 * 1024 + 1);
+    grande.set([0x25, 0x50, 0x44, 0x46, 0x2d]);
+    expect(() => validarOriginal(grande)).toThrow(expect.objectContaining({ motivo: "grande" }));
   });
 
   it("vazio", () => {

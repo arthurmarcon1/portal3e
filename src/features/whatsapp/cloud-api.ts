@@ -11,12 +11,13 @@ import "server-only";
  * - `WHATSAPP_NUMEROS_PERMITIDOS` — trava da prova de conceito (docs/06, LGPD).
  */
 
+import { ErroDeOriginal } from "@/features/alimentacoes/original";
+import { TAMANHO_MAXIMO } from "@/features/documentos/arquivo-limites";
+
 const GRAPH = "https://graph.facebook.com";
 const versao = () => process.env.WHATSAPP_GRAPH_VERSAO?.trim() || "v21.0";
 const token = () => process.env.WHATSAPP_TOKEN?.trim();
 
-/** Teto da mídia baixada: o mesmo do upload pela tela cabe aqui com folga. */
-const MAXIMO_BYTES = 16 * 1024 * 1024;
 
 export function respostaConfigurada(): boolean {
   return Boolean(token() && process.env.WHATSAPP_PHONE_NUMBER_ID?.trim());
@@ -39,12 +40,14 @@ export async function baixarMidia(midiaId: string): Promise<Uint8Array> {
   if (!meta.ok) throw new Error(`Meta respondeu ${meta.status} ao pedir a mídia`);
   const { url, file_size } = (await meta.json()) as { url?: string; file_size?: number };
   if (!url) throw new Error("Meta não devolveu a URL da mídia");
-  if (file_size && file_size > MAXIMO_BYTES) throw new Error("mídia acima do teto");
+  // O mesmo teto do upload pela tela (7 MB). Pelo tamanho que a Meta informa,
+  // antes de baixar: quem mandou recebe o limite, não "não consegui abrir".
+  if (file_size && file_size > TAMANHO_MAXIMO) throw new ErroDeOriginal("mídia acima de 7 MB", "grande");
 
   const arquivo = await fetch(url, { headers: autorizacao, signal: AbortSignal.timeout(30_000) });
   if (!arquivo.ok) throw new Error(`Meta respondeu ${arquivo.status} ao baixar a mídia`);
   const conteudo = new Uint8Array(await arquivo.arrayBuffer());
-  if (conteudo.byteLength > MAXIMO_BYTES) throw new Error("mídia acima do teto");
+  if (conteudo.byteLength > TAMANHO_MAXIMO) throw new ErroDeOriginal("mídia acima de 7 MB", "grande");
   return conteudo;
 }
 

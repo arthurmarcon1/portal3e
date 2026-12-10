@@ -5,6 +5,8 @@ import { ChevronLeft } from "lucide-react";
 
 import { BadgeStatus } from "@/components/badge-status";
 import { rotuloDaForma, type FormaDePagamento } from "@/features/alimentacoes/forma-de-pagamento";
+import { origemDoTexto } from "@/features/alimentacoes/leitura-documento";
+import { ROTULO_DO_TIPO } from "@/features/alimentacoes/original";
 import { buscarAlimentacao, opcoesDeConferencia } from "@/features/alimentacoes/queries";
 import { formatarDataHora } from "@/features/documentos/formato";
 import { idValido } from "@/features/documentos/entrega";
@@ -57,7 +59,7 @@ export default paginaProtegida(
 
         <div className="mb-6 flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-semibold">
-            {alimentacao.tipo === "audio" ? "Áudio" : "Foto"} de {formatarDataHora(alimentacao.criado_em)}
+            {ROTULO_DO_TIPO[alimentacao.tipo]} de {formatarDataHora(alimentacao.criado_em)}
           </h1>
           <BadgeStatus status={alimentacao.status} />
         </div>
@@ -86,7 +88,7 @@ export default paginaProtegida(
               </audio>
             ) : (
               <a href={arquivo} target="_blank" rel="noreferrer" className="text-sm text-acao underline-offset-2 hover:underline">
-                Abrir a foto em outra aba
+                {alimentacao.tipo === "documento" ? "Abrir o PDF em outra aba" : "Abrir a foto em outra aba"}
               </a>
             )}
 
@@ -98,15 +100,13 @@ export default paginaProtegida(
               />
             ) : (
               <div>
-                <p className="text-sm font-medium">{alimentacao.tipo === "audio" ? "Transcrição" : "Descrição da foto"}</p>
+                <p className="text-sm font-medium">{alimentacao.tipo === "audio" ? "Transcrição" : alimentacao.tipo === "documento" ? "Texto do PDF" : "Descrição da foto"}</p>
                 <p className="mt-1 text-sm whitespace-pre-wrap">{alimentacao.transcricao ?? "—"}</p>
               </div>
             )}
             {alimentacao.transcricao_origem ? (
               <p className="text-xs text-texto-suave">
-                {alimentacao.transcricao_origem === "manual"
-                  ? "Texto digitado ou corrigido na conferência."
-                  : `Transcrição automática (${alimentacao.transcricao_origem.replace(/^groq:/, "")}).`}
+                {origemDoTexto(alimentacao.transcricao_origem)}
               </p>
             ) : null}
           </section>

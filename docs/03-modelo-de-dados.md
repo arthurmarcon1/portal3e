@@ -734,6 +734,15 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
   reimportar não duplica. `data` é o dia, sempre dentro do mês da competência. A escrita
   pela API continua só pela conferência; a importação é script com `service_role`
   (`npm run livro-caixa:importar`), fora do navegador, com auditoria.
+- **PDF na alimentação** (0046) — `tipo_alimentacao` ganha `documento`, e o bucket
+  privado `alimentacoes` aceita `application/pdf`. O texto do PDF sai no servidor
+  (`unpdf`) e vira a `transcricao` (origem `pdf:texto`); o total e a data achados nele
+  ganham das regras. A foto é lida por modelo de visão **só com `GROQ_MODELO_VISAO`
+  configurado** (origem `groq-visao:<modelo>`) — desligado até a decisão de LGPD
+  (docs/06). Fornecedor, número e data lidos ficam em `extracao.documento` e
+  preenchem a conferência; nada vira lançamento sem alguém conferir. Teto de 7 MB por
+  arquivo também no WhatsApp, pelo tamanho que a Meta informa, antes de baixar.
+  Planilha não entra pelo WhatsApp (vai pela importação).
 
 ## Retenção e descarte
 

@@ -27,6 +27,12 @@ export type Extracao = {
   competencia: string | null;
   /** Campos que as regras não acharam — a tela pede atenção a eles. */
   faltou: Array<"cliente" | "rubrica" | "valor" | "competencia">;
+  /**
+   * O que se leu de uma foto ou PDF (roadmap Bica, prompt 4): fornecedor e
+   * número do documento, para a conferência já vir preenchida. Ausente no
+   * áudio e nas alimentações antigas.
+   */
+  documento?: { fornecedor: string | null; numero: string | null; data: string | null };
 };
 
 /** Minúsculas, sem acento, pontuação vira espaço, espaços colapsados. */

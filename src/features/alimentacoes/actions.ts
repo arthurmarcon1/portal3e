@@ -11,6 +11,8 @@ import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 import { extrair, type Extracao } from "./extracao";
+import { lerOriginal } from "./leitura";
+import { comDocumento } from "./leitura-documento";
 import { ErroDeOriginal, validarOriginal } from "./original";
 import { rubricasDoContrato, unidadesDoContrato } from "./queries";
 import {
@@ -20,7 +22,6 @@ import {
   esquemaTranscricao,
   primeiraMensagem,
 } from "./schemas";
-import { transcricaoDisponivel, transcrever } from "./transcricao";
 
 /**
  * Mutações do Conecta (0029).
@@ -62,7 +63,7 @@ export async function enviarAlimentacao(formulario: FormData): Promise<Resultado
 
   const arquivo = formulario.get("arquivo");
   if (!(arquivo instanceof File) || arquivo.size === 0) {
-    return { ok: false, erro: "Escolha o áudio ou a foto que o produtor mandou." };
+    return { ok: false, erro: "Escolha o áudio, a foto ou o PDF que o produtor mandou." };
   }
 
   let caminho: string | null = null;
@@ -71,24 +72,9 @@ export async function enviarAlimentacao(formulario: FormData): Promise<Resultado
     const conteudo = new Uint8Array(await arquivo.arrayBuffer());
     const original = validarOriginal(conteudo);
 
-    let transcricao: { texto: string; origem: string } | null = null;
-    let aviso: string | null = null;
-    if (original.tipo === "audio") {
-      if (transcricaoDisponivel()) {
-        try {
-          transcricao = await transcrever(conteudo, original);
-        } catch (erro) {
-          console.error("[alimentacoes] transcrição falhou", erro);
-          aviso = "O áudio foi guardado, mas a transcrição automática falhou. Ouça e digite o que foi dito.";
-        }
-      } else {
-        aviso = "Transcrição automática desligada neste ambiente. Ouça o áudio e digite o que foi dito.";
-      }
-    } else {
-      aviso = "Foto guardada. Escreva o que ela mostra para o Portal sugerir os campos.";
-    }
-
-    const extracao = transcricao ? await sugestao(transcricao.texto, validado.data.contrato_id) : null;
+    const { texto: transcricao, dados, aviso } = await lerOriginal(conteudo, original, null);
+    const regras = transcricao ? await sugestao(transcricao.texto, validado.data.contrato_id) : null;
+    const extracao = regras && dados ? comDocumento(regras, dados, original.tipo === "documento") : regras;
 
     const id = crypto.randomUUID();
     caminho = `${usuario.orgId}/${hojeEmBrasilia().slice(0, 4)}/${id}.${original.extensao}`;
@@ -162,7 +148,7 @@ export async function corrigirTranscricao(entrada: unknown): Promise<Resultado> 
 
     const { data: atual, error: erroLeitura } = await supabase
       .from("alimentacoes")
-      .select("contrato_id, transcricao, transcricao_origem")
+      .select("contrato_id, transcricao, transcricao_origem, extracao")
       .eq("id", validado.data.id)
       .maybeSingle();
     if (erroLeitura) throw new Error(erroLeitura.message);
@@ -170,6 +156,10 @@ export async function corrigirTranscricao(entrada: unknown): Promise<Resultado> 
 
     const mudou = atual.transcricao !== validado.data.transcricao;
     const extracao = await sugestao(validado.data.transcricao, atual.contrato_id);
+    // Fornecedor e número lidos da foto/PDF continuam valendo; valor e mês
+    // passam a vir do texto que a equipe escreveu.
+    const documento = (atual.extracao as Extracao | null)?.documento;
+    if (documento) extracao.documento = documento;
 
     const { data, error } = await supabase
       .from("alimentacoes")

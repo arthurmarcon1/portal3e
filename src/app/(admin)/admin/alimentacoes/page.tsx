@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, ImageIcon, MessageCircle, Mic } from "lucide-react";
+import { ChevronRight, FileText, ImageIcon, MessageCircle, Mic } from "lucide-react";
 
 import { BadgeStatus } from "@/components/badge-status";
+import { ROTULO_DO_TIPO } from "@/features/alimentacoes/original";
 import { listarAlimentacoes, contratosParaEnvio } from "@/features/alimentacoes/queries";
 import { transcricaoDisponivel } from "@/features/alimentacoes/transcricao";
 import { formatarDataHora } from "@/features/documentos/formato";
@@ -39,7 +40,7 @@ export default paginaProtegida(
           <div>
             <h1 className="mb-1 text-xl font-semibold">Alimentações</h1>
             <p className="text-sm text-texto-suave">
-              Áudios e fotos que o produtor mandou. Confira a sugestão antes de virar lançamento.
+              Áudios, fotos e PDFs que o produtor mandou. Confira a sugestão antes de virar lançamento.
             </p>
           </div>
           {podeEnviar ? (
@@ -65,13 +66,13 @@ export default paginaProtegida(
             <div className="superficie px-4 py-10 text-center">
               <p className="font-medium">Nenhuma alimentação ainda.</p>
               <p className="mx-auto mt-1 max-w-md text-sm text-texto-suave">
-                Envie o áudio ou a foto que o produtor mandou. Ela aparece aqui para conferência.
+                Envie o áudio, a foto ou o PDF que o produtor mandou. Ela aparece aqui para conferência.
               </p>
             </div>
           ) : (
             <ul className="divide-y divide-borda superficie">
               {ordenadas.map((a) => {
-                const Icone = a.tipo === "audio" ? Mic : ImageIcon;
+                const Icone = a.tipo === "audio" ? Mic : a.tipo === "documento" ? FileText : ImageIcon;
                 const valor = a.extracao?.valor;
                 return (
                   <li key={a.id}>
@@ -82,10 +83,10 @@ export default paginaProtegida(
                       <Icone aria-hidden strokeWidth={1.5} className="size-5 shrink-0 text-texto-suave" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">
-                          {a.transcricao ?? (a.tipo === "audio" ? "Áudio sem transcrição" : "Foto sem descrição")}
+                          {a.transcricao ?? `${ROTULO_DO_TIPO[a.tipo]} sem ${a.tipo === "audio" ? "transcrição" : "descrição"}`}
                         </span>
                         <span className="block text-xs text-texto-suave tabular-nums">
-                          {a.tipo === "audio" ? "Áudio" : "Foto"}
+                          {ROTULO_DO_TIPO[a.tipo]}
                           {a.canal === "whatsapp" ? " pelo WhatsApp" : a.canal === "simulador" ? " pelo WhatsApp (simulador)" : ""} ·{" "}
                           {a.contrato_numero} ·{" "}
                           {formatarDataHora(a.criado_em)}

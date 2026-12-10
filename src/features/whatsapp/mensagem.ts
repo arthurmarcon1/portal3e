@@ -94,10 +94,10 @@ export type MensagemRecebida = {
   id: string;
   /** Telefone de quem mandou, como a Meta manda (só dígitos, com 55). */
   de: string;
-  tipo: "audio" | "imagem" | "texto" | "outro";
+  tipo: "audio" | "imagem" | "documento" | "texto" | "outro";
   /** Id da mídia na Meta, para baixar. `null` em texto. */
   midiaId: string | null;
-  /** Texto da mensagem, ou a legenda da foto. */
+  /** Texto da mensagem, ou a legenda da foto ou do PDF. */
   texto: string | null;
 };
 
@@ -111,6 +111,7 @@ const esquemaMensagem = z
     audio: esquemaMidia.optional(),
     voice: esquemaMidia.optional(),
     image: esquemaMidia.extend({ caption: z.string().optional() }).optional(),
+    document: esquemaMidia.extend({ caption: z.string().optional(), mime_type: z.string().optional() }).optional(),
     text: z.object({ body: z.string() }).optional(),
   })
   .passthrough();
@@ -152,6 +153,12 @@ export function mensagensDoWebhook(corpo: unknown): MensagemRecebida[] {
     }
     if (type === "image" && m.data.image) {
       return [{ id, de: from, tipo: "imagem", midiaId: m.data.image.id, texto: m.data.image.caption?.trim() || null }];
+    }
+    // Só PDF: planilha (Excel) não entra pelo WhatsApp — vai pela importação
+    // (roadmap Bica, prompt 4). Outro documento cai em "outro" e o produtor
+    // ouve o que pode mandar.
+    if (type === "document" && m.data.document?.mime_type?.toLowerCase().split(";")[0].trim() === "application/pdf") {
+      return [{ id, de: from, tipo: "documento", midiaId: m.data.document.id, texto: m.data.document.caption?.trim() || null }];
     }
     if (type === "text" && m.data.text) {
       return [{ id, de: from, tipo: "texto", midiaId: null, texto: m.data.text.body.trim() || null }];

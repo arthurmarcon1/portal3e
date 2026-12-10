@@ -38,9 +38,9 @@ export async function simularMensagem(formulario: FormData): Promise<Resultado<R
 
   const arquivo = formulario.get("arquivo");
   if (!(arquivo instanceof File) || arquivo.size === 0) {
-    return { ok: false, erro: "Escolha o áudio ou a foto que o produtor mandaria." };
+    return { ok: false, erro: "Escolha o áudio, a foto ou o PDF que o produtor mandaria." };
   }
-  if (arquivo.size > TAMANHO_MAXIMO) return { ok: false, erro: "O arquivo passa de 7 MB. Use um áudio mais curto." };
+  if (arquivo.size > TAMANHO_MAXIMO) return { ok: false, erro: "O arquivo passa de 7 MB. Use um áudio mais curto, uma foto menor ou o PDF em partes." };
 
   try {
     const quem = await exigirPermissao("alimentacoes", "criar");
@@ -48,7 +48,7 @@ export async function simularMensagem(formulario: FormData): Promise<Resultado<R
     const mensagem: MensagemRecebida = {
       id: `simulador.${crypto.randomUUID()}`,
       de: validado.data.telefone,
-      tipo: arquivo.type.startsWith("image/") ? "imagem" : "audio",
+      tipo: arquivo.type.startsWith("image/") ? "imagem" : arquivo.type === "application/pdf" ? "documento" : "audio",
       midiaId: "simulador",
       texto: validado.data.legenda ?? null,
     };

@@ -12,10 +12,11 @@ import { planoDoCliente, type OpcaoDeRubrica } from "./plano";
  */
 
 type StatusAlimentacao = Database["public"]["Enums"]["status_alimentacao"];
+export type TipoAlimentacao = Database["public"]["Enums"]["tipo_alimentacao"];
 
 export type AlimentacaoLinha = {
   id: string;
-  tipo: "audio" | "foto";
+  tipo: TipoAlimentacao;
   status: StatusAlimentacao;
   criado_em: string;
   contrato_numero: string;
