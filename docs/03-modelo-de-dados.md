@@ -701,6 +701,9 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
 
 - **`fornecedores`** (0039) — nome (único por cliente, sem diferença de caixa), CPF/CNPJ
   opcional só com dígitos. `lancamentos_conecta.fornecedor_id`, opcional.
+- **`contas_bancarias`** (0040) — banco ou caixa do cliente ("Santander", "Aplicações"),
+  nome único por cliente. **`saldos_de_abertura`**: saldo da conta no dia 1 do mês (pode
+  ser negativo), um por conta e mês. `lancamentos_conecta.conta_bancaria_id`, opcional.
 
 ## Retenção e descarte
 

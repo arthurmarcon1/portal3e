@@ -137,6 +137,51 @@ export type Database = {
           },
         ]
       }
+      contas_bancarias: {
+        Row: {
+          atualizado_em: string
+          contratante_id: string
+          criado_em: string
+          id: string
+          nome: string
+          org_id: string
+          status: Database["public"]["Enums"]["status_generico"]
+        }
+        Insert: {
+          atualizado_em?: string
+          contratante_id: string
+          criado_em?: string
+          id?: string
+          nome: string
+          org_id: string
+          status?: Database["public"]["Enums"]["status_generico"]
+        }
+        Update: {
+          atualizado_em?: string
+          contratante_id?: string
+          criado_em?: string
+          id?: string
+          nome?: string
+          org_id?: string
+          status?: Database["public"]["Enums"]["status_generico"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contas_bancarias_contratante_fk"
+            columns: ["contratante_id"]
+            isOneToOne: false
+            referencedRelation: "contratantes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contas_bancarias_org_fk"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fornecedores: {
         Row: {
           atualizado_em: string
@@ -189,6 +234,7 @@ export type Database = {
         Row: {
           alimentacao_id: string
           competencia: string
+          conta_bancaria_id: string | null
           contrato_id: string
           criado_em: string
           criado_por: string
@@ -205,6 +251,7 @@ export type Database = {
         Insert: {
           alimentacao_id: string
           competencia: string
+          conta_bancaria_id?: string | null
           contrato_id: string
           criado_em?: string
           criado_por: string
@@ -221,6 +268,7 @@ export type Database = {
         Update: {
           alimentacao_id?: string
           competencia?: string
+          conta_bancaria_id?: string | null
           contrato_id?: string
           criado_em?: string
           criado_por?: string
@@ -240,6 +288,13 @@ export type Database = {
             columns: ["alimentacao_id"]
             isOneToOne: true
             referencedRelation: "alimentacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lancamentos_conecta_conta_bancaria_fk"
+            columns: ["conta_bancaria_id"]
+            isOneToOne: false
+            referencedRelation: "contas_bancarias"
             referencedColumns: ["id"]
           },
           {
@@ -311,6 +366,51 @@ export type Database = {
             columns: ["contrato_id"]
             isOneToOne: false
             referencedRelation: "contratos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saldos_de_abertura: {
+        Row: {
+          atualizado_em: string
+          competencia: string
+          conta_bancaria_id: string
+          criado_em: string
+          id: string
+          org_id: string
+          saldo: number
+        }
+        Insert: {
+          atualizado_em?: string
+          competencia: string
+          conta_bancaria_id: string
+          criado_em?: string
+          id?: string
+          org_id: string
+          saldo: number
+        }
+        Update: {
+          atualizado_em?: string
+          competencia?: string
+          conta_bancaria_id?: string
+          criado_em?: string
+          id?: string
+          org_id?: string
+          saldo?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saldos_de_abertura_conta_fk"
+            columns: ["conta_bancaria_id"]
+            isOneToOne: false
+            referencedRelation: "contas_bancarias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saldos_de_abertura_org_fk"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizacoes"
             referencedColumns: ["id"]
           },
         ]

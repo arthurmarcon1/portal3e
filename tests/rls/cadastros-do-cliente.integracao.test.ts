@@ -21,6 +21,8 @@ let maria: Cliente;
 let contratante: string;
 
 const fornecedores: string[] = [];
+const contas: string[] = [];
+const saldos: string[] = [];
 
 beforeAll(async () => {
   fixture = clienteDeFixture();
@@ -40,6 +42,23 @@ beforeAll(async () => {
   );
   fornecedores.push(f.id);
 
+  const [c] = exigir(
+    await fixture
+      .from("contas_bancarias")
+      .insert({ org_id: ORG, contratante_id: contratante, nome: `Banco de teste ${crypto.randomUUID()}` })
+      .select("id"),
+    "conta bancária",
+  );
+  contas.push(c.id);
+  const [s] = exigir(
+    await fixture
+      .from("saldos_de_abertura")
+      .insert({ org_id: ORG, conta_bancaria_id: c.id, competencia: "2026-01-01", saldo: -1500.5 })
+      .select("id"),
+    "saldo de abertura",
+  );
+  saldos.push(s.id);
+
   [admin, rh, fiscal, maria] = await Promise.all([
     como(PERSONAS.adminGeral.email),
     como(PERSONAS.rhDp.email),
@@ -50,6 +69,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (!fixture) return;
+  if (saldos.length) await fixture.from("saldos_de_abertura").delete().in("id", saldos);
+  if (contas.length) await fixture.from("contas_bancarias").delete().in("id", contas);
   if (fornecedores.length) await fixture.from("fornecedores").delete().in("id", fornecedores);
 });
 
@@ -105,5 +126,53 @@ describe("fornecedor", () => {
       .select("id");
     if (data?.length) fornecedores.push(...data.map((l) => l.id));
     expect(error).not.toBeNull();
+  });
+});
+
+describe("conta bancária e saldo de abertura", () => {
+  async function visiveis(quem: Cliente) {
+    const [c, s] = await Promise.all([
+      quem.from("contas_bancarias").select("id").in("id", contas),
+      quem.from("saldos_de_abertura").select("id, saldo").in("id", saldos),
+    ]);
+    expect(c.error).toBeNull();
+    expect(s.error).toBeNull();
+    return { contas: (c.data ?? []).map((l) => l.id), saldos: s.data ?? [] };
+  }
+
+  it("Admin geral lê a conta e o saldo, negativo inclusive — o contraponto", async () => {
+    const v = await visiveis(admin);
+    expect(v.contas).toEqual([contas[0]]);
+    expect(v.saldos.map((l) => Number(l.saldo))).toEqual([-1500.5]);
+  });
+
+  it.each([
+    ["RH/DP (interno sem o módulo)", () => rh],
+    ["fiscal (contratante)", () => fiscal],
+    ["Maria (funcionária)", () => maria],
+  ])("%s não lê conta nem saldo", async (_, quem) => {
+    expect(await visiveis(quem())).toEqual({ contas: [], saldos: [] });
+  });
+
+  it("um saldo por conta e mês, sempre no dia 1", async () => {
+    const repetido = await admin
+      .from("saldos_de_abertura")
+      .insert({ org_id: ORG, conta_bancaria_id: contas[0], competencia: "2026-01-01", saldo: 1 })
+      .select("id");
+    if (repetido.data?.length) saldos.push(...repetido.data.map((l) => l.id));
+    expect(repetido.error?.code).toBe("23505");
+
+    const meio = await admin
+      .from("saldos_de_abertura")
+      .insert({ org_id: ORG, conta_bancaria_id: contas[0], competencia: "2026-02-15", saldo: 1 })
+      .select("id");
+    if (meio.data?.length) saldos.push(...meio.data.map((l) => l.id));
+    expect(meio.error?.code).toBe("23514");
+  });
+
+  it("RH/DP não corrige o saldo — e ele continua igual", async () => {
+    await rh.from("saldos_de_abertura").update({ saldo: 0 }).eq("id", saldos[0]);
+    const [linha] = exigir(await fixture.from("saldos_de_abertura").select("saldo").eq("id", saldos[0]), "saldo");
+    expect(Number(linha.saldo)).toBe(-1500.5);
   });
 });
