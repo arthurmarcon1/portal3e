@@ -2,90 +2,129 @@
 /**
  * Importa o livro caixa de uma fazenda em planilha (roadmap Bica).
  *
- *   node scripts/importar-livro-caixa.mts plano --planilha="<caminho>.xlsx"
- *   node scripts/importar-livro-caixa.mts plano --planilha="…" --contratante=<uuid> --projeto=<ref> --gravar
+ *   npm run livro-caixa:importar -- plano       --planilha="<caminho>.xlsx"
+ *   npm run livro-caixa:importar -- lancamentos --planilha="<caminho>.xlsx"
  *
- * `plano`: o plano de contas UNIFICADO (sem a duplicação por propriedade) e
- * os fornecedores distintos do livro caixa (abas Jan..Dez).
+ * `plano`        o plano de contas UNIFICADO (sem a duplicação por propriedade),
+ *                completado com o que o livro caixa usa, e os fornecedores.
+ * `lancamentos`  tudo do `plano`, mais as contas bancárias, os saldos de
+ *                abertura e os lançamentos de jan–nov, com a CONFERÊNCIA dos
+ *                totais antes de gravar.
  *
  * **Sem `--gravar`, só simula**: lê a planilha e imprime o relatório — nada
- * sai da máquina. É o modo padrão de propósito.
+ * sai da máquina. Para gravar:
+ *
+ *   PROD_DB="postgresql://postgres.<ref>:…@…pooler.supabase.com:5432/postgres" \
+ *   npm run livro-caixa:importar -- lancamentos --planilha="…" --gravar \
+ *     --projeto=<ref> --contratante=<uuid> --contrato=<uuid> --usuario=<uuid> \
+ *     --propriedade-BC=<uuid da unidade> --propriedade-SGF-INV=<uuid da unidade> \
+ *     --conferido=<resultado limpo em reais, ex. -1234.56>
  *
  * Guardas da gravação, todas antes de tocar em qualquer coisa:
  *
- * 1. **A planilha não entra no git**: caminho por parâmetro, e o script recusa
- *    planilha dentro do repositório que o git não ignore.
- * 2. **Alvo só por `PROD_DB`** (a URL do Session pooler, docs/08), nunca pelo
- *    link do repositório nem por `.env.local`.
- * 3. **Confirmação do projeto**: o ref de `PROD_DB` tem de ser o `--projeto`
- *    dado na linha de comando, e NÃO pode ser o `SUPABASE_PROJECT_REF` de
- *    `.env.local` — esse é o dev, que serve a demonstração pública. Dado real
- *    de cliente não cai lá (roadmap Bica, "Regras").
- * 4. **O cliente tem de existir** no alvo (`--contratante`), e o script mostra
- *    o nome dele antes de gravar.
- * 5. **Idempotente**: roda de novo sem duplicar (`on conflict`), numa
- *    transação só.
+ * 1. **A planilha não entra no git**: caminho por parâmetro; recusa planilha
+ *    dentro do repositório que o git não ignore.
+ * 2. **Alvo só por `PROD_DB`** (Session pooler, docs/08), nunca pelo link do
+ *    repositório nem por `.env.local`.
+ * 3. **Projeto confirmado**: o ref de `PROD_DB` tem de ser o `--projeto`, e
+ *    NÃO pode ser o `SUPABASE_PROJECT_REF` de `.env.local` — o dev, que serve
+ *    a demonstração pública.
+ * 4. **Cliente, contrato, propriedades e usuário existem no alvo** e se
+ *    pertencem; o script mostra os nomes antes de gravar.
+ * 5. **Conferência**: com qualquer linha sem destino (problema), não grava. E
+ *    `--conferido` tem de ser o resultado limpo que a simulação mostrou —
+ *    quem grava leu os totais. Nunca se ajusta nada para fechar a conta.
+ * 6. **Idempotente**: `on conflict` em tudo, numa transação só. Rodar de novo
+ *    não duplica.
+ *
+ * `--ensaio` grava e DESFAZ (a transação termina em rollback): prova o SQL
+ * contra um banco de verdade sem deixar nada. Só com planilha sintética (que
+ * tenha uma aba "ENSAIO"), e aí pode apontar para o dev — dado real não passa.
+ *
+ * Decisões que este script aplica (docs/06, "Livro caixa da fazenda"):
+ * - conta/subconta usada no livro e ausente na aba do plano entra no plano;
+ * - "38.Frete BICA-SGF" vira a subconta "Frete entre propriedades" de
+ *   Aquisição de Animais, sem propriedade no lançamento;
+ * - sem conta: aplicação, resgate, saque, "Caixa" e empréstimo/devolução são
+ *   transferência; o resto fica de fora, listado.
  *
  * Lógica de leitura (pura, testada): src/features/importacao-livro-caixa/.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import ExcelJS from "exceljs";
 
 import {
+  chavesDeImportacao,
+  classificarLancamentos,
+  comparavel,
+  completarComOLivro,
+  comSubconta,
+  formaDaPlanilha,
   fornecedoresDistintos,
   lerAbaMensal,
   texto,
+  totaisDaPlanilha,
   unificarPlano,
   type Celula,
   type LancamentoLido,
+  type SaldoLido,
 } from "../src/features/importacao-livro-caixa/livro-caixa.ts";
 
 const VERMELHO = "\x1b[31m";
 const AMARELO = "\x1b[33m";
+const VERDE = "\x1b[32m";
 const FORTE = "\x1b[1m";
 const FIM = "\x1b[0m";
 
+/** A URL do banco tem a senha: nunca sai em mensagem nenhuma. */
+function semSegredo(textoLivre: string): string {
+  const banco = process.env.PROD_DB;
+  let limpo = banco ? textoLivre.split(banco).join("<PROD_DB>") : textoLivre;
+  limpo = limpo.replace(/postgres(ql)?:\/\/[^\s"']+/g, "<url do banco>");
+  return limpo.replace(/^npm notice.*$/gm, "").trim();
+}
+
 function abortar(mensagem: string, detalhe?: string): never {
-  process.stderr.write(`\n${VERMELHO}${FORTE}  ${mensagem}${FIM}\n${detalhe ? `\n${detalhe}\n` : ""}\n`);
+  process.stderr.write(`\n${VERMELHO}${FORTE}  ${mensagem}${FIM}\n${detalhe ? `\n${semSegredo(detalhe)}\n` : ""}\n`);
   process.exit(1);
 }
+
+/** O binário do projeto, não `npx`: o npx ecoa o comando — com a URL e a senha — na saída. */
+const SUPABASE = path.join(process.cwd(), "node_modules", ".bin", "supabase");
+
+// ---------------------------------------------------------------------
+// Decisões (docs/06, 2026-12-09)
+// ---------------------------------------------------------------------
+const FRETE_ENTRE_PROPRIEDADES = { conta: "38.Frete BICA-SGF", destino: "d_aquisicao_de_animais", nome: "Frete entre propriedades" };
+const tambemTransferencia = (l: LancamentoLido) => {
+  const r = comparavel(l.referente);
+  return r === "caixa" || /\bemprestimo\b/.test(r);
+};
+const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
 // ---------------------------------------------------------------------
 // Argumentos
 // ---------------------------------------------------------------------
 const [comando, ...resto] = process.argv.slice(2);
-const args = Object.fromEntries(
+const args: Record<string, string> = Object.fromEntries(
   resto.map((a) => {
     const m = a.match(/^--([^=]+)(?:=(.*))?$/);
     if (!m) abortar(`Argumento não reconhecido: ${a}`);
     return [m[1], m[2] ?? "true"];
   }),
 );
-
-if (comando !== "plano") {
-  abortar(
-    "Diga o que importar.",
-    'Uso: node scripts/importar-livro-caixa.mts plano --planilha="<caminho>.xlsx" [--contratante=<uuid> --projeto=<ref> --gravar]',
-  );
+if (comando !== "plano" && comando !== "lancamentos") {
+  abortar("Diga o que importar: plano ou lancamentos.", 'Uso: npm run livro-caixa:importar -- plano --planilha="<caminho>.xlsx"');
 }
 const planilha = args.planilha;
 if (!planilha || !existsSync(planilha)) abortar("Planilha não encontrada.", `--planilha=${planilha ?? "(vazio)"}`);
-
-// Guarda 1: planilha dentro do repositório só se o git a ignorar.
-const raiz = process.cwd();
 const absoluto = path.resolve(planilha);
-if (absoluto.startsWith(raiz + path.sep)) {
-  const ignorada = spawnSync("git", ["check-ignore", "-q", absoluto]).status === 0;
-  if (!ignorada) {
-    abortar(
-      "A planilha está dentro do repositório e o git não a ignora.",
-      "Dado real de cliente não entra no git. Mova-a para fora (ex.: ~/Downloads) ou ignore o caminho.",
-    );
-  }
+if (absoluto.startsWith(process.cwd() + path.sep) && spawnSync("git", ["check-ignore", "-q", absoluto]).status !== 0) {
+  abortar("A planilha está dentro do repositório e o git não a ignora.", "Dado real de cliente não entra no git. Mova-a para fora.");
 }
 
 // ---------------------------------------------------------------------
@@ -95,13 +134,12 @@ function valor(celula: ExcelJS.Cell): Celula {
   const v = celula.value as unknown;
   if (v === null || v === undefined) return null;
   if (v instanceof Date || typeof v !== "object") return v as Celula;
-  const o = v as { result?: unknown; text?: string; richText?: { text: string }[]; error?: string };
-  if (o.result !== undefined) return (o.result instanceof Date ? o.result : (o.result as Celula)) ?? null;
+  const o = v as { result?: unknown; text?: string; richText?: { text: string }[] };
+  if (o.result !== undefined) return (o.result as Celula) ?? null;
   if (o.richText) return o.richText.map((r) => r.text).join("");
   if (o.text !== undefined) return o.text;
   return null;
 }
-
 function linhasDa(aba: ExcelJS.Worksheet, colunas: number): Celula[][] {
   const linhas: Celula[][] = [];
   for (let i = 1; i <= aba.rowCount; i++) {
@@ -113,136 +151,290 @@ function linhasDa(aba: ExcelJS.Worksheet, colunas: number): Celula[][] {
   return linhas;
 }
 
-const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
-
 const livro = new ExcelJS.Workbook();
 await livro.xlsx.readFile(planilha);
-
 const abaPlano = livro.getWorksheet("Plano de Contas");
 if (!abaPlano) abortar('A planilha não tem a aba "Plano de Contas".');
-const plano = unificarPlano(
-  linhasDa(abaPlano, 2).map(([conta, subconta], i) => ({ linha: i + 1, conta, subconta })),
-);
+const doPlano = unificarPlano(linhasDa(abaPlano, 2).map(([conta, subconta], i) => ({ linha: i + 1, conta, subconta })));
 
 const lancamentos: (LancamentoLido & { aba: string })[] = [];
+const saldos: (SaldoLido & { aba: string })[] = [];
 for (const mes of MESES) {
   const aba = livro.getWorksheet(mes);
   if (!aba) continue;
   const lida = lerAbaMensal(linhasDa(aba, 9));
   lancamentos.push(...lida.lancamentos.map((l) => ({ ...l, aba: mes })));
+  // Saldo de abertura só dos meses com lançamento: mês vazio não ganha nada inventado.
+  if (lida.lancamentos.length) saldos.push(...lida.saldosIniciais.map((s) => ({ ...s, aba: mes })));
 }
+
+const completo = completarComOLivro(doPlano, lancamentos);
+const { plano, chave: chaveDoFrete } = comSubconta(completo.plano, FRETE_ENTRE_PROPRIEDADES.destino, FRETE_ENTRE_PROPRIEDADES.nome);
 const fornecedores = fornecedoresDistintos(lancamentos);
+const classificacao = classificarLancamentos(
+  lancamentos,
+  plano,
+  new Map([[comparavel(FRETE_ENTRE_PROPRIEDADES.conta), chaveDoFrete]]),
+  tambemTransferencia,
+);
+const contasBancarias = [
+  ...new Map(
+    [...saldos.map((s) => s.conta), ...lancamentos.map((l) => l.caixa)]
+      .map((n) => texto(n))
+      .filter(Boolean)
+      .map((n) => [n.toLowerCase(), n] as const),
+  ).values(),
+].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
 // ---------------------------------------------------------------------
-// Relatório (vai para o terminal de quem roda; não para arquivo nem git)
+// Relatório (terminal de quem roda; nunca arquivo nem git)
 // ---------------------------------------------------------------------
-const despesas = plano.contas.filter((c) => c.natureza === "despesa");
-const receitas = plano.contas.filter((c) => c.natureza === "receita");
+const reais = (centavos: number) =>
+  (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2 });
+const out: string[] = [];
+const p = (linha = "") => out.push(linha);
+const onde = (l: LancamentoLido & { aba?: string }) => `${l.aba ?? "?"}, linha ${l.linha}`;
+
 const subcontas = plano.contas.reduce((n, c) => n + c.subcontas.length, 0);
-
-const saida: string[] = [];
-const p = (linha = "") => saida.push(linha);
 p(`${FORTE}Plano de contas${FIM}`);
-p(`  na planilha: ${plano.contasNaPlanilha} contas`);
-p(`  unificado:   ${plano.contas.length} contas (${despesas.length} de despesa, ${receitas.length} de receita), ${subcontas} subcontas`);
-p();
-p(`${FORTE}Contas que só existem numa propriedade${FIM} (${plano.contasDeUmLado.length})`);
-for (const c of plano.contasDeUmLado) p(`  - ${c.conta} (${c.natureza}) — só ${c.lado}`);
-p();
-p(`${FORTE}Subcontas que só existem de um lado${FIM} (${plano.subcontasDeUmLado.length}) — conferir`);
-let contaAnterior = "";
-for (const s of plano.subcontasDeUmLado) {
-  if (s.conta !== contaAnterior) p(`  ${s.conta}`);
-  contaAnterior = s.conta;
-  p(`    - ${s.subconta} — só ${s.lado}`);
+p(`  na planilha: ${doPlano.contasNaPlanilha} contas · unificado: ${plano.contas.length} contas (${plano.contas.filter((c) => c.natureza === "despesa").length} de despesa, ${plano.contas.filter((c) => c.natureza === "receita").length} de receita), ${subcontas} subcontas`);
+p(`${FORTE}Contas que só existem numa propriedade${FIM} (${doPlano.contasDeUmLado.length})`);
+for (const c of doPlano.contasDeUmLado) p(`  - ${c.conta} (${c.natureza}) — só ${c.lado}`);
+p(`${FORTE}Subcontas que só existem de um lado${FIM} (${doPlano.subcontasDeUmLado.length}) — conferir`);
+for (const s of doPlano.subcontasDeUmLado) p(`  - ${s.conta} › ${s.subconta} — só ${s.lado}`);
+p(`${FORTE}Vindas do livro caixa${FIM} (usadas nos lançamentos, ausentes na aba do plano) (${completo.vindas.length})`);
+for (const v of completo.vindas) p(`  - ${v.conta}${v.contaNova ? " (conta nova)" : ""} › ${v.subconta} — ${v.lancamentos} lançamento(s)`);
+p(`${FORTE}Frete entre propriedades${FIM}: "${FRETE_ENTRE_PROPRIEDADES.conta}" → ${chaveDoFrete}`);
+if (doPlano.ilegiveis.length) {
+  p(`${AMARELO}${FORTE}Linhas do plano que não se leram${FIM} (${doPlano.ilegiveis.length})`);
+  for (const l of doPlano.ilegiveis) p(`  - linha ${l.linha}: ${l.conta} | ${l.subconta}`);
 }
 p();
-p(`${FORTE}Fora do plano${FIM} (conta sem propriedade no nome)`);
-for (const d of plano.descartadas) p(`  - ${d.conta}: ${d.subcontas.join("; ") || "sem subcontas"}`);
-if (plano.ilegiveis.length) {
+p(`${FORTE}Fornecedores${FIM}: ${fornecedores.length} distintos (sem diferença de caixa) · ${FORTE}contas bancárias${FIM}: ${contasBancarias.join(", ")}`);
+
+if (comando === "lancamentos") {
+  const t = totaisDaPlanilha(lancamentos);
   p();
-  p(`${AMARELO}${FORTE}Linhas do plano que não se leram${FIM} (${plano.ilegiveis.length})`);
-  for (const l of plano.ilegiveis) p(`  - linha ${l.linha}: ${l.conta} | ${l.subconta}`);
+  p(`${FORTE}Conferência (colunas da planilha, regra do roadmap)${FIM}`);
+  p(`  entradas brutas   ${reais(t.entradasBrutas)}`);
+  p(`  saídas brutas     ${reais(t.saidasBrutas)}`);
+  p(`  transferências    ${reais(t.transferenciasEntrada)} entrada / ${reais(t.transferenciasSaida)} saída`);
+  p(`  entradas limpas   ${reais(t.entradasLimpas)}`);
+  p(`  saídas limpas     ${reais(t.saidasLimpas)}`);
+  p(`  resultado limpo   ${reais(t.resultadoLimpo)}`);
+  p(`  lançamentos       ${lancamentos.length} (${[...new Set(lancamentos.map((l) => l.aba))].join(", ")})`);
+  p(`  fornecedores      ${fornecedores.length} distintos`);
+
+  const c = classificacao;
+  const soma = (xs: { valor: number }[]) => xs.reduce((s, x) => s + Math.round(x.valor * 100), 0);
+  const entram = {
+    entradas: soma(c.movimentos.filter((m) => m.natureza === "receita")),
+    saidas: soma(c.movimentos.filter((m) => m.natureza === "despesa")),
+  };
+  p();
+  p(`${FORTE}O que entra no Portal${FIM} (com as decisões de docs/06)`);
+  p(`  movimentos        ${c.movimentos.length}: ${reais(entram.entradas)} de entradas, ${reais(entram.saidas)} de saídas, resultado ${reais(entram.entradas - entram.saidas)}`);
+  p(`  transferências    ${c.transferencias.length} (fora dos painéis)`);
+  p(`  saldos de abertura ${saldos.length} (${[...new Set(saldos.map((s) => s.aba))].join(", ")})`);
+  if (c.semConta.length) {
+    p(`  ${AMARELO}de fora, sem conta${FIM} ${c.semConta.length} — classificar na planilha ou pela conferência:`);
+    for (const l of c.semConta) p(`    - ${onde(l)}: ${l.referente || "(sem referente)"} — ${l.entrada !== null ? "+" : "−"}${reais(Math.round((l.entrada ?? l.saida ?? 0) * 100))}`);
+  }
+  if (c.formasNaoReconhecidas.length) {
+    p(`  forma de pagamento não reconhecida: ${c.formasNaoReconhecidas.length} (fica em branco; o texto vai para a descrição): ${[...new Set(c.formasNaoReconhecidas.map((f) => f.texto))].join(", ")}`);
+  }
+  if (c.problemas.length) {
+    p();
+    p(`${VERMELHO}${FORTE}Linhas sem destino — a gravação PARA${FIM} (${c.problemas.length})`);
+    for (const x of c.problemas) p(`  - ${onde(x.lancamento)}: ${x.motivo}`);
+  }
 }
-p();
-p(`${FORTE}Fornecedores${FIM}: ${fornecedores.length} distintos em ${lancamentos.length} lançamentos (${[...new Set(lancamentos.map((l) => l.aba))].join(", ")})`);
-process.stdout.write(`\n${saida.join("\n")}\n\n`);
+process.stdout.write(`\n${out.join("\n")}\n\n`);
 
 if (args.gravar !== "true") {
-  process.stdout.write(`${AMARELO}Simulação: nada foi gravado.${FIM} Para gravar: --contratante=<uuid> --projeto=<ref> --gravar\n\n`);
+  process.stdout.write(`${AMARELO}Simulação: nada foi gravado.${FIM} Para gravar, veja o cabeçalho deste script.\n\n`);
   process.exit(0);
 }
 
 // ---------------------------------------------------------------------
-// Gravação — guardas 2 a 4
+// Gravação — guardas 2 a 6
 // ---------------------------------------------------------------------
 const banco = process.env.PROD_DB;
-if (!banco) abortar("PROD_DB vazia.", "Exporte a URL do Session pooler do projeto alvo (docs/08, “Variáveis deste guia”).");
+if (!banco) abortar("PROD_DB vazia.", "Exporte a URL do Session pooler do projeto alvo (docs/08).");
 const refDoBanco = banco.match(/postgres\.([a-z0-9]{20})[:@]/)?.[1] ?? banco.match(/db\.([a-z0-9]{20})\.supabase/)?.[1];
-if (!refDoBanco) abortar("Não reconheci o projeto em PROD_DB.", "Esperado: postgresql://postgres.<ref>:<senha>@…pooler.supabase.com:5432/postgres");
-if (args.projeto !== refDoBanco) {
-  abortar("O projeto de PROD_DB não é o --projeto confirmado.", `PROD_DB: ${refDoBanco} · --projeto: ${args.projeto ?? "(vazio)"}`);
-}
+if (!refDoBanco) abortar("Não reconheci o projeto em PROD_DB.");
+if (args.projeto !== refDoBanco) abortar("O projeto de PROD_DB não é o --projeto confirmado.", `PROD_DB: ${refDoBanco} · --projeto: ${args.projeto ?? "(vazio)"}`);
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-if (process.env.SUPABASE_PROJECT_REF && refDoBanco === process.env.SUPABASE_PROJECT_REF) {
-  abortar(
-    "PROD_DB aponta para o projeto dev de .env.local — ele serve a demonstração pública.",
-    "Dado real de cliente não entra nele. Confira o projeto.",
-  );
+const ensaio = args.ensaio === "true";
+if (ensaio && !livro.getWorksheet("ENSAIO")) {
+  abortar("--ensaio só com planilha sintética (com uma aba ENSAIO).", "Ensaio manda os dados ao banco, mesmo desfazendo no fim: dado real não vai.");
 }
-const contratante = args.contratante;
-if (!contratante || !/^[0-9a-f-]{36}$/.test(contratante)) abortar("--contratante=<uuid do cliente no projeto alvo> é obrigatório.");
+if (!ensaio && process.env.SUPABASE_PROJECT_REF && refDoBanco === process.env.SUPABASE_PROJECT_REF) {
+  abortar("PROD_DB aponta para o projeto dev de .env.local — ele serve a demonstração pública.", "Dado real de cliente não entra nele.");
+}
+
+const uuid = (nome: string) => {
+  const v = args[nome];
+  if (!v || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v)) abortar(`--${nome}=<uuid> é obrigatório.`);
+  return v;
+};
+const contratante = uuid("contratante");
 
 function consultar(sql: string): Record<string, unknown>[] {
-  const r = spawnSync("npx", ["supabase", "db", "query", "--db-url", banco!, sql], { encoding: "utf8" });
-  if (r.status !== 0) abortar("Consulta ao banco falhou.", r.stderr);
+  const r = spawnSync(SUPABASE, ["db", "query", "--db-url", banco!, sql], { encoding: "utf8" });
+  if (r.status !== 0) abortar("Consulta ao banco falhou.", `${r.stderr}\n${r.stdout}`);
   const inicio = r.stdout.indexOf("{");
   const fim = r.stdout.lastIndexOf("}");
   return (JSON.parse(r.stdout.slice(inicio, fim + 1)).rows ?? []) as Record<string, unknown>[];
 }
-
 const q = (t: string) => `'${t.replace(/'/g, "''")}'`;
 
-const [cliente] = consultar(`select id, org_id, nome from contratantes where id = ${q(contratante)}`);
+const [cliente] = consultar(`select id, nome from contratantes where id = ${q(contratante)}`);
 if (!cliente) abortar("Cliente não encontrado no projeto alvo.", `contratante ${contratante} em ${refDoBanco}`);
-process.stdout.write(`${FORTE}Gravando em ${refDoBanco}, cliente “${cliente.nome}”.${FIM}\n`);
 
-const sql: string[] = ["begin;"];
-const doCliente = `(select org_id from contratantes where id = ${q(contratante)})`;
-for (const conta of plano.contas) {
-  sql.push(
-    `insert into rubricas (org_id, contratante_id, chave, nome, natureza)
-     values (${doCliente}, ${q(contratante)}, ${q(conta.chave)}, ${q(conta.nome)}, ${q(conta.natureza)})
-     on conflict on constraint rubricas_chave_unica do update set nome = excluded.nome, natureza = excluded.natureza;`,
-  );
-  for (const sub of conta.subcontas) {
-    sql.push(
-      `insert into rubricas (org_id, contratante_id, chave, nome, pai_id)
-       values (${doCliente}, ${q(contratante)}, ${q(sub.chave)}, ${q(sub.nome)},
-               (select id from rubricas where contratante_id = ${q(contratante)} and chave = ${q(conta.chave)}))
-       on conflict on constraint rubricas_chave_unica do update set nome = excluded.nome, pai_id = excluded.pai_id;`,
+let contrato = "";
+let usuario = "";
+const unidadePorPropriedade = new Map<string, string>();
+if (comando === "lancamentos") {
+  if (classificacao.problemas.length) abortar(`${classificacao.problemas.length} linha(s) sem destino. Nada foi gravado.`, "Veja a lista acima.");
+  const t = totaisDaPlanilha(lancamentos);
+  if (Math.round(Number(args.conferido) * 100) !== t.resultadoLimpo) {
+    abortar(
+      "--conferido não é o resultado limpo desta planilha.",
+      `Resultado limpo: ${(t.resultadoLimpo / 100).toFixed(2)} · --conferido: ${args.conferido ?? "(vazio)"}\nRode a simulação, confira os totais e passe o resultado limpo que ela mostrou.`,
     );
+  }
+  contrato = uuid("contrato");
+  usuario = uuid("usuario");
+  const [ct] = consultar(`select numero from contratos where id = ${q(contrato)} and contratante_id = ${q(contratante)}`);
+  if (!ct) abortar("O contrato não existe no alvo ou não é deste cliente.");
+  const [us] = consultar(`select nome from usuarios where id = ${q(usuario)} and tipo = 'interno'`);
+  if (!us) abortar("--usuario tem de ser um usuário interno do alvo (fica como quem lançou).");
+  const propriedades = [...new Set(classificacao.movimentos.map((m) => m.propriedade).filter(Boolean))];
+  for (const prop of propriedades) {
+    const id = uuid(`propriedade-${prop}`);
+    const [u] = consultar(`select u.nome from unidades u join contrato_unidades cu on cu.unidade_id = u.id
+                            where u.id = ${q(id)} and cu.contrato_id = ${q(contrato)}`);
+    if (!u) abortar(`A propriedade ${prop} (${id}) não é uma unidade do contrato.`);
+    unidadePorPropriedade.set(prop, id);
+    process.stdout.write(`  ${prop} → ${u.nome}\n`);
+  }
+  process.stdout.write(`${FORTE}Gravando em ${refDoBanco}: cliente “${cliente.nome}”, contrato ${ct.numero}, lançado por ${us.nome}.${FIM}\n`);
+} else {
+  process.stdout.write(`${FORTE}Gravando em ${refDoBanco}: cliente “${cliente.nome}”.${FIM}\n`);
+}
+
+// Um bloco só: o `supabase db query` não aceita vários comandos, e o bloco
+// `do` é atômico — falhou no meio, nada fica.
+const sql: string[] = [];
+const orgDoCliente = `(select org_id from contratantes where id = ${q(contratante)})`;
+const rubrica = (chave: string) => `(select id from rubricas where contratante_id = ${q(contratante)} and chave = ${q(chave)})`;
+
+for (const conta of plano.contas) {
+  sql.push(`insert into rubricas (org_id, contratante_id, chave, nome, natureza)
+    values (${orgDoCliente}, ${q(contratante)}, ${q(conta.chave)}, ${q(conta.nome)}, ${q(conta.natureza)})
+    on conflict on constraint rubricas_chave_unica do update set nome = excluded.nome, natureza = excluded.natureza;`);
+  for (const sub of conta.subcontas) {
+    sql.push(`insert into rubricas (org_id, contratante_id, chave, nome, pai_id)
+      values (${orgDoCliente}, ${q(contratante)}, ${q(sub.chave)}, ${q(sub.nome)}, ${rubrica(conta.chave)})
+      on conflict on constraint rubricas_chave_unica do update set nome = excluded.nome, pai_id = excluded.pai_id;`);
   }
 }
 for (const nome of fornecedores) {
-  sql.push(
-    `insert into fornecedores (org_id, contratante_id, nome) values (${doCliente}, ${q(contratante)}, ${q(texto(nome))})
-     on conflict (contratante_id, lower(trim(nome))) do nothing;`,
-  );
+  sql.push(`insert into fornecedores (org_id, contratante_id, nome) values (${orgDoCliente}, ${q(contratante)}, ${q(nome)})
+    on conflict (contratante_id, lower(trim(nome))) do nothing;`);
 }
-sql.push("commit;");
+
+if (comando === "lancamentos") {
+  const fornecedor = (nome: string) =>
+    nome ? `(select id from fornecedores where contratante_id = ${q(contratante)} and lower(trim(nome)) = lower(trim(${q(texto(nome))})))` : "null";
+  const conta = (nome: string) =>
+    nome ? `(select id from contas_bancarias where contratante_id = ${q(contratante)} and lower(trim(nome)) = lower(trim(${q(texto(nome))})))` : "null";
+
+  for (const nome of contasBancarias) {
+    sql.push(`insert into contas_bancarias (org_id, contratante_id, nome) values (${orgDoCliente}, ${q(contratante)}, ${q(nome)})
+      on conflict (contratante_id, lower(trim(nome))) do nothing;`);
+  }
+  for (const s of saldos) {
+    sql.push(`insert into saldos_de_abertura (org_id, conta_bancaria_id, competencia, saldo)
+      values (${orgDoCliente}, ${conta(s.conta)}, ${q(`${s.data.slice(0, 7)}-01`)}, ${s.valor.toFixed(2)})
+      on conflict on constraint saldos_de_abertura_um_por_mes do update set saldo = excluded.saldo;`);
+  }
+
+  const todasAsChaves = chavesDeImportacao(lancamentos);
+  const chaves = new Map<LancamentoLido, string>(lancamentos.map((l, i) => [l, todasAsChaves[i]]));
+  const formaNaoLida = new Set(classificacao.formasNaoReconhecidas.map((f) => f.lancamento));
+  const descricao = (l: LancamentoLido) => {
+    const base = l.referente || l.fornecedor || l.subconta || "Lançamento importado";
+    return formaNaoLida.has(l) ? `${base} · ${l.forma}` : base;
+  };
+  const colunas = `org_id, contrato_id, unidade_id, rubrica_id, descricao, valor, competencia, data, criado_por,
+                   origem, importacao_chave, tipo, fornecedor_id, conta_bancaria_id, conta_destino_id, forma_pagamento, cheque_numero`;
+  const comuns = `${orgDoCliente}, ${q(contrato)}`;
+
+  for (const m of classificacao.movimentos) {
+    const l = m.lancamento;
+    const unidade = m.propriedade ? q(unidadePorPropriedade.get(m.propriedade)!) : "null";
+    sql.push(`insert into lancamentos_conecta (${colunas}) values (
+      ${comuns}, ${unidade}, ${rubrica(m.chaveDaSubconta)}, ${q(descricao(l))}, ${m.valor.toFixed(2)},
+      ${q(`${l.data.slice(0, 7)}-01`)}, ${q(l.data)}, ${q(usuario)},
+      'importacao', ${q(chaves.get(l)!)}, 'movimento', ${fornecedor(l.fornecedor)}, ${conta(l.caixa)}, null,
+      ${m.forma ? q(m.forma.forma) : "null"}, ${m.forma?.chequeNumero ? q(m.forma.chequeNumero) : "null"})
+      on conflict (contrato_id, importacao_chave) where importacao_chave is not null do nothing;`);
+  }
+  for (const t of classificacao.transferencias) {
+    const l = t.lancamento;
+    const forma = l.forma ? formaDaPlanilha(l.forma) : null;
+    sql.push(`insert into lancamentos_conecta (${colunas}) values (
+      ${comuns}, null, null, ${q(descricao(l))}, ${t.valor.toFixed(2)},
+      ${q(`${l.data.slice(0, 7)}-01`)}, ${q(l.data)}, ${q(usuario)},
+      'importacao', ${q(chaves.get(l)!)}, 'transferencia', ${fornecedor(l.fornecedor)},
+      ${t.sentido === "saida" ? conta(l.caixa) : "null"}, ${t.sentido === "entrada" ? conta(l.caixa) : "null"},
+      ${forma ? q(forma.forma) : "null"}, ${forma?.chequeNumero ? q(forma.chequeNumero) : "null"})
+      on conflict (contrato_id, importacao_chave) where importacao_chave is not null do nothing;`);
+  }
+  sql.push(`insert into auditoria (org_id, usuario_id, acao, entidade, detalhes)
+    values (${orgDoCliente}, ${q(usuario)}, 'importar', 'lancamentos_conecta', jsonb_build_object(
+      'origem', 'planilha', 'contratante_id', ${q(contratante)}, 'contrato_id', ${q(contrato)},
+      'movimentos', ${classificacao.movimentos.length}, 'transferencias', ${classificacao.transferencias.length},
+      'de_fora_sem_conta', ${classificacao.semConta.length}, 'saldos', ${saldos.length}));`);
+}
+if (ensaio) {
+  // Conta dentro do bloco e desfaz com um raise de propósito: o texto do erro traz a contagem.
+  sql.push(`raise exception 'ensaio-ok %', (select json_build_object(
+      'rubricas', (select count(*) from rubricas where contratante_id = ${q(contratante)}),
+      'fornecedores', (select count(*) from fornecedores where contratante_id = ${q(contratante)}),
+      'contas', (select count(*) from contas_bancarias where contratante_id = ${q(contratante)}),
+      'saldos', (select count(*) from saldos_de_abertura s join contas_bancarias c on c.id = s.conta_bancaria_id where c.contratante_id = ${q(contratante)}),
+      'lancamentos', (select count(*) from lancamentos_conecta where origem = 'importacao' and contrato_id ${contrato ? `= ${q(contrato)}` : "is null"}))::text);`);
+}
+const etiqueta = `importacao_${crypto.randomUUID().replace(/-/g, "")}`;
+const bloco = `do $${etiqueta}$\nbegin\n${sql.join("\n")}\nend\n$${etiqueta}$;`;
 
 const pasta = mkdtempSync(path.join(tmpdir(), "livro-caixa-"));
-const arquivo = path.join(pasta, "plano.sql");
-writeFileSync(arquivo, sql.join("\n"), { mode: 0o600 });
-const r = spawnSync("npx", ["supabase", "db", "query", "--db-url", banco, "-f", arquivo], { encoding: "utf8" });
-if (r.status !== 0) abortar("A gravação falhou — a transação foi desfeita, nada ficou pela metade.", r.stderr);
+const arquivo = path.join(pasta, `${comando}.sql`);
+writeFileSync(arquivo, bloco, { mode: 0o600 });
+const r = spawnSync(SUPABASE, ["db", "query", "--db-url", banco, "-f", arquivo], { encoding: "utf8" });
+rmSync(pasta, { recursive: true, force: true }); // o SQL tem nomes e valores do cliente
+if (ensaio) {
+  const contagem = `${r.stdout}${r.stderr}`.match(/ensaio-ok (\{.*?\})/)?.[1];
+  if (!contagem) abortar("O ensaio falhou antes do fim — o SQL tem erro.", `${r.stderr}\n${r.stdout}`);
+  process.stdout.write(`\n${VERDE}${FORTE}Ensaio ok: o SQL inteiro rodou e foi desfeito.${FIM} Dentro da transação: ${contagem.replace(/\\"/g, '"')}\n\n`);
+  process.exit(0);
+}
+if (r.status !== 0) abortar("A gravação falhou — a transação foi desfeita, nada ficou pela metade.", `${r.stderr}\n${r.stdout}`);
 
-const [conferencia] = consultar(`
+const [noBanco] = consultar(`
   select (select count(*) from rubricas where contratante_id = ${q(contratante)} and pai_id is null) as contas,
          (select count(*) from rubricas where contratante_id = ${q(contratante)} and pai_id is not null) as subcontas,
-         (select count(*) from fornecedores where contratante_id = ${q(contratante)}) as fornecedores`);
-process.stdout.write(
-  `\n${FORTE}No banco agora${FIM}: ${conferencia.contas} contas, ${conferencia.subcontas} subcontas, ${conferencia.fornecedores} fornecedores do cliente.\n` +
-    `Esperado: ${plano.contas.length} contas, ${subcontas} subcontas, ${fornecedores.length} fornecedores.\n\n`,
-);
+         (select count(*) from fornecedores where contratante_id = ${q(contratante)}) as fornecedores
+         ${
+           comando === "lancamentos"
+             ? `, (select count(*) from lancamentos_conecta where contrato_id = ${q(contrato)} and origem = 'importacao') as lancamentos,
+                (select coalesce(sum(l.valor), 0) from lancamentos_conecta l join rubricas r on r.id = l.rubrica_id
+                  where l.contrato_id = ${q(contrato)} and l.origem = 'importacao' and l.tipo = 'movimento' and r.natureza = 'receita') as entradas,
+                (select coalesce(sum(l.valor), 0) from lancamentos_conecta l join rubricas r on r.id = l.rubrica_id
+                  where l.contrato_id = ${q(contrato)} and l.origem = 'importacao' and l.tipo = 'movimento' and r.natureza = 'despesa') as saidas`
+             : ""
+         }`);
+process.stdout.write(`\n${VERDE}${FORTE}Gravado.${FIM} No banco agora: ${JSON.stringify(noBanco)}\n\n`);

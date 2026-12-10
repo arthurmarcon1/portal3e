@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
+import { normalizarFormaDePagamento } from "@/features/alimentacoes/forma-de-pagamento";
+
 import {
+  chavesDeImportacao,
+  classificarLancamentos,
+  comparavel,
+  comSubconta,
+  completarComOLivro,
+  formaDaPlanilha,
+  totaisDaPlanilha,
+  type LancamentoLido,
   chaveDoTexto,
   fornecedoresDistintos,
   lerAbaMensal,
@@ -128,5 +138,108 @@ describe("lerAbaMensal", () => {
       "B",
       "Fornecedor A",
     ]);
+  });
+});
+
+describe("classificação e o que o livro usa além do plano", () => {
+  const plano = unificarPlano(
+    [
+      ["5.Suplementação (BC)", "5.1.Ração"],
+      ["6.Aquisição de Animais (BC)", "6.1.Vacas"],
+      ["7.Frete A-B", "7.1.Frete A-B"],
+      ["01.Bovinos (BC)", "01.1.Vacas"],
+    ].map(([conta, subconta], i) => ({ linha: i + 1, conta, subconta })),
+  );
+  const l = (parcial: Partial<LancamentoLido>): LancamentoLido => ({
+    linha: 1,
+    data: "2026-01-10",
+    fornecedor: "F",
+    referente: "r",
+    conta: "5.Suplementação (BC)",
+    subconta: "5.1.Ração",
+    caixa: "BANCO X",
+    forma: "",
+    entrada: null,
+    saida: 10,
+    ...parcial,
+  });
+
+  it("acrescenta subconta e conta nova usadas no livro, e lista", () => {
+    const { plano: completo, vindas } = completarComOLivro(plano, [
+      l({ subconta: "5.4.Feno" }),
+      l({ subconta: "5.4.Feno", saida: 20 }),
+      l({ conta: "18.Despesas Financeiras (BC)", subconta: "18.9.Despesas Bancárias" }),
+    ]);
+    expect(vindas).toEqual([
+      { conta: "Suplementação", subconta: "Feno", contaNova: false, natureza: "despesa", lancamentos: 2 },
+      { conta: "Despesas Financeiras", subconta: "Despesas Bancárias", contaNova: true, natureza: "despesa", lancamentos: 1 },
+    ]);
+    expect(completo.chavePorTexto.get(chaveDoTexto("5.Suplementação (BC)", "5.4.Feno"))).toBe("d_suplementacao.feno");
+    expect(plano.contas.find((c) => c.chave === "d_suplementacao")!.subcontas).toHaveLength(1); // não muda o original
+  });
+
+  it("frete entre propriedades vai para a subconta decidida; sem conta fica de fora; Caixa vira transferência", () => {
+    const { plano: comFrete, chave } = comSubconta(plano, "d_aquisicao_de_animais", "Frete entre propriedades");
+    const c = classificarLancamentos(
+      [
+        l({}),
+        l({ conta: "7.Frete A-B", subconta: "7.1.Frete A-B", saida: 50 }),
+        l({ conta: "", subconta: "", referente: "Aplicação automática", saida: 1000 }),
+        l({ conta: "", subconta: "", referente: "Caixa", entrada: 1500, saida: null, caixa: "CAIXA" }),
+        l({ conta: "", subconta: "", referente: "pregos", saida: 26.4 }),
+        l({ conta: "01.Bovinos (BC)", subconta: "01.1.Vacas", entrada: null, saida: 5 }),
+      ],
+      comFrete,
+      new Map([[comparavel("7.Frete A-B"), chave]]),
+      (x) => comparavel(x.referente) === "caixa",
+    );
+    expect(c.movimentos.map((m) => [m.chaveDaSubconta, m.propriedade])).toEqual([
+      ["d_suplementacao.racao", "BC"],
+      ["d_aquisicao_de_animais.frete_entre_propriedades", ""],
+    ]);
+    expect(c.transferencias.map((t) => [t.sentido, t.valor])).toEqual([
+      ["saida", 1000],
+      ["entrada", 1500],
+    ]);
+    expect(c.semConta.map((x) => x.referente)).toEqual(["pregos"]);
+    expect(c.problemas.map((p) => p.motivo)).toEqual(["saída numa conta de receita: 01.Bovinos (BC)"]);
+  });
+
+  it("totais da conferência em centavos, com a transferência à parte", () => {
+    const t = totaisDaPlanilha([
+      l({ saida: 10.1 }),
+      l({ entrada: 0.2, saida: null }),
+      l({ conta: "", referente: "Resgate", entrada: 100, saida: null }),
+    ]);
+    expect(t).toEqual({
+      entradasBrutas: 10020,
+      saidasBrutas: 1010,
+      transferenciasEntrada: 10000,
+      transferenciasSaida: 0,
+      entradasLimpas: 20,
+      saidasLimpas: 1010,
+      resultadoLimpo: -990,
+    });
+  });
+
+  it("chave de importação: conteúdo + ordem entre iguais", () => {
+    const [a, b, c] = chavesDeImportacao([l({ linha: 1 }), l({ linha: 2 }), l({ linha: 3, saida: 11 })]);
+    expect(a).not.toBe(b);
+    expect(a.endsWith("#1")).toBe(true);
+    expect(b.endsWith("#2")).toBe(true);
+    expect(c.endsWith("#1")).toBe(true);
+  });
+
+  it("forma da planilha: a mesma regra do normalizador do Conecta", () => {
+    for (const [texto, esperado] of [
+      ["PIX", { forma: "pix", chequeNumero: null }],
+      ["Dinheiro ", { forma: "dinheiro", chequeNumero: null }],
+      ["cheque nº 0028", { forma: "cheque", chequeNumero: "0028" }],
+      ["Cheque n° 0031", { forma: "cheque", chequeNumero: "0031" }],
+    ] as const) {
+      expect(formaDaPlanilha(texto)).toEqual(esperado);
+      expect(normalizarFormaDePagamento(texto)).toEqual(esperado);
+    }
+    expect(formaDaPlanilha("NF 123")).toBeNull();
   });
 });

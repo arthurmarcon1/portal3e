@@ -433,12 +433,18 @@ do gestor, 2026-12-09). Valores e nomes da planilha **não** entram neste reposi
       lista todas; foram 15 na simulação de 2026-12-09). Entram na união; conferir se
       alguma é a mesma com outro nome — "Férias" (BC) e "Férias - Pec" (SGF-INV) parecem
       ser — e se uma subconta chamada só "." (Bovinos, SGF-INV) é lixo da planilha.
-- [ ] **Para onde vão os lançamentos da conta "38.Frete BICA-SGF".** Decidido
-      (2026-12-09) que ela não vira conta própria: é frete normal com propriedade de
-      origem e destino. Falta dizer **em qual conta/subconta de frete** eles entram (há
-      fretes em Pastagens, Suplementação e Aquisição de Animais) e se "origem e destino"
-      vira campo novo no lançamento — hoje o lançamento tem uma propriedade só. Trava o
-      prompt 3 (importar os lançamentos) para essas linhas.
+- [x] **Conta/subconta que o livro caixa usa e a aba do plano não tem** — decidido em
+      2026-12-09: **entra no plano**, sob a conta de mesmo nome (ou como conta nova), e o
+      relatório da importação lista tudo o que entrou assim. Na simulação: 6 subcontas,
+      70 lançamentos (uma conta nova, "Despesas Financeiras").
+- [x] **Frete BICA-SGF** — decidido em 2026-12-09: não é conta própria; vira a subconta
+      **"Frete entre propriedades"** de Aquisição de Animais, **sem propriedade** no
+      lançamento (vale para as duas). Campo de origem/destino fica para quando fizer falta.
+- [x] **Lançamento sem conta** — decidido em 2026-12-09: aplicação, resgate e saque são
+      transferência (roadmap); **"Caixa" e empréstimo/devolução em dinheiro também**. O
+      resto (na simulação, 2 compras de setembro) **fica de fora, listado**, para alguém
+      classificar. Por isso o resultado no Portal difere do "resultado limpo" da planilha:
+      a diferença é exatamente essas linhas, e o relatório mostra as duas contas.
 - [ ] **Fornecedor com grafia diferente.** O livro caixa tem 227 nomes distintos como
       escritos; 4 pares são o mesmo fornecedor com caixa ou espaço diferente, e o banco os
       une (índice sem diferença de caixa, 0039): ficam 223. Confirmar que é isso.

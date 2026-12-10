@@ -232,7 +232,7 @@ export type Database = {
       }
       lancamentos_conecta: {
         Row: {
-          alimentacao_id: string
+          alimentacao_id: string | null
           cheque_numero: string | null
           competencia: string
           conta_bancaria_id: string | null
@@ -241,11 +241,14 @@ export type Database = {
           criado_em: string
           criado_por: string
           custo_de: string
+          data: string | null
           descricao: string
           forma_pagamento: Database["public"]["Enums"]["forma_pagamento"] | null
           fornecedor_id: string | null
           id: string
+          importacao_chave: string | null
           org_id: string
+          origem: string
           responsavel: string | null
           rubrica_id: string | null
           tipo: string
@@ -253,7 +256,7 @@ export type Database = {
           valor: number
         }
         Insert: {
-          alimentacao_id: string
+          alimentacao_id?: string | null
           cheque_numero?: string | null
           competencia: string
           conta_bancaria_id?: string | null
@@ -262,13 +265,16 @@ export type Database = {
           criado_em?: string
           criado_por: string
           custo_de?: string
+          data?: string | null
           descricao: string
           forma_pagamento?:
             | Database["public"]["Enums"]["forma_pagamento"]
             | null
           fornecedor_id?: string | null
           id?: string
+          importacao_chave?: string | null
           org_id: string
+          origem?: string
           responsavel?: string | null
           rubrica_id?: string | null
           tipo?: string
@@ -276,7 +282,7 @@ export type Database = {
           valor: number
         }
         Update: {
-          alimentacao_id?: string
+          alimentacao_id?: string | null
           cheque_numero?: string | null
           competencia?: string
           conta_bancaria_id?: string | null
@@ -285,13 +291,16 @@ export type Database = {
           criado_em?: string
           criado_por?: string
           custo_de?: string
+          data?: string | null
           descricao?: string
           forma_pagamento?:
             | Database["public"]["Enums"]["forma_pagamento"]
             | null
           fornecedor_id?: string | null
           id?: string
+          importacao_chave?: string | null
           org_id?: string
+          origem?: string
           responsavel?: string | null
           rubrica_id?: string | null
           tipo?: string

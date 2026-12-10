@@ -310,3 +310,275 @@ export function fornecedoresDistintos(lancamentos: readonly Pick<LancamentoLido,
   }
   return [...vistos.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
+
+// ---------------------------------------------------------------------
+// Classificação dos lançamentos (prompt 3)
+// ---------------------------------------------------------------------
+
+export type Forma = "pix" | "ted" | "cartao" | "boleto" | "dinheiro" | "cheque" | "bankline" | "saque";
+
+const FORMAS_DIRETAS: Record<string, Forma> = {
+  pix: "pix",
+  ted: "ted",
+  doc: "ted",
+  cartao: "cartao",
+  "cartao de credito": "cartao",
+  "cartao de debito": "cartao",
+  boleto: "boleto",
+  dinheiro: "dinheiro",
+  especie: "dinheiro",
+  bankline: "bankline",
+  "bank line": "bankline",
+  saque: "saque",
+};
+
+/**
+ * A mesma regra de `normalizarFormaDePagamento()` (src/features/alimentacoes),
+ * repetida aqui porque este módulo não importa nada (o script roda sem o
+ * alias `@/`). O teste de unidade compara as duas com os mesmos casos.
+ */
+export function formaDaPlanilha(bruto: string): { forma: Forma; chequeNumero: string | null } | null {
+  const t = comparavel(bruto);
+  if (!t) return null;
+  if (/^(cheque|ch|chq)( |$)/.test(t)) {
+    const numeros = t.match(/\d+/g);
+    return { forma: "cheque", chequeNumero: numeros ? numeros[numeros.length - 1] : null };
+  }
+  const forma = FORMAS_DIRETAS[t];
+  return forma ? { forma, chequeNumero: null } : null;
+}
+
+/** Aplicação, resgate e saque sem conta: o dinheiro só mudou de lugar. */
+export function ehTransferencia(l: Pick<LancamentoLido, "conta" | "referente">): boolean {
+  return !l.conta && /\b(aplica|resgat|saque)/.test(comparavel(l.referente));
+}
+
+export type Movimento = {
+  lancamento: LancamentoLido;
+  chaveDaSubconta: string;
+  natureza: Natureza;
+  propriedade: string;
+  valor: number;
+  forma: { forma: Forma; chequeNumero: string | null } | null;
+};
+
+export type Transferencia = { lancamento: LancamentoLido; sentido: "entrada" | "saida"; valor: number };
+
+export type Problema = { lancamento: LancamentoLido; motivo: string };
+
+export type Classificacao = {
+  movimentos: Movimento[];
+  transferencias: Transferencia[];
+  /** Impedem a gravação: o script para e lista. */
+  problemas: Problema[];
+  /** Sem conta: ficam de fora, listados, para alguém classificar (decisão de 2026-12-09). */
+  semConta: LancamentoLido[];
+  /** Não impedem: a forma de pagamento fica em branco e o texto original vai para a descrição. */
+  formasNaoReconhecidas: { lancamento: LancamentoLido; texto: string }[];
+};
+
+/**
+ * Cada linha do livro caixa vira movimento, transferência ou problema.
+ *
+ * - Sem conta e falando em aplicação, resgate ou saque → transferência.
+ * - Sem conta e sem isso → `semConta`: fica de fora, listado (não se chuta a conta).
+ * - Conta fora do plano unificado (ex.: Frete BICA-SGF, enquanto não se
+ *   decide para onde vai — docs/06) → problema, a menos que `destinoDaConta`
+ *   diga a subconta.
+ * - Entrada numa conta de despesa (ou saída numa de receita) → problema: o
+ *   painel somaria do lado errado, e o valor no banco é sempre positivo.
+ */
+export function classificarLancamentos(
+  lancamentos: readonly LancamentoLido[],
+  plano: Pick<PlanoUnificado, "contas" | "chavePorTexto">,
+  destinoDaConta: ReadonlyMap<string, string> = new Map(),
+  /** Linhas sem conta que também são transferência, por decisão (ex.: "Caixa", empréstimo). */
+  tambemTransferencia: (l: LancamentoLido) => boolean = () => false,
+): Classificacao {
+  const naturezaPorSubconta = new Map<string, Natureza>();
+  for (const c of plano.contas) for (const s of c.subcontas) naturezaPorSubconta.set(s.chave, c.natureza);
+
+  const c: Classificacao = { movimentos: [], transferencias: [], problemas: [], semConta: [], formasNaoReconhecidas: [] };
+
+  for (const l of lancamentos) {
+    if (l.entrada !== null && l.saida !== null) {
+      c.problemas.push({ lancamento: l, motivo: "entrada e saída na mesma linha" });
+      continue;
+    }
+    const valor = (l.entrada ?? l.saida)!;
+    if (valor < 0) {
+      c.problemas.push({ lancamento: l, motivo: "valor negativo" });
+      continue;
+    }
+
+    if (!l.conta) {
+      if (ehTransferencia(l) || tambemTransferencia(l)) c.transferencias.push({ lancamento: l, sentido: l.entrada !== null ? "entrada" : "saida", valor });
+      else c.semConta.push(l);
+      continue;
+    }
+
+    const conta = lerConta(l.conta);
+    const chave =
+      plano.chavePorTexto.get(chaveDoTexto(l.conta, l.subconta)) ?? destinoDaConta.get(comparavel(l.conta)) ?? null;
+    if (!chave || !conta) {
+      c.problemas.push({
+        lancamento: l,
+        motivo: conta && !conta.propriedade ? `conta fora do plano: ${l.conta}` : `conta/subconta fora do plano: ${l.conta} › ${l.subconta || "(vazia)"}`,
+      });
+      continue;
+    }
+    const natureza = naturezaPorSubconta.get(chave);
+    if (!natureza) {
+      c.problemas.push({ lancamento: l, motivo: `subconta de destino desconhecida: ${chave}` });
+      continue;
+    }
+    if ((natureza === "despesa") !== (l.saida !== null)) {
+      c.problemas.push({
+        lancamento: l,
+        motivo: l.saida !== null ? `saída numa conta de receita: ${l.conta}` : `entrada numa conta de despesa: ${l.conta}`,
+      });
+      continue;
+    }
+
+    const forma = l.forma ? formaDaPlanilha(l.forma) : null;
+    if (l.forma && !forma) c.formasNaoReconhecidas.push({ lancamento: l, texto: l.forma });
+
+    c.movimentos.push({
+      lancamento: l,
+      chaveDaSubconta: chave,
+      natureza,
+      // O frete entre propriedades (sem sufixo) não tem propriedade; quem decide o destino decide isso também.
+      propriedade: conta.propriedade ?? "",
+      valor,
+      forma,
+    });
+  }
+  return c;
+}
+
+/** Em centavos inteiros, para a conferência não errar na casa decimal. */
+export type Totais = {
+  entradasBrutas: number;
+  saidasBrutas: number;
+  transferenciasEntrada: number;
+  transferenciasSaida: number;
+  entradasLimpas: number;
+  saidasLimpas: number;
+  resultadoLimpo: number;
+};
+
+const centavos = (v: number) => Math.round(v * 100);
+
+/** A conta da conferência obrigatória do prompt 3, sobre as colunas da planilha. */
+export function totaisDaPlanilha(lancamentos: readonly LancamentoLido[]): Totais {
+  let entradas = 0;
+  let saidas = 0;
+  let tEntrada = 0;
+  let tSaida = 0;
+  for (const l of lancamentos) {
+    const e = centavos(l.entrada ?? 0);
+    const s = centavos(l.saida ?? 0);
+    entradas += e;
+    saidas += s;
+    if (ehTransferencia(l)) {
+      tEntrada += e;
+      tSaida += s;
+    }
+  }
+  return {
+    entradasBrutas: entradas,
+    saidasBrutas: saidas,
+    transferenciasEntrada: tEntrada,
+    transferenciasSaida: tSaida,
+    entradasLimpas: entradas - tEntrada,
+    saidasLimpas: saidas - tSaida,
+    resultadoLimpo: entradas - tEntrada - (saidas - tSaida),
+  };
+}
+
+// ---------------------------------------------------------------------
+// Completar o plano com o que o livro caixa usa (decisão de 2026-12-09)
+// ---------------------------------------------------------------------
+
+export type VindaDoLivro = { conta: string; subconta: string; contaNova: boolean; natureza: Natureza; lancamentos: number };
+
+/**
+ * A aba "Plano de Contas" pode estar atrás do que o livro caixa usa (subconta
+ * renomeada, conta nova). Decisão do gestor (2026-12-09): o que o livro usa e
+ * o plano não tem ENTRA no plano — sob a conta de mesmo nome, ou como conta
+ * nova — e volta listado no relatório. A natureza da conta nova vem da coluna
+ * do lançamento (saída → despesa, entrada → receita).
+ *
+ * Contas sem propriedade no nome (o frete entre propriedades) não entram por
+ * aqui: têm destino próprio (`destinoDaConta` em `classificarLancamentos`).
+ */
+export function completarComOLivro(
+  plano: PlanoUnificado,
+  lancamentos: readonly LancamentoLido[],
+): { plano: PlanoUnificado; vindas: VindaDoLivro[] } {
+  const contas = plano.contas.map((c) => ({ ...c, subcontas: c.subcontas.map((s) => ({ ...s, lados: [...s.lados] })), lados: [...c.lados] }));
+  const chavePorTexto = new Map(plano.chavePorTexto);
+  const vindas = new Map<string, VindaDoLivro>();
+
+  for (const l of lancamentos) {
+    // Contra o plano ORIGINAL: a segunda linha da mesma subconta nova também conta na lista.
+    if (!l.conta || plano.chavePorTexto.has(chaveDoTexto(l.conta, l.subconta))) continue;
+    const conta = lerConta(l.conta);
+    const sub = lerSubconta(l.subconta);
+    if (!conta || !conta.propriedade || !sub) continue; // fica como problema na classificação
+    const natureza: Natureza = l.saida !== null ? "despesa" : "receita";
+    const chaveConta = `${natureza === "receita" ? "r" : "d"}_${slug(conta.nome)}`;
+
+    let unificada = contas.find((c) => c.chave === chaveConta);
+    const contaNova = !unificada;
+    if (!unificada) {
+      unificada = { chave: chaveConta, nome: conta.nome, natureza, lados: [conta.propriedade], subcontas: [] };
+      contas.push(unificada);
+    }
+    if (!unificada.lados.includes(conta.propriedade)) unificada.lados.push(conta.propriedade);
+
+    const chaveSub = `${unificada.chave}.${slug(sub.nome)}`;
+    let subconta = unificada.subcontas.find((s) => s.chave === chaveSub);
+    if (!subconta) {
+      subconta = { chave: chaveSub, nome: sub.nome, lados: [] };
+      unificada.subcontas.push(subconta);
+    }
+    if (!subconta.lados.includes(conta.propriedade)) subconta.lados.push(conta.propriedade);
+    chavePorTexto.set(chaveDoTexto(l.conta, l.subconta), chaveSub);
+
+    const marca = chaveSub;
+    const vinda = vindas.get(marca) ?? { conta: unificada.nome, subconta: sub.nome, contaNova, natureza, lancamentos: 0 };
+    vinda.lancamentos += 1;
+    vindas.set(marca, vinda);
+  }
+
+  // Natureza da conta que já existia vence; a classificação acusa lançamento do lado errado.
+  return { plano: { ...plano, contas, chavePorTexto }, vindas: [...vindas.values()] };
+}
+
+/** Acrescenta uma subconta (ex.: o frete entre propriedades) a uma conta que já existe. */
+export function comSubconta(plano: PlanoUnificado, chaveDaConta: string, nome: string): { plano: PlanoUnificado; chave: string } {
+  const chave = `${chaveDaConta}.${slug(nome)}`;
+  const contas = plano.contas.map((c) =>
+    c.chave !== chaveDaConta || c.subcontas.some((s) => s.chave === chave)
+      ? c
+      : { ...c, subcontas: [...c.subcontas, { chave, nome, lados: [...c.lados] }] },
+  );
+  if (!contas.some((c) => c.chave === chaveDaConta)) throw new Error(`conta ${chaveDaConta} não existe no plano`);
+  return { plano: { ...plano, contas }, chave };
+}
+
+/**
+ * Identidade de uma linha importada: o conteúdo, mais a ordem entre linhas
+ * idênticas (dois pagamentos iguais no mesmo dia são dois lançamentos). Não
+ * depende do número da linha: inserir uma linha no meio da aba não duplica.
+ */
+export function chavesDeImportacao(lancamentos: readonly LancamentoLido[]): string[] {
+  const vistas = new Map<string, number>();
+  return lancamentos.map((l) => {
+    const conteudo = [l.data, comparavel(l.fornecedor), comparavel(l.referente), comparavel(l.conta), comparavel(l.subconta), comparavel(l.caixa), l.entrada ?? "", l.saida ?? ""].join("|");
+    const ordem = (vistas.get(conteudo) ?? 0) + 1;
+    vistas.set(conteudo, ordem);
+    return `${conteudo}#${ordem}`;
+  });
+}

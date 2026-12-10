@@ -728,6 +728,12 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
   contrato e folha da árvore; fornecedor e contas têm de ser do cliente; cheque com número
   só com forma cheque. Na tela, o fornecedor é texto com autocompletar (`<datalist>` com o
   cadastro do cliente); nome novo vira cadastro, auditado.
+- **Lançamento importado de planilha** (0045) — `lancamentos_conecta.origem`: `alimentacao`
+  (o de sempre) ou `importacao`. Só a importação vem sem `alimentacao_id`, e leva
+  `importacao_chave` (conteúdo da linha + ordem entre linhas iguais), única por contrato:
+  reimportar não duplica. `data` é o dia, sempre dentro do mês da competência. A escrita
+  pela API continua só pela conferência; a importação é script com `service_role`
+  (`npm run livro-caixa:importar`), fora do navegador, com auditoria.
 
 ## Retenção e descarte
 
