@@ -233,6 +233,7 @@ export type Database = {
       lancamentos_conecta: {
         Row: {
           alimentacao_id: string
+          cheque_numero: string | null
           competencia: string
           conta_bancaria_id: string | null
           contrato_id: string
@@ -240,6 +241,7 @@ export type Database = {
           criado_por: string
           custo_de: string
           descricao: string
+          forma_pagamento: Database["public"]["Enums"]["forma_pagamento"] | null
           fornecedor_id: string | null
           id: string
           org_id: string
@@ -250,6 +252,7 @@ export type Database = {
         }
         Insert: {
           alimentacao_id: string
+          cheque_numero?: string | null
           competencia: string
           conta_bancaria_id?: string | null
           contrato_id: string
@@ -257,6 +260,9 @@ export type Database = {
           criado_por: string
           custo_de?: string
           descricao: string
+          forma_pagamento?:
+            | Database["public"]["Enums"]["forma_pagamento"]
+            | null
           fornecedor_id?: string | null
           id?: string
           org_id: string
@@ -267,6 +273,7 @@ export type Database = {
         }
         Update: {
           alimentacao_id?: string
+          cheque_numero?: string | null
           competencia?: string
           conta_bancaria_id?: string | null
           contrato_id?: string
@@ -274,6 +281,9 @@ export type Database = {
           criado_por?: string
           custo_de?: string
           descricao?: string
+          forma_pagamento?:
+            | Database["public"]["Enums"]["forma_pagamento"]
+            | null
           fornecedor_id?: string | null
           id?: string
           org_id?: string
@@ -2353,6 +2363,15 @@ export type Database = {
         | "folha"
         | "jornada"
       escopo_documento: "individual" | "coletivo"
+      forma_pagamento:
+        | "pix"
+        | "ted"
+        | "cartao"
+        | "boleto"
+        | "dinheiro"
+        | "cheque"
+        | "bankline"
+        | "saque"
       natureza_lancamento: "receita" | "despesa"
       origem_lancamento: "plataforma" | "whatsapp"
       status_alocacao: "ativa" | "afastado" | "ferias" | "encerrada"
@@ -2522,6 +2541,16 @@ export const Constants = {
         "jornada",
       ],
       escopo_documento: ["individual", "coletivo"],
+      forma_pagamento: [
+        "pix",
+        "ted",
+        "cartao",
+        "boleto",
+        "dinheiro",
+        "cheque",
+        "bankline",
+        "saque",
+      ],
       natureza_lancamento: ["receita", "despesa"],
       origem_lancamento: ["plataforma", "whatsapp"],
       status_alocacao: ["ativa", "afastado", "ferias", "encerrada"],

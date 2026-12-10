@@ -704,6 +704,11 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
 - **`contas_bancarias`** (0040) — banco ou caixa do cliente ("Santander", "Aplicações"),
   nome único por cliente. **`saldos_de_abertura`**: saldo da conta no dia 1 do mês (pode
   ser negativo), um por conta e mês. `lancamentos_conecta.conta_bancaria_id`, opcional.
+- **Forma de pagamento** (0041) — enum `forma_pagamento`: `pix` · `ted` · `cartao` ·
+  `boleto` · `dinheiro` · `cheque` · `bankline` · `saque`. `lancamentos_conecta.forma_pagamento`
+  e `cheque_numero` (só dígitos, só com forma `cheque`), opcionais. O texto livre da
+  planilha passa por `normalizarFormaDePagamento()` (`src/features/alimentacoes/`), que
+  devolve `null` para o que não reconhece — nunca chuta.
 
 ## Retenção e descarte
 
