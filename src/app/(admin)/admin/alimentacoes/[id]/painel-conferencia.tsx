@@ -16,12 +16,25 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { conferirAlimentacao, corrigirTranscricao, recusarAlimentacao } from "@/features/alimentacoes/actions";
 import type { Extracao } from "@/features/alimentacoes/extracao";
+import { FORMAS_DE_PAGAMENTO } from "@/features/alimentacoes/forma-de-pagamento";
 import { esquemaConferencia } from "@/features/alimentacoes/schemas";
 
 type Opcao = { id: string; nome: string };
 
-/** Sentinela do select de cliente: o Select não aceita valor vazio. */
+/** Sentinelas dos selects opcionais: o Select não aceita valor vazio. */
 const SEM_CLIENTE = "sem-cliente";
+const SEM_VALOR = "sem-valor";
+
+/** 0043: dinheiro que entrou ou saiu, ou que só mudou de conta. */
+const OPCOES_DE_TIPO: Opcao[] = [
+  { id: "movimento", nome: "Entrada ou saída" },
+  { id: "transferencia", nome: "Transferência entre contas (aplicação, resgate, saque)" },
+];
+
+const OPCOES_DE_FORMA: Opcao[] = [
+  { id: SEM_VALOR, nome: "Não informada" },
+  ...FORMAS_DE_PAGAMENTO.map((f) => ({ id: f.valor, nome: f.rotulo })),
+];
 
 /** 0037: o mesmo gasto pode ser da propriedade ou da empresa que foi atendê-la. */
 const OPCOES_DE_CUSTO: Opcao[] = [
@@ -45,13 +58,20 @@ export function PainelConferencia({
   extracao,
   rubricas,
   unidades,
+  fornecedores,
+  contas,
 }: {
   id: string;
   extracao: Extracao | null;
   rubricas: Opcao[];
   unidades: Opcao[];
+  /** Nomes do cadastro do cliente, para o autocompletar (0039). */
+  fornecedores: string[];
+  /** Contas bancárias do cliente (0040). */
+  contas: Opcao[];
 }) {
   const router = useRouter();
+  const idListaFornecedores = useId();
   const [erroGeral, setErroGeral] = useState<string | null>(null);
   const [recusando, setRecusando] = useState(false);
 
@@ -72,9 +92,18 @@ export function PainelConferencia({
       competencia: extracao?.competencia?.slice(0, 7) ?? "",
       custo_de: "propriedade",
       responsavel: "",
+      tipo: "movimento",
+      fornecedor: "",
+      conta_bancaria_id: "",
+      conta_destino_id: "",
+      forma_pagamento: "",
+      cheque_numero: "",
     },
   });
   const daEmpresa = useWatch({ control, name: "custo_de" }) === "empresa";
+  const transferencia = useWatch({ control, name: "tipo" }) === "transferencia";
+  const cheque = useWatch({ control, name: "forma_pagamento" }) === "cheque";
+  const opcoesDeConta = [{ id: SEM_VALOR, nome: "Não informada" }, ...contas];
 
   async function conferir() {
     setErroGeral(null);
@@ -116,38 +145,138 @@ export function PainelConferencia({
         />
         <Controller
           control={control}
-          name="rubrica_id"
+          name="tipo"
           render={({ field }) => (
             <CampoSelecao
-              rotulo="Rubrica"
-              opcoes={rubricas}
-              valor={field.value || undefined}
+              rotulo="O que é"
+              opcoes={OPCOES_DE_TIPO}
+              valor={field.value ?? "movimento"}
               aoMudar={field.onChange}
-              erro={errors.rubrica_id?.message}
+              erro={errors.tipo?.message}
             />
           )}
         />
-        <Controller
-          control={control}
-          name="custo_de"
-          render={({ field }) => (
-            <CampoSelecao
-              rotulo="De quem é o custo"
-              opcoes={OPCOES_DE_CUSTO}
-              valor={field.value ?? "propriedade"}
-              aoMudar={field.onChange}
-              erro={errors.custo_de?.message}
+        {transferencia ? (
+          <div className="grid gap-x-3 sm:grid-cols-2">
+            <Controller
+              control={control}
+              name="conta_bancaria_id"
+              render={({ field }) => (
+                <CampoSelecao
+                  rotulo="Saiu da conta"
+                  opcoes={opcoesDeConta}
+                  valor={field.value || SEM_VALOR}
+                  aoMudar={(v) => field.onChange(v === SEM_VALOR ? "" : v)}
+                  erro={errors.conta_bancaria_id?.message}
+                />
+              )}
             />
-          )}
+            <Controller
+              control={control}
+              name="conta_destino_id"
+              render={({ field }) => (
+                <CampoSelecao
+                  rotulo="Entrou na conta"
+                  opcoes={opcoesDeConta}
+                  valor={field.value || SEM_VALOR}
+                  aoMudar={(v) => field.onChange(v === SEM_VALOR ? "" : v)}
+                  erro={errors.conta_destino_id?.message}
+                />
+              )}
+            />
+            <p className="text-sm text-texto-suave sm:col-span-2">
+              Transferência não é entrada nem saída: não aparece nos painéis do cliente.
+            </p>
+          </div>
+        ) : (
+          <>
+            <Controller
+              control={control}
+              name="rubrica_id"
+              render={({ field }) => (
+                <CampoSelecao
+                  rotulo="Rubrica"
+                  opcoes={rubricas}
+                  valor={field.value || undefined}
+                  aoMudar={field.onChange}
+                  erro={errors.rubrica_id?.message}
+                />
+              )}
+            />
+            <Controller
+              control={control}
+              name="custo_de"
+              render={({ field }) => (
+                <CampoSelecao
+                  rotulo="De quem é o custo"
+                  opcoes={OPCOES_DE_CUSTO}
+                  valor={field.value ?? "propriedade"}
+                  aoMudar={field.onChange}
+                  erro={errors.custo_de?.message}
+                />
+              )}
+            />
+            {daEmpresa ? (
+              <CampoTexto
+                rotulo="Quem teve o custo (opcional)"
+                dica="Ex.: quem fez a visita ou a viagem."
+                erro={errors.responsavel?.message}
+                {...register("responsavel")}
+              />
+            ) : null}
+            {contas.length > 0 ? (
+              <Controller
+                control={control}
+                name="conta_bancaria_id"
+                render={({ field }) => (
+                  <CampoSelecao
+                    rotulo="Conta (opcional)"
+                    opcoes={opcoesDeConta}
+                    valor={field.value || SEM_VALOR}
+                    aoMudar={(v) => field.onChange(v === SEM_VALOR ? "" : v)}
+                    erro={errors.conta_bancaria_id?.message}
+                  />
+                )}
+              />
+            ) : null}
+          </>
+        )}
+        <CampoTexto
+          rotulo="Fornecedor ou cliente (opcional)"
+          dica="Comece a digitar: aparecem os já cadastrados. Nome novo vira cadastro deste cliente."
+          list={idListaFornecedores}
+          autoComplete="off"
+          erro={errors.fornecedor?.message}
+          {...register("fornecedor")}
         />
-        {daEmpresa ? (
-          <CampoTexto
-            rotulo="Quem teve o custo (opcional)"
-            dica="Ex.: quem fez a visita ou a viagem."
-            erro={errors.responsavel?.message}
-            {...register("responsavel")}
+        <datalist id={idListaFornecedores}>
+          {fornecedores.map((nome) => (
+            <option key={nome} value={nome} />
+          ))}
+        </datalist>
+        <div className="grid gap-x-3 sm:grid-cols-2">
+          <Controller
+            control={control}
+            name="forma_pagamento"
+            render={({ field }) => (
+              <CampoSelecao
+                rotulo="Forma de pagamento (opcional)"
+                opcoes={OPCOES_DE_FORMA}
+                valor={field.value || SEM_VALOR}
+                aoMudar={(v) => field.onChange(v === SEM_VALOR ? "" : v)}
+                erro={errors.forma_pagamento?.message}
+              />
+            )}
           />
-        ) : null}
+          {cheque ? (
+            <CampoTexto
+              rotulo="Número do cheque (opcional)"
+              inputMode="numeric"
+              erro={errors.cheque_numero?.message}
+              {...register("cheque_numero")}
+            />
+          ) : null}
+        </div>
         <CampoTexto rotulo="Descrição" erro={errors.descricao?.message} {...register("descricao")} />
         <div className="grid gap-x-3 sm:grid-cols-2">
           <CampoTexto

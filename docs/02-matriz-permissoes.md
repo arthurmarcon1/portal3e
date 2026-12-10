@@ -132,6 +132,11 @@ não migração.
 escrita em `alimentacoes` e `lancamentos_conecta` exige usuário `interno` (0030), então um
 produtor com acesso, quando existir, não confere nem a própria alimentação.
 
+**Cadastros do cliente no Conecta (0039–0042) não criam permissão nova.** Fornecedores,
+contas bancárias, saldos de abertura e o plano de contas do cliente seguem o módulo
+`alimentacoes`: `ver` lê, `editar` cadastra e corrige (a conferência cadastra o
+fornecedor novo digitado). Só interno, no escopo do contrato. A matriz não muda.
+
 ## Contratante (tipo de usuário: `contratante`)
 
 Sempre limitado ao(s) contrato(s) e unidade(s) do escopo do usuário.

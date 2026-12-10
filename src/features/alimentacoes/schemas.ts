@@ -17,29 +17,80 @@ export const esquemaTranscricao = z.object({
     .max(4000, "A transcrição passa de 4.000 caracteres. Resuma."),
 });
 
-export const esquemaConferencia = z.object({
-  id: id("Alimentação"),
-  rubrica_id: id("Rubrica").or(z.literal("").transform(() => null)).refine((v) => v !== null, "Escolha a rubrica."),
-  unidade_id: id("Cliente").nullable().or(z.literal("").transform(() => null)),
-  descricao: z.string().trim().min(3, "Escreva uma descrição.").max(500, "A descrição passa de 500 caracteres."),
-  valor: z.coerce
-    .number({ message: "Informe o valor em reais." })
-    .positive("O valor precisa ser maior que zero.")
-    .max(999_999_999, "Confira o valor: ele está alto demais."),
-  competencia: z
-    .string()
-    .regex(/^\d{4}-\d{2}$/, "Informe o mês da competência.")
-    .transform((v) => `${v}-01`),
-  // 0037: o mesmo gasto (gasolina, alimentação) pode ser da propriedade ou da
-  // empresa que foi atendê-la. Quem confere decide; o padrão é a propriedade.
-  custo_de: z.enum(["propriedade", "empresa"], { message: "Diga de quem é o custo." }).default("propriedade"),
-  responsavel: z
-    .string()
-    .trim()
-    .max(120, "O nome de quem teve o custo passa de 120 caracteres.")
+const idOpcional = (rotulo: string) =>
+  id(rotulo)
+    .nullable()
     .optional()
-    .transform((v) => v || null),
-});
+    .or(z.literal("").transform(() => null))
+    .transform((v) => v ?? null);
+
+const FORMAS = ["pix", "ted", "cartao", "boleto", "dinheiro", "cheque", "bankline", "saque"] as const;
+
+export const esquemaConferencia = z
+  .object({
+    id: id("Alimentação"),
+    // 0043: movimento (entrada ou saída, pela rubrica) ou transferência entre contas.
+    tipo: z.enum(["movimento", "transferencia"], { message: "Diga se é movimento ou transferência." }).default("movimento"),
+    rubrica_id: idOpcional("Rubrica"),
+    unidade_id: idOpcional("Cliente"),
+    descricao: z.string().trim().min(3, "Escreva uma descrição.").max(500, "A descrição passa de 500 caracteres."),
+    valor: z.coerce
+      .number({ message: "Informe o valor em reais." })
+      .positive("O valor precisa ser maior que zero.")
+      .max(999_999_999, "Confira o valor: ele está alto demais."),
+    competencia: z
+      .string()
+      .regex(/^\d{4}-\d{2}$/, "Informe o mês da competência.")
+      .transform((v) => `${v}-01`),
+    // 0037: o mesmo gasto (gasolina, alimentação) pode ser da propriedade ou da
+    // empresa que foi atendê-la. Quem confere decide; o padrão é a propriedade.
+    custo_de: z.enum(["propriedade", "empresa"], { message: "Diga de quem é o custo." }).default("propriedade"),
+    responsavel: z
+      .string()
+      .trim()
+      .max(120, "O nome de quem teve o custo passa de 120 caracteres.")
+      .optional()
+      .transform((v) => v || null),
+    // Livro caixa (0039–0041), tudo opcional. O fornecedor vem pelo NOME
+    // (autocompletar): a action acha o cadastro ou cria um novo do cliente.
+    fornecedor: z
+      .string()
+      .trim()
+      .max(200, "O nome do fornecedor passa de 200 caracteres.")
+      .optional()
+      .transform((v) => v || null),
+    conta_bancaria_id: idOpcional("Conta"),
+    conta_destino_id: idOpcional("Conta de destino"),
+    forma_pagamento: z
+      .enum(FORMAS, { message: "Escolha a forma de pagamento da lista." })
+      .optional()
+      .or(z.literal("").transform(() => undefined))
+      .transform((v) => v ?? null),
+    cheque_numero: z
+      .string()
+      .trim()
+      .regex(/^\d{0,20}$/, "O número do cheque tem só dígitos.")
+      .optional()
+      .transform((v) => v || null),
+  })
+  .superRefine((v, ctx) => {
+    if (v.tipo === "movimento" && !v.rubrica_id) {
+      ctx.addIssue({ code: "custom", path: ["rubrica_id"], message: "Escolha a rubrica." });
+    }
+    if (v.tipo === "transferencia" && !v.conta_bancaria_id && !v.conta_destino_id) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["conta_bancaria_id"],
+        message: "Diga de qual conta saiu ou para qual entrou o dinheiro.",
+      });
+    }
+    if (v.tipo === "transferencia" && v.conta_bancaria_id && v.conta_bancaria_id === v.conta_destino_id) {
+      ctx.addIssue({ code: "custom", path: ["conta_destino_id"], message: "A conta de destino é outra." });
+    }
+    if (v.cheque_numero && v.forma_pagamento !== "cheque") {
+      ctx.addIssue({ code: "custom", path: ["cheque_numero"], message: "Número de cheque só com a forma cheque." });
+    }
+  });
 
 export const esquemaRecusa = z.object({
   id: id("Alimentação"),

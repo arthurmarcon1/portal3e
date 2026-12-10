@@ -205,33 +205,34 @@ export async function conferirAlimentacao(entrada: unknown): Promise<Resultado<{
   const validado = esquemaConferencia.safeParse(entrada);
   if (!validado.success) return { ok: false, erro: primeiraMensagem(validado.error) };
   const v = validado.data;
+  const movimento = v.tipo === "movimento";
 
   try {
-    await exigirPermissao("alimentacoes", "editar");
+    const usuario = await exigirPermissao("alimentacoes", "editar");
     const supabase = await criarClienteServidor();
+
+    const fornecedorId = v.fornecedor ? await fornecedorPeloNome(v.id, v.fornecedor, usuario.orgId) : null;
 
     const { data: lancamentoId, error } = await supabase.rpc("conferir_alimentacao", {
       p_alimentacao: v.id,
-      p_rubrica: v.rubrica_id as string,
-      p_unidade: v.unidade_id ?? null,
+      p_rubrica: movimento ? v.rubrica_id : null,
+      p_unidade: v.unidade_id,
       p_descricao: v.descricao,
       p_valor: v.valor,
       p_competencia: v.competencia,
-      p_custo_de: v.custo_de,
-      p_responsavel: v.custo_de === "empresa" ? (v.responsavel ?? undefined) : undefined,
+      p_custo_de: movimento ? v.custo_de : "propriedade",
+      p_responsavel: movimento && v.custo_de === "empresa" ? (v.responsavel ?? undefined) : undefined,
+      p_tipo: v.tipo,
+      p_fornecedor: fornecedorId ?? undefined,
+      p_conta_bancaria: v.conta_bancaria_id ?? undefined,
+      p_conta_destino: !movimento ? (v.conta_destino_id ?? undefined) : undefined,
+      p_forma_pagamento: v.forma_pagamento ?? undefined,
+      p_cheque_numero: v.forma_pagamento === "cheque" ? (v.cheque_numero ?? undefined) : undefined,
     });
     if (error) {
       if (error.code === "P0002") return { ok: false, erro: "Esta alimentação já foi decidida, ou você não pode conferi-la." };
-      if (error.code === "22023") {
-        return {
-          ok: false,
-          erro: /rubrica/i.test(error.message)
-            ? "Escolha uma rubrica ativa."
-            : /custo/i.test(error.message)
-              ? "Diga se o custo é da propriedade ou da empresa."
-              : "O cliente escolhido não pertence ao contrato desta alimentação.",
-        };
-      }
+      // As mensagens 22023 são as da própria função (0044): já escritas para quem confere.
+      if (error.code === "22023") return { ok: false, erro: error.message };
       if (error.code === "42501") return { ok: false, erro: "Você não tem permissão para conferir alimentações." };
       throw new Error(`${error.code} ${error.message}`);
     }
@@ -242,12 +243,17 @@ export async function conferirAlimentacao(entrada: unknown): Promise<Resultado<{
       entidadeId: v.id,
       detalhes: {
         lancamento_id: lancamentoId,
-        rubrica_id: v.rubrica_id,
-        unidade_id: v.unidade_id ?? null,
+        tipo: v.tipo,
+        rubrica_id: movimento ? v.rubrica_id : null,
+        unidade_id: v.unidade_id,
         valor: v.valor,
         competencia: v.competencia,
-        custo_de: v.custo_de,
-        responsavel: v.custo_de === "empresa" ? v.responsavel : null,
+        custo_de: movimento ? v.custo_de : null,
+        responsavel: movimento && v.custo_de === "empresa" ? v.responsavel : null,
+        fornecedor_id: fornecedorId,
+        conta_bancaria_id: v.conta_bancaria_id,
+        conta_destino_id: movimento ? null : v.conta_destino_id,
+        forma_pagamento: v.forma_pagamento,
       },
     });
     revalidar(v.id);
@@ -255,6 +261,50 @@ export async function conferirAlimentacao(entrada: unknown): Promise<Resultado<{
   } catch (erro) {
     return { ok: false, erro: mensagemDeErro(erro) };
   }
+}
+
+/**
+ * O fornecedor digitado na conferência (autocompletar): o do cadastro do
+ * cliente com o mesmo nome, sem diferença de caixa, ou um novo (0039).
+ * Client do usuário: a RLS decide se ele pode ler e cadastrar.
+ */
+async function fornecedorPeloNome(alimentacaoId: string, nome: string, orgId: string): Promise<string> {
+  const supabase = await criarClienteServidor();
+  const { data: alimentacao, error: erroAlimentacao } = await supabase
+    .from("alimentacoes")
+    .select("contratos(contratante_id)")
+    .eq("id", alimentacaoId)
+    .maybeSingle();
+  if (erroAlimentacao) throw new Error(erroAlimentacao.message);
+  const contratanteId = alimentacao?.contratos?.contratante_id;
+  if (!contratanteId) throw new ErroDeNegocio("Alimentação não encontrada.");
+
+  const { data: existentes, error: erroBusca } = await supabase
+    .from("fornecedores")
+    .select("id, nome")
+    .eq("contratante_id", contratanteId)
+    // ilike sem curinga = igual sem diferença de caixa; % e _ do nome escapados.
+    .ilike("nome", nome.replace(/[\\%_]/g, (c) => `\\${c}`));
+  if (erroBusca) throw new Error(erroBusca.message);
+  const existente = existentes?.find((f) => f.nome.trim().toLowerCase() === nome.toLowerCase());
+  if (existente) return existente.id;
+
+  const { data: criado, error: erroCriacao } = await supabase
+    .from("fornecedores")
+    .insert({ org_id: orgId, contratante_id: contratanteId, nome })
+    .select("id")
+    .single();
+  if (erroCriacao) {
+    if (erroCriacao.code === "42501") throw new ErroDeNegocio("Você não pode cadastrar fornecedor para este cliente.");
+    throw new Error(erroCriacao.message);
+  }
+  await registrarAuditoria({
+    acao: "criar",
+    entidade: "fornecedores",
+    entidadeId: criado.id,
+    detalhes: { contratante_id: contratanteId, origem: "conferencia", alimentacao_id: alimentacaoId },
+  });
+  return criado.id;
 }
 
 // ---------------------------------------------------------------------

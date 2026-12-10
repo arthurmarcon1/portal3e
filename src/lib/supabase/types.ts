@@ -2326,11 +2326,17 @@ export type Database = {
       conferir_alimentacao: {
         Args: {
           p_alimentacao: string
+          p_cheque_numero?: string
           p_competencia: string
+          p_conta_bancaria?: string
+          p_conta_destino?: string
           p_custo_de?: string
           p_descricao: string
+          p_forma_pagamento?: Database["public"]["Enums"]["forma_pagamento"]
+          p_fornecedor?: string
           p_responsavel?: string
-          p_rubrica: string
+          p_rubrica: string | null
+          p_tipo?: string
           p_unidade: string | null
           p_valor: number
         }

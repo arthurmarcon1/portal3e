@@ -723,6 +723,11 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
   continua exigindo), sai de `conta_bancaria_id` e entra em `conta_destino_id` — ao menos
   uma dita, nunca a mesma. **Não é entrada nem saída**: `lancamentos_conecta_do_escopo()`
   só devolve movimento, então os painéis de Entradas, Saídas e Resultado não a somam.
+- **Conferência** (0044) — `conferir_alimentacao()` grava tudo isso, com default (a
+  chamada de antes continua valendo). Movimento exige rubrica **do plano do cliente** do
+  contrato e folha da árvore; fornecedor e contas têm de ser do cliente; cheque com número
+  só com forma cheque. Na tela, o fornecedor é texto com autocompletar (`<datalist>` com o
+  cadastro do cliente); nome novo vira cadastro, auditado.
 
 ## Retenção e descarte
 

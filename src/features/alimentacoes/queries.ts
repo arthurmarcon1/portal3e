@@ -47,6 +47,13 @@ export async function listarAlimentacoes(): Promise<AlimentacaoLinha[]> {
 
 export type Lancamento = {
   id: string;
+  /** 0043: movimento ou transferência. */
+  tipo: string;
+  fornecedor_nome: string | null;
+  forma_pagamento: string | null;
+  cheque_numero: string | null;
+  conta_nome: string | null;
+  conta_destino_nome: string | null;
   descricao: string;
   valor: number;
   competencia: string;
@@ -83,7 +90,12 @@ export async function buscarAlimentacao(id: string): Promise<Alimentacao | null>
 
   const { data: l, error: erroLancamento } = await supabase
     .from("lancamentos_conecta")
-    .select("id, descricao, valor, competencia, criado_em, rubricas(nome), unidades(nome)")
+    .select(
+      `id, descricao, valor, competencia, criado_em, tipo, forma_pagamento, cheque_numero,
+       rubricas(nome), unidades(nome), fornecedores(nome),
+       conta:contas_bancarias!lancamentos_conecta_conta_bancaria_fk(nome),
+       destino:contas_bancarias!lancamentos_conecta_conta_destino_fk(nome)`,
+    )
     .eq("alimentacao_id", id)
     .maybeSingle();
   if (erroLancamento) throw new Error(erroLancamento.message);
@@ -107,6 +119,12 @@ export async function buscarAlimentacao(id: string): Promise<Alimentacao | null>
     lancamento: l
       ? {
           id: l.id,
+          tipo: l.tipo,
+          fornecedor_nome: l.fornecedores?.nome ?? null,
+          forma_pagamento: l.forma_pagamento,
+          cheque_numero: l.cheque_numero,
+          conta_nome: l.conta?.nome ?? null,
+          conta_destino_nome: l.destino?.nome ?? null,
           descricao: l.descricao,
           valor: Number(l.valor),
           competencia: l.competencia,
@@ -120,12 +138,37 @@ export async function buscarAlimentacao(id: string): Promise<Alimentacao | null>
 
 export type Opcao = { id: string; nome: string };
 
-/** O plano de contas do cliente do contrato e as unidades — os selects da conferência. */
-export async function opcoesDeConferencia(
-  contratoId: string,
-): Promise<{ rubricas: OpcaoDeRubrica[]; unidades: Opcao[] }> {
-  const [rubricas, unidades] = await Promise.all([rubricasDoContrato(contratoId), unidadesDoContrato(contratoId)]);
-  return { rubricas, unidades };
+export type OpcoesDeConferencia = {
+  rubricas: OpcaoDeRubrica[];
+  unidades: Opcao[];
+  /** Cadastros do cliente do contrato (0039, 0040). */
+  fornecedores: string[];
+  contas: Opcao[];
+};
+
+/** O plano de contas do cliente do contrato, as unidades e os cadastros — os campos da conferência. */
+export async function opcoesDeConferencia(contratoId: string): Promise<OpcoesDeConferencia> {
+  const [rubricas, unidades, cadastros] = await Promise.all([
+    rubricasDoContrato(contratoId),
+    unidadesDoContrato(contratoId),
+    cadastrosDoContrato(contratoId),
+  ]);
+  return { rubricas, unidades, ...cadastros };
+}
+
+/** Fornecedores e contas ativos do cliente do contrato. A RLS recorta pelo escopo. */
+async function cadastrosDoContrato(contratoId: string): Promise<{ fornecedores: string[]; contas: Opcao[] }> {
+  const supabase = await criarClienteServidor();
+  const { data: contrato, error } = await supabase.from("contratos").select("contratante_id").eq("id", contratoId).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!contrato) return { fornecedores: [], contas: [] };
+  const [fornecedores, contas] = await Promise.all([
+    supabase.from("fornecedores").select("nome").eq("contratante_id", contrato.contratante_id).eq("status", "ativo").order("nome"),
+    supabase.from("contas_bancarias").select("id, nome").eq("contratante_id", contrato.contratante_id).eq("status", "ativo").order("nome"),
+  ]);
+  if (fornecedores.error) throw new Error(fornecedores.error.message);
+  if (contas.error) throw new Error(contas.error.message);
+  return { fornecedores: (fornecedores.data ?? []).map((f) => f.nome), contas: contas.data ?? [] };
 }
 
 /**

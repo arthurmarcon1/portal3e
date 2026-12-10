@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 
 import { BadgeStatus } from "@/components/badge-status";
+import { rotuloDaForma, type FormaDePagamento } from "@/features/alimentacoes/forma-de-pagamento";
 import { buscarAlimentacao, opcoesDeConferencia } from "@/features/alimentacoes/queries";
 import { formatarDataHora } from "@/features/documentos/formato";
 import { idValido } from "@/features/documentos/entrega";
@@ -121,13 +122,33 @@ export default paginaProtegida(
                 extracao={alimentacao.extracao}
                 rubricas={opcoes.rubricas}
                 unidades={opcoes.unidades}
+                fornecedores={opcoes.fornecedores}
+                contas={opcoes.contas}
               />
             ) : pendente ? (
               <p className="text-sm text-texto-suave">Aguardando conferência de quem tem permissão para conferir.</p>
             ) : alimentacao.status === "conferida" && alimentacao.lancamento ? (
               <dl className="grid gap-3 text-sm">
                 <Item rotulo="Cliente">{alimentacao.lancamento.unidade_nome ?? "—"}</Item>
-                <Item rotulo="Rubrica">{alimentacao.lancamento.rubrica_nome}</Item>
+                {alimentacao.lancamento.tipo === "transferencia" ? (
+                  <Item rotulo="Transferência entre contas">
+                    {alimentacao.lancamento.conta_nome ?? "—"} → {alimentacao.lancamento.conta_destino_nome ?? "—"}
+                  </Item>
+                ) : (
+                  <Item rotulo="Rubrica">{alimentacao.lancamento.rubrica_nome}</Item>
+                )}
+                {alimentacao.lancamento.fornecedor_nome ? (
+                  <Item rotulo="Fornecedor ou cliente">{alimentacao.lancamento.fornecedor_nome}</Item>
+                ) : null}
+                {alimentacao.lancamento.tipo !== "transferencia" && alimentacao.lancamento.conta_nome ? (
+                  <Item rotulo="Conta">{alimentacao.lancamento.conta_nome}</Item>
+                ) : null}
+                {alimentacao.lancamento.forma_pagamento ? (
+                  <Item rotulo="Forma de pagamento">
+                    {rotuloDaForma(alimentacao.lancamento.forma_pagamento as FormaDePagamento)}
+                    {alimentacao.lancamento.cheque_numero ? ` nº ${alimentacao.lancamento.cheque_numero}` : ""}
+                  </Item>
+                ) : null}
                 <Item rotulo="Descrição">{alimentacao.lancamento.descricao}</Item>
                 <Item rotulo="Valor">
                   <span className="tabular-nums">{MOEDA.format(alimentacao.lancamento.valor)}</span>

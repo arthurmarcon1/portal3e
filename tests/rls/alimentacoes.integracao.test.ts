@@ -72,10 +72,18 @@ beforeAll(async () => {
   ]);
 });
 
+// Cadastros que a parte do livro caixa (0044) cria — apagados pelo id.
+const cadastros = { contas: [] as string[], fornecedores: [] as string[], rubricas: [] as string[] };
+
 afterAll(async () => {
-  if (!fixture || criadas.length === 0) return;
-  await fixture.from("lancamentos_conecta").delete().in("alimentacao_id", criadas);
-  await fixture.from("alimentacoes").delete().in("id", criadas);
+  if (!fixture) return;
+  if (criadas.length) {
+    await fixture.from("lancamentos_conecta").delete().in("alimentacao_id", criadas);
+    await fixture.from("alimentacoes").delete().in("id", criadas);
+  }
+  if (cadastros.fornecedores.length) await fixture.from("fornecedores").delete().in("id", cadastros.fornecedores);
+  if (cadastros.contas.length) await fixture.from("contas_bancarias").delete().in("id", cadastros.contas);
+  if (cadastros.rubricas.length) await fixture.from("rubricas").delete().in("id", cadastros.rubricas);
 });
 
 async function idsVisiveis(cliente: Cliente, tabela: "alimentacoes" | "rubricas"): Promise<string[]> {
@@ -252,5 +260,118 @@ describe("conferência pelo Admin geral", () => {
       "alimentação recusada",
     );
     expect(linha).toEqual({ status: "recusada", decidida_por: PERSONAS.adminGeral.id });
+  });
+});
+
+describe("conferência com os campos do livro caixa (0044)", () => {
+  let conta: string;
+  let aplicacao: string;
+  let fornecedor: string;
+  let fornecedorDeOutro: string;
+  let rubricaDeOutro: string;
+
+  beforeAll(async () => {
+    const contratanteDe = async (contrato: string) =>
+      exigir(await fixture.from("contratos").select("contratante_id").eq("id", contrato), "contratante")[0].contratante_id;
+    const doSantoAngelo = await contratanteDe(SANTO_ANGELO);
+    const de042 = await contratanteDe("d594b950-e556-5f78-ae9b-98f6b1d12b63");
+    const sufixo = crypto.randomUUID().slice(0, 8);
+
+    [conta, aplicacao] = exigir(
+      await fixture
+        .from("contas_bancarias")
+        .insert([
+          { org_id: ORG, contratante_id: doSantoAngelo, nome: `Banco ${sufixo}` },
+          { org_id: ORG, contratante_id: doSantoAngelo, nome: `Aplicação ${sufixo}` },
+        ])
+        .select("id"),
+      "contas",
+    ).map((c) => c.id);
+    cadastros.contas.push(conta, aplicacao);
+
+    [fornecedor, fornecedorDeOutro] = await Promise.all(
+      [doSantoAngelo, de042].map(async (contratante_id) => {
+        const [f] = exigir(
+          await fixture.from("fornecedores").insert({ org_id: ORG, contratante_id, nome: `Cooperativa ${sufixo}` }).select("id"),
+          "fornecedor",
+        );
+        cadastros.fornecedores.push(f.id);
+        return f.id;
+      }),
+    );
+
+    // Uma rubrica do plano PRÓPRIO de outro cliente (o do 042).
+    const [r] = exigir(
+      await fixture
+        .from("rubricas")
+        .insert({ org_id: ORG, contratante_id: de042, chave: `teste_${sufixo}`, nome: `Plano de outro ${sufixo}` })
+        .select("id"),
+      "rubrica de outro cliente",
+    );
+    rubricaDeOutro = r.id;
+    cadastros.rubricas.push(r.id);
+  });
+
+  const base = { p_unidade: ESTANCIA_AURORA, p_descricao: "teste do livro caixa", p_valor: 100, p_competencia: "2026-11-01" };
+
+  it("movimento grava fornecedor, conta, forma e número do cheque", async () => {
+    const alimentacao = await novaAlimentacao();
+    const { error } = await admin.rpc("conferir_alimentacao", {
+      ...base,
+      p_alimentacao: alimentacao,
+      p_rubrica: COMBUSTIVEL,
+      p_fornecedor: fornecedor,
+      p_conta_bancaria: conta,
+      p_forma_pagamento: "cheque",
+      p_cheque_numero: "0028",
+    });
+    expect(error).toBeNull();
+    const [l] = exigir(
+      await fixture
+        .from("lancamentos_conecta")
+        .select("tipo, fornecedor_id, conta_bancaria_id, forma_pagamento, cheque_numero")
+        .eq("alimentacao_id", alimentacao),
+      "lançamento",
+    );
+    expect(l).toEqual({
+      tipo: "movimento",
+      fornecedor_id: fornecedor,
+      conta_bancaria_id: conta,
+      forma_pagamento: "cheque",
+      cheque_numero: "0028",
+    });
+  });
+
+  it("transferência entra sem rubrica, entre duas contas do cliente", async () => {
+    const alimentacao = await novaAlimentacao();
+    const { error } = await admin.rpc("conferir_alimentacao", {
+      ...base,
+      p_alimentacao: alimentacao,
+      p_rubrica: COMBUSTIVEL, // ignorada: transferência não tem rubrica
+      p_tipo: "transferencia",
+      p_conta_bancaria: conta,
+      p_conta_destino: aplicacao,
+    });
+    expect(error).toBeNull();
+    const [l] = exigir(
+      await fixture.from("lancamentos_conecta").select("tipo, rubrica_id, conta_destino_id").eq("alimentacao_id", alimentacao),
+      "transferência",
+    );
+    expect(l).toEqual({ tipo: "transferencia", rubrica_id: null, conta_destino_id: aplicacao });
+  });
+
+  it.each([
+    ["rubrica do plano de outro cliente", () => ({ p_rubrica: rubricaDeOutro })],
+    ["fornecedor de outro cliente", () => ({ p_rubrica: COMBUSTIVEL, p_fornecedor: fornecedorDeOutro })],
+    ["número de cheque sem a forma cheque", () => ({ p_rubrica: COMBUSTIVEL, p_forma_pagamento: "pix" as const, p_cheque_numero: "1" })],
+    ["movimento sem rubrica", () => ({ p_rubrica: null })],
+    ["transferência sem conta", () => ({ p_rubrica: null, p_tipo: "transferencia" })],
+    ["transferência para a mesma conta", () => ({ p_rubrica: null, p_tipo: "transferencia", p_conta_bancaria: conta, p_conta_destino: conta })],
+  ])("recusa %s — e a alimentação continua pendente", async (_, extra) => {
+    const alimentacao = await novaAlimentacao();
+    const { error } = await admin.rpc("conferir_alimentacao", { ...base, p_alimentacao: alimentacao, ...extra() });
+    expect(error?.code).toBe("22023");
+    const [linha] = exigir(await fixture.from("alimentacoes").select("status").eq("id", alimentacao), "alimentação");
+    expect(linha.status).toBe("pendente");
   });
 });
