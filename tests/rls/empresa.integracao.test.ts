@@ -56,6 +56,10 @@ let pessoa: string | undefined;
 let alocacao: string | undefined;
 let pedido: string | undefined;
 let alimentacao: string | undefined;
+// 0043: uma transferência entre contas no mesmo contrato — não entra nos painéis.
+let alimentacaoTransferencia: string | undefined;
+let contaOrigem: string | undefined;
+let contaDestino: string | undefined;
 
 beforeAll(async () => {
   fixture = clienteDeFixture();
@@ -149,10 +153,75 @@ beforeAll(async () => {
     p_responsavel: "Técnico de campo (teste)",
   });
   if (conferida.error) throw new Error(`fixture (conferir): ${conferida.error.message}`);
+
+  // --- Uma transferência (0043), direto pelo fixture: a conferência de
+  // transferência pela tela é outra prova (alimentacoes.integracao).
+  const [{ contratante_id }] = exigir(
+    await fixture.from("contratos").select("contratante_id").eq("id", SANTO_ANGELO),
+    "contratante de Santo Ângelo",
+  );
+  [contaOrigem, contaDestino] = exigir(
+    await fixture
+      .from("contas_bancarias")
+      .insert([
+        { org_id: ORG, contratante_id, nome: `Banco teste empresa ${crypto.randomUUID()}` },
+        { org_id: ORG, contratante_id, nome: `Aplicação teste empresa ${crypto.randomUUID()}` },
+      ])
+      .select("id"),
+    "contas bancárias",
+  ).map((c) => c.id);
+  alimentacaoTransferencia = crypto.randomUUID();
+  exigir(
+    await fixture
+      .from("alimentacoes")
+      .insert({
+        id: alimentacaoTransferencia,
+        org_id: ORG,
+        contrato_id: SANTO_ANGELO,
+        tipo: "audio",
+        arquivo_path: `teste-rls-empresa/${alimentacaoTransferencia}.ogg`,
+        arquivo_mime: "audio/ogg",
+        arquivo_bytes: 1234,
+        arquivo_hash: "0".repeat(64),
+        enviada_por: PERSONAS.adminGeral.id,
+        status: "conferida",
+        decidida_por: PERSONAS.adminGeral.id,
+        decidida_em: new Date().toISOString(),
+      })
+      .select("id"),
+    "alimentação da transferência",
+  );
+  exigir(
+    await fixture
+      .from("lancamentos_conecta")
+      .insert({
+        org_id: ORG,
+        contrato_id: SANTO_ANGELO,
+        unidade_id: ESTANCIA_AURORA,
+        alimentacao_id: alimentacaoTransferencia,
+        tipo: "transferencia",
+        rubrica_id: null,
+        conta_bancaria_id: contaOrigem,
+        conta_destino_id: contaDestino,
+        descricao: "TRANSFERENCIA-TESTE-EMPRESA aplicação",
+        valor: 50000,
+        competencia: "2026-11-01",
+        criado_por: PERSONAS.adminGeral.id,
+      })
+      .select("id"),
+    "transferência",
+  );
 }, 60_000);
 
 afterAll(async () => {
   if (!fixture) return;
+  if (alimentacaoTransferencia) {
+    await fixture.from("lancamentos_conecta").delete().eq("alimentacao_id", alimentacaoTransferencia);
+    await fixture.from("alimentacoes").delete().eq("id", alimentacaoTransferencia);
+  }
+  for (const conta of [contaOrigem, contaDestino]) {
+    if (conta) await fixture.from("contas_bancarias").delete().eq("id", conta);
+  }
   if (alimentacao) {
     await fixture.from("lancamentos_conecta").delete().eq("alimentacao_id", alimentacao);
     await fixture.from("alimentacoes").delete().eq("id", alimentacao);
@@ -207,6 +276,17 @@ describe("funções da empresa: colunas de docs/02, e só do escopo", () => {
     // 0038: a natureza vem da rubrica — combustível é saída.
     expect(linha!.natureza).toBe("despesa");
     expect(JSON.stringify(data)).not.toContain("TRANSCRICAO-TESTE-EMPRESA");
+  });
+
+  it("lançamentos: a transferência entre contas não vem — e o Admin geral lê a mesma linha", async () => {
+    const { data, error } = await empresa.rpc("lancamentos_conecta_do_escopo");
+    expect(error).toBeNull();
+    expect(JSON.stringify(data)).not.toContain("TRANSFERENCIA-TESTE-EMPRESA");
+    const doAdmin = exigir(
+      await admin.from("lancamentos_conecta").select("tipo").eq("alimentacao_id", alimentacaoTransferencia!),
+      "transferência pelo admin",
+    );
+    expect(doAdmin).toEqual([{ tipo: "transferencia" }]);
   });
 
   it("contratante e interno não usam as funções da empresa", async () => {

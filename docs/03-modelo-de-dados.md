@@ -717,6 +717,12 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
   Lança-se na subconta ou na conta sem subcontas. `lancamentos_conecta_do_escopo()`
   devolve em `rubrica` a **conta** (a pai, se o lançamento está numa subconta) — os
   painéis agrupam por conta — e a `subconta` no fim.
+- **Transferência entre contas** (0043) — `lancamentos_conecta.tipo`: `movimento` (o de
+  sempre) ou `transferencia` (o dinheiro só mudou de conta: aplicação, resgate, saque).
+  Transferência não exige rubrica (`rubrica_id` passa a ser opcional, mas o movimento
+  continua exigindo), sai de `conta_bancaria_id` e entra em `conta_destino_id` — ao menos
+  uma dita, nunca a mesma. **Não é entrada nem saída**: `lancamentos_conecta_do_escopo()`
+  só devolve movimento, então os painéis de Entradas, Saídas e Resultado não a somam.
 
 ## Retenção e descarte
 

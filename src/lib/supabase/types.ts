@@ -236,6 +236,7 @@ export type Database = {
           cheque_numero: string | null
           competencia: string
           conta_bancaria_id: string | null
+          conta_destino_id: string | null
           contrato_id: string
           criado_em: string
           criado_por: string
@@ -246,7 +247,8 @@ export type Database = {
           id: string
           org_id: string
           responsavel: string | null
-          rubrica_id: string
+          rubrica_id: string | null
+          tipo: string
           unidade_id: string | null
           valor: number
         }
@@ -255,6 +257,7 @@ export type Database = {
           cheque_numero?: string | null
           competencia: string
           conta_bancaria_id?: string | null
+          conta_destino_id?: string | null
           contrato_id: string
           criado_em?: string
           criado_por: string
@@ -267,7 +270,8 @@ export type Database = {
           id?: string
           org_id: string
           responsavel?: string | null
-          rubrica_id: string
+          rubrica_id?: string | null
+          tipo?: string
           unidade_id?: string | null
           valor: number
         }
@@ -276,6 +280,7 @@ export type Database = {
           cheque_numero?: string | null
           competencia?: string
           conta_bancaria_id?: string | null
+          conta_destino_id?: string | null
           contrato_id?: string
           criado_em?: string
           criado_por?: string
@@ -288,7 +293,8 @@ export type Database = {
           id?: string
           org_id?: string
           responsavel?: string | null
-          rubrica_id?: string
+          rubrica_id?: string | null
+          tipo?: string
           unidade_id?: string | null
           valor?: number
         }
@@ -303,6 +309,13 @@ export type Database = {
           {
             foreignKeyName: "lancamentos_conecta_conta_bancaria_fk"
             columns: ["conta_bancaria_id"]
+            isOneToOne: false
+            referencedRelation: "contas_bancarias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lancamentos_conecta_conta_destino_fk"
+            columns: ["conta_destino_id"]
             isOneToOne: false
             referencedRelation: "contas_bancarias"
             referencedColumns: ["id"]
