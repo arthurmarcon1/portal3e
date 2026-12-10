@@ -447,42 +447,62 @@ export type Database = {
         Row: {
           atualizado_em: string
           chave: string
+          contratante_id: string | null
           criado_em: string
           id: string
           natureza: Database["public"]["Enums"]["natureza_lancamento"]
           nome: string
           org_id: string
+          pai_id: string | null
           palavras_chave: string[]
           status: Database["public"]["Enums"]["status_generico"]
         }
         Insert: {
           atualizado_em?: string
           chave: string
+          contratante_id?: string | null
           criado_em?: string
           id?: string
           natureza?: Database["public"]["Enums"]["natureza_lancamento"]
           nome: string
           org_id: string
+          pai_id?: string | null
           palavras_chave?: string[]
           status?: Database["public"]["Enums"]["status_generico"]
         }
         Update: {
           atualizado_em?: string
           chave?: string
+          contratante_id?: string | null
           criado_em?: string
           id?: string
           natureza?: Database["public"]["Enums"]["natureza_lancamento"]
           nome?: string
           org_id?: string
+          pai_id?: string | null
           palavras_chave?: string[]
           status?: Database["public"]["Enums"]["status_generico"]
         }
         Relationships: [
           {
+            foreignKeyName: "rubricas_contratante_fk"
+            columns: ["contratante_id"]
+            isOneToOne: false
+            referencedRelation: "contratantes"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "rubricas_org_fk"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rubricas_pai_fk"
+            columns: ["pai_id"]
+            isOneToOne: false
+            referencedRelation: "rubricas"
             referencedColumns: ["id"]
           },
         ]
@@ -2224,7 +2244,7 @@ export type Database = {
         }[]
       }
       lancamentos_conecta_do_escopo: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           competencia: string
           contrato_id: string
@@ -2234,11 +2254,12 @@ export type Database = {
           lancado_em: string
           lancamento_id: string
           natureza: string
-          responsavel: string | null
+          responsavel: string
           rubrica: string
           rubrica_chave: string
-          unidade_id: string | null
-          unidade_nome: string | null
+          subconta: string
+          unidade_id: string
+          unidade_nome: string
           valor: number
         }[]
       }

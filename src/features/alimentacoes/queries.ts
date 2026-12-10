@@ -4,6 +4,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/types";
 
 import type { Extracao } from "./extracao";
+import { planoDoCliente, type OpcaoDeRubrica } from "./plano";
 
 /**
  * Leituras do Conecta. Client do usuário, sempre: quem decide o que aparece
@@ -119,25 +120,28 @@ export async function buscarAlimentacao(id: string): Promise<Alimentacao | null>
 
 export type Opcao = { id: string; nome: string };
 
-/** Rubricas ativas e as unidades (clientes) do contrato — os selects da conferência. */
-export async function opcoesDeConferencia(contratoId: string): Promise<{ rubricas: Opcao[]; unidades: Opcao[] }> {
-  const [rubricas, unidades] = await Promise.all([rubricasAtivas(), unidadesDoContrato(contratoId)]);
-  return {
-    rubricas: rubricas.map((r) => ({ id: r.id, nome: r.nome })),
-    unidades,
-  };
+/** O plano de contas do cliente do contrato e as unidades — os selects da conferência. */
+export async function opcoesDeConferencia(
+  contratoId: string,
+): Promise<{ rubricas: OpcaoDeRubrica[]; unidades: Opcao[] }> {
+  const [rubricas, unidades] = await Promise.all([rubricasDoContrato(contratoId), unidadesDoContrato(contratoId)]);
+  return { rubricas, unidades };
 }
 
-export async function rubricasAtivas(): Promise<Array<Opcao & { palavras_chave: string[] }>> {
+/**
+ * Rubricas em que se lança neste contrato (0042): o plano próprio do cliente
+ * do contrato, se houver, senão as da organização. A RLS já recorta o que a
+ * pessoa enxerga; `planoDoCliente()` escolhe o plano.
+ */
+export async function rubricasDoContrato(contratoId: string): Promise<OpcaoDeRubrica[]> {
   const supabase = await criarClienteServidor();
-  const { data, error } = await supabase
-    .from("rubricas")
-    .select("id, nome, palavras_chave")
-    .eq("status", "ativo")
-    .order("nome");
-  if (error) throw new Error(error.message);
-  // "Outras" por último: é a saída, não a primeira opção.
-  return (data ?? []).sort((a, b) => Number(a.nome === "Outras") - Number(b.nome === "Outras"));
+  const [rubricas, contrato] = await Promise.all([
+    supabase.from("rubricas").select("id, nome, palavras_chave, pai_id, contratante_id").eq("status", "ativo"),
+    supabase.from("contratos").select("contratante_id").eq("id", contratoId).maybeSingle(),
+  ]);
+  if (rubricas.error) throw new Error(rubricas.error.message);
+  if (contrato.error) throw new Error(contrato.error.message);
+  return planoDoCliente(rubricas.data ?? [], contrato.data?.contratante_id ?? null);
 }
 
 export async function unidadesDoContrato(contratoId: string): Promise<Opcao[]> {

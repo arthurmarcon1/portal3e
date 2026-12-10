@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { ErroDeOriginal, validarOriginal } from "@/features/alimentacoes/original";
 import { extrair, type Extracao } from "@/features/alimentacoes/extracao";
+import { planoDoCliente } from "@/features/alimentacoes/plano";
 import { transcricaoDisponivel, transcrever } from "@/features/alimentacoes/transcricao";
 import { hashDoArquivo } from "@/features/documentos/arquivo";
 import { hojeEmBrasilia } from "@/features/documentos/funcionario";
@@ -231,12 +232,20 @@ async function sugerir(
   orgId: string,
 ): Promise<{ extracao: Extracao; entendido: { rubrica: string | null; unidade: string | null; valor: number | null; competencia: string | null } }> {
   const admin = criarClienteAdmin();
-  const [rubricas, vinculos] = await Promise.all([
-    admin.from("rubricas").select("id, nome, palavras_chave").eq("org_id", orgId).eq("status", "ativo"),
+  const [todas, vinculos, contrato] = await Promise.all([
+    admin
+      .from("rubricas")
+      .select("id, nome, palavras_chave, pai_id, contratante_id")
+      .eq("org_id", orgId)
+      .eq("status", "ativo"),
     admin.from("contrato_unidades").select("unidades(id, nome)").eq("contrato_id", contexto.contratoId),
+    admin.from("contratos").select("contratante_id").eq("id", contexto.contratoId).maybeSingle(),
   ]);
-  if (rubricas.error) throw new Error(rubricas.error.message);
+  if (todas.error) throw new Error(todas.error.message);
   if (vinculos.error) throw new Error(vinculos.error.message);
+  if (contrato.error) throw new Error(contrato.error.message);
+  // O plano do cliente do contrato (0042), como na conferência pela tela.
+  const rubricas = { data: planoDoCliente(todas.data ?? [], contrato.data?.contratante_id ?? null) };
   const unidades = (vinculos.data ?? []).flatMap((v) => (v.unidades ? [{ id: v.unidades.id, nome: v.unidades.nome }] : []));
 
   const extracao = extrair(texto, {

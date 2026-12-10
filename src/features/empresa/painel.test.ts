@@ -21,6 +21,7 @@ const lancamento = (competencia: string, valor: number, natureza: LancamentoDoEs
   custo_de: "propriedade",
   responsavel: null,
   natureza,
+  subconta: null,
 });
 
 describe("lancadoPorMes", () => {

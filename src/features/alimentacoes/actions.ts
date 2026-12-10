@@ -12,7 +12,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 
 import { extrair, type Extracao } from "./extracao";
 import { ErroDeOriginal, validarOriginal } from "./original";
-import { rubricasAtivas, unidadesDoContrato } from "./queries";
+import { rubricasDoContrato, unidadesDoContrato } from "./queries";
 import {
   esquemaConferencia,
   esquemaEnvio,
@@ -34,7 +34,7 @@ import { transcricaoDisponivel, transcrever } from "./transcricao";
 const BUCKET = "alimentacoes";
 
 async function sugestao(texto: string, contratoId: string): Promise<Extracao> {
-  const [rubricas, unidades] = await Promise.all([rubricasAtivas(), unidadesDoContrato(contratoId)]);
+  const [rubricas, unidades] = await Promise.all([rubricasDoContrato(contratoId), unidadesDoContrato(contratoId)]);
   return extrair(texto, { rubricas, unidades, hoje: new Date(`${hojeEmBrasilia()}T12:00:00Z`) });
 }
 

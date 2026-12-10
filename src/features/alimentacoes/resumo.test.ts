@@ -27,6 +27,7 @@ function lancamento(parcial: Partial<LancamentoDoEscopo>): LancamentoDoEscopo {
     custo_de: "propriedade",
     responsavel: null,
     natureza: "despesa",
+    subconta: null,
     ...parcial,
   };
 }

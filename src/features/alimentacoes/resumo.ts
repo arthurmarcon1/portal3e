@@ -25,6 +25,11 @@ export type LancamentoDoEscopo = {
   responsavel: string | null;
   /** Da rubrica (0038): receita entra, despesa sai. Os painéis nunca somam as duas. */
   natureza: Natureza;
+  /**
+   * Plano em dois níveis (0042): `rubrica` é a CONTA, e aqui vem a subconta
+   * quando o lançamento está numa. Nulo nas rubricas sem subconta.
+   */
+  subconta: string | null;
 };
 
 export type CustoDe = "propriedade" | "empresa";
@@ -46,6 +51,7 @@ export const CAMPOS_DO_LANCAMENTO = [
   "custo_de",
   "responsavel",
   "natureza",
+  "subconta",
 ] as const satisfies readonly (keyof LancamentoDoEscopo)[];
 
 export type TotalPorRubrica = { rubrica: string; total: number; lancamentos: number };

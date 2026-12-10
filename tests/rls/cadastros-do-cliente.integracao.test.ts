@@ -23,6 +23,7 @@ let contratante: string;
 const fornecedores: string[] = [];
 const contas: string[] = [];
 const saldos: string[] = [];
+const rubricas: string[] = [];
 
 beforeAll(async () => {
   fixture = clienteDeFixture();
@@ -69,6 +70,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (!fixture) return;
+  // Filhas antes da pai (FK).
+  for (const id of [...rubricas].reverse()) await fixture.from("rubricas").delete().eq("id", id);
   if (saldos.length) await fixture.from("saldos_de_abertura").delete().in("id", saldos);
   if (contas.length) await fixture.from("contas_bancarias").delete().in("id", contas);
   if (fornecedores.length) await fixture.from("fornecedores").delete().in("id", fornecedores);
@@ -174,5 +177,62 @@ describe("conta bancária e saldo de abertura", () => {
     await rh.from("saldos_de_abertura").update({ saldo: 0 }).eq("id", saldos[0]);
     const [linha] = exigir(await fixture.from("saldos_de_abertura").select("saldo").eq("id", saldos[0]), "saldo");
     expect(Number(linha.saldo)).toBe(-1500.5);
+  });
+});
+
+describe("plano de contas do cliente (dois níveis)", () => {
+  const sufixo = crypto.randomUUID().slice(0, 8);
+  let conta: string;
+
+  async function nova(dados: { nome: string; pai_id?: string | null; natureza?: "receita" | "despesa" }) {
+    const resultado = await fixture
+      .from("rubricas")
+      .insert({ org_id: ORG, contratante_id: contratante, chave: `teste_${sufixo}_${rubricas.length}`, ...dados })
+      .select("id, natureza");
+    if (resultado.data?.length) rubricas.push(...resultado.data.map((l) => l.id));
+    return resultado;
+  }
+
+  beforeAll(async () => {
+    const [c] = exigir(await nova({ nome: `Bovinos ${sufixo}`, natureza: "despesa" }), "conta do plano");
+    conta = c.id;
+  });
+
+  it("a subconta herda a natureza da conta pai, mesmo pedindo outra", async () => {
+    const [sub] = exigir(await nova({ nome: "Vacinas", pai_id: conta, natureza: "receita" }), "subconta");
+    expect(sub.natureza).toBe("despesa");
+  });
+
+  it("dois níveis só: subconta de subconta é recusada", async () => {
+    const subconta = rubricas[rubricas.length - 1];
+    const { error } = await nova({ nome: "Neta", pai_id: subconta });
+    expect(error?.code).toBe("22023");
+  });
+
+  it("a mesma chave pode existir em outro plano, não no mesmo", async () => {
+    const chave = `teste_${sufixo}_repetida`;
+    const primeira = await fixture
+      .from("rubricas")
+      .insert({ org_id: ORG, contratante_id: contratante, chave, nome: "Repetida" })
+      .select("id");
+    if (primeira.data?.length) rubricas.push(...primeira.data.map((l) => l.id));
+    expect(primeira.error).toBeNull();
+    const segunda = await fixture
+      .from("rubricas")
+      .insert({ org_id: ORG, contratante_id: contratante, chave, nome: "Repetida de novo" })
+      .select("id");
+    if (segunda.data?.length) rubricas.push(...segunda.data.map((l) => l.id));
+    expect(segunda.error?.code).toBe("23505");
+  });
+
+  it("Admin geral lê o plano do cliente; RH/DP e o contratante não", async () => {
+    const ler = async (quem: Cliente) => {
+      const { data, error } = await quem.from("rubricas").select("id").eq("id", conta);
+      expect(error).toBeNull();
+      return (data ?? []).map((l) => l.id);
+    };
+    expect(await ler(admin)).toEqual([conta]);
+    expect(await ler(rh)).toEqual([]);
+    expect(await ler(fiscal)).toEqual([]);
   });
 });

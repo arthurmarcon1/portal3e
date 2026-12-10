@@ -709,6 +709,14 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
   e `cheque_numero` (só dígitos, só com forma `cheque`), opcionais. O texto livre da
   planilha passa por `normalizarFormaDePagamento()` (`src/features/alimentacoes/`), que
   devolve `null` para o que não reconhece — nunca chuta.
+- **Plano de contas em dois níveis** (0042) — `rubricas.pai_id` (conta → subconta, nunca
+  mais que dois níveis; a subconta herda a natureza da pai, por trigger) e
+  `rubricas.contratante_id` (NULL = rubrica da organização). A chave é única por plano.
+  As rubricas de antes viram contas de nível 1 sem filhas, da organização. Cliente com
+  plano próprio usa **só** o dele; sem plano, as da organização (`planoDoCliente()`).
+  Lança-se na subconta ou na conta sem subcontas. `lancamentos_conecta_do_escopo()`
+  devolve em `rubrica` a **conta** (a pai, se o lançamento está numa subconta) — os
+  painéis agrupam por conta — e a `subconta` no fim.
 
 ## Retenção e descarte
 
