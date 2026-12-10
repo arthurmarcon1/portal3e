@@ -137,6 +137,54 @@ export type Database = {
           },
         ]
       }
+      fornecedores: {
+        Row: {
+          atualizado_em: string
+          contratante_id: string
+          criado_em: string
+          documento: string | null
+          id: string
+          nome: string
+          org_id: string
+          status: Database["public"]["Enums"]["status_generico"]
+        }
+        Insert: {
+          atualizado_em?: string
+          contratante_id: string
+          criado_em?: string
+          documento?: string | null
+          id?: string
+          nome: string
+          org_id: string
+          status?: Database["public"]["Enums"]["status_generico"]
+        }
+        Update: {
+          atualizado_em?: string
+          contratante_id?: string
+          criado_em?: string
+          documento?: string | null
+          id?: string
+          nome?: string
+          org_id?: string
+          status?: Database["public"]["Enums"]["status_generico"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fornecedores_contratante_fk"
+            columns: ["contratante_id"]
+            isOneToOne: false
+            referencedRelation: "contratantes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fornecedores_org_fk"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lancamentos_conecta: {
         Row: {
           alimentacao_id: string
@@ -146,6 +194,7 @@ export type Database = {
           criado_por: string
           custo_de: string
           descricao: string
+          fornecedor_id: string | null
           id: string
           org_id: string
           responsavel: string | null
@@ -161,6 +210,7 @@ export type Database = {
           criado_por: string
           custo_de?: string
           descricao: string
+          fornecedor_id?: string | null
           id?: string
           org_id: string
           responsavel?: string | null
@@ -176,6 +226,7 @@ export type Database = {
           criado_por?: string
           custo_de?: string
           descricao?: string
+          fornecedor_id?: string | null
           id?: string
           org_id?: string
           responsavel?: string | null
@@ -203,6 +254,13 @@ export type Database = {
             columns: ["criado_por"]
             isOneToOne: false
             referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lancamentos_conecta_fornecedor_fk"
+            columns: ["fornecedor_id"]
+            isOneToOne: false
+            referencedRelation: "fornecedores"
             referencedColumns: ["id"]
           },
           {

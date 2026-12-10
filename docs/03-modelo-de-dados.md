@@ -687,6 +687,21 @@ manda áudio ou foto; a equipe confere a sugestão antes de virar registro.
 - O custo da empresa para atender (0037) continua à parte: é sempre saída, e fica no
   cartão próprio.
 
+### Cadastros do cliente: o livro caixa da fazenda (roadmap Bica, 0039+)
+
+Para caber a planilha financeira de uma fazenda (livro caixa com fornecedor, banco,
+forma de pagamento, plano de contas em dois níveis), o lançamento do Conecta ganha
+campos **opcionais** — o que já existe continua valendo sem eles.
+
+Os cadastros são **do cliente (contratante), não da organização** (decisão do gestor,
+2026-12-09): o fornecedor e o plano de contas de uma fazenda não aparecem na conferência
+de outra. Leitura e escrita só para interno com `alimentacoes`, no escopo
+(`app.contratantes_permitidos()` = clientes com algum contrato no escopo). Fora da 3e
+ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar → `inativo`.
+
+- **`fornecedores`** (0039) — nome (único por cliente, sem diferença de caixa), CPF/CNPJ
+  opcional só com dígitos. `lancamentos_conecta.fornecedor_id`, opcional.
+
 ## Retenção e descarte
 
 `documento_tipos.retencao_meses` define o prazo por categoria. Uma rotina mensal
