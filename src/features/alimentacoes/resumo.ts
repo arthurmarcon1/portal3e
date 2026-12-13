@@ -142,6 +142,27 @@ export function balanco(lancamentos: readonly LancamentoDoEscopo[]): Balanco {
   return { entradas: e, saidas: s, resultado: somar(e, -s) };
 }
 
+/** Lançamentos por página na lista do mês (um mês da Bica passa de 80). */
+export const POR_PAGINA = 25;
+
+/**
+ * Uma página da lista. Página fora do intervalo (URL velha, filtro trocado)
+ * cai na última que existe — nunca numa página vazia.
+ */
+export function paginar<T>(itens: readonly T[], pedida: number | undefined, tamanho = POR_PAGINA) {
+  const paginas = Math.max(1, Math.ceil(itens.length / tamanho));
+  const pagina = Math.min(Math.max(1, Math.floor(pedida ?? 1) || 1), paginas);
+  const inicio = (pagina - 1) * tamanho;
+  return { itens: itens.slice(inicio, inicio + tamanho), pagina, paginas, de: itens.length ? inicio + 1 : 0, ate: Math.min(inicio + tamanho, itens.length) };
+}
+
+/** "2026-11-01" → "nov/26". */
+export function rotuloCurtoDoMes(competencia: string): string {
+  const [ano, mes] = competencia.split("-");
+  const nome = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(mes) - 1];
+  return `${nome}/${ano.slice(2)}`;
+}
+
 /** "2026-11-01" → "novembro de 2026". */
 export function rotuloDoMes(competencia: string): string {
   const [ano, mes] = competencia.split("-").map(Number);

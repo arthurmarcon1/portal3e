@@ -8,7 +8,7 @@ import { paginaProtegida } from "@/lib/auth/pagina-protegida";
 
 export const metadata: Metadata = { title: "Lançamentos · Portal 3e" };
 
-type Busca = { mes?: string; propriedade?: string };
+type Busca = { mes?: string; propriedade?: string; pagina?: string };
 
 export default paginaProtegida(
   { tipo: "empresa", modulo: "alimentacoes", acao: "ver" },
@@ -30,6 +30,7 @@ export default paginaProtegida(
           base="/empresa/lancamentos"
           mes={busca.mes}
           propriedade={busca.propriedade}
+          pagina={Number(busca.pagina) || 1}
           propriedades={propriedades.map((p) => ({ id: p.id, nome: p.nome }))}
         />
       </main>

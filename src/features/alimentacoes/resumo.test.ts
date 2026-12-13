@@ -5,7 +5,9 @@ import {
   competencias,
   doMes,
   mesMaisRecente,
+  paginar,
   principaisEOutras,
+  rotuloCurtoDoMes,
   rotuloDoMes,
   total,
   totaisPorMes,
@@ -106,5 +108,26 @@ describe("principaisEOutras", () => {
     expect(principaisEOutras(rubricas(9)).outras).toBeNull();
     expect(principaisEOutras(rubricas(9)).principais).toHaveLength(9);
     expect(principaisEOutras(rubricas(10)).outras).toMatchObject({ rubricas: 2 });
+  });
+});
+
+describe("paginar", () => {
+  const itens = Array.from({ length: 86 }, (_, i) => i + 1);
+
+  it("86 lançamentos em páginas de 25: quatro páginas, a última com 11", () => {
+    expect(paginar(itens, 1)).toMatchObject({ pagina: 1, paginas: 4, de: 1, ate: 25 });
+    expect(paginar(itens, 4)).toMatchObject({ pagina: 4, de: 76, ate: 86 });
+    expect(paginar(itens, 4).itens).toHaveLength(11);
+  });
+
+  it("página fora do intervalo ou lixo na URL cai numa que existe", () => {
+    expect(paginar(itens, 99).pagina).toBe(4);
+    expect(paginar(itens, 0).pagina).toBe(1);
+    expect(paginar(itens, Number("abc")).pagina).toBe(1);
+    expect(paginar([], 3)).toMatchObject({ pagina: 1, paginas: 1, de: 0, ate: 0 });
+  });
+
+  it("rótulo curto do mês", () => {
+    expect(rotuloCurtoDoMes("2026-11-01")).toBe("nov/26");
   });
 });
