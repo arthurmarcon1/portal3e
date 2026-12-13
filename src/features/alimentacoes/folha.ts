@@ -32,6 +32,17 @@ export function ehFolha(l: LancamentoDoEscopo): l is LancamentoDoEscopo & { rubr
   return l.custo_de === "propriedade" && CHAVES.has(l.rubrica_chave);
 }
 
+/**
+ * Há folha nas cinco rubricas fixas? Cliente com plano de contas próprio
+ * (roadmap Bica) lança a mão de obra no plano DELE ("Mão de obra ›
+ * Salários", "Encargos Sociais"…), com outras chaves — o cartão não acha, e
+ * esconder é melhor que mostrar zero. Mapear "Encargos Sociais" para INSS e
+ * FGTS seria inventar regra (docs/06).
+ */
+export function temFolha(lancamentos: readonly LancamentoDoEscopo[]): boolean {
+  return lancamentos.some(ehFolha);
+}
+
 /** Gasto no cliente (a propriedade). É o que os painéis de movimento somam. */
 export const daPropriedade = (lancamentos: readonly LancamentoDoEscopo[]) =>
   lancamentos.filter((l) => l.custo_de === "propriedade");

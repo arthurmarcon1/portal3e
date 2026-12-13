@@ -7,6 +7,7 @@ import {
   folhaPorMes,
   folhaPorPropriedade,
   percentualDaParte,
+  temFolha,
 } from "./folha";
 import type { LancamentoDoEscopo } from "./resumo";
 
@@ -115,5 +116,23 @@ describe("custo da empresa", () => {
   it("sem quem teve, aparece como não informado", () => {
     const custos = custosDaEmpresaNoMes([lancamento({ custo_de: "empresa", valor: 50 })], "2026-11-01");
     expect(custos.porPessoa).toEqual([{ rotulo: "Não informado", total: 50, lancamentos: 1 }]);
+  });
+});
+
+describe("temFolha", () => {
+  it("acha a folha nas cinco rubricas fixas", () => {
+    expect(temFolha(LISTA)).toBe(true);
+  });
+
+  it("plano próprio do cliente (Mão de obra › Salários): não acha — o cartão some, não mostra zero", () => {
+    const doPlano = [
+      lancamento({ rubrica: "Mão de obra", subconta: "Salários", rubrica_chave: "d_mao_de_obra.salarios", valor: 4200 }),
+      lancamento({ rubrica: "Mão de obra", subconta: "Encargos Sociais", rubrica_chave: "d_mao_de_obra.encargos_sociais", valor: 900 }),
+    ];
+    expect(temFolha(doPlano)).toBe(false);
+  });
+
+  it("folha lançada como custo da empresa não conta como folha da propriedade", () => {
+    expect(temFolha([lancamento({ rubrica_chave: "folha_salarios", custo_de: "empresa" })])).toBe(false);
   });
 });

@@ -8,6 +8,7 @@ import {
   folhaPorPropriedade,
   PARTES_DA_FOLHA,
   percentualDaParte,
+  temFolha,
   type ParteDaFolha,
 } from "@/features/alimentacoes/folha";
 import { rotuloDoMes, type LancamentoDoEscopo } from "@/features/alimentacoes/resumo";
@@ -64,6 +65,9 @@ export function FolhaDePagamento({
   porPropriedade?: boolean;
   className?: string;
 }) {
+  // Sem folha nas rubricas fixas (cliente com plano próprio): o cartão some,
+  // em vez de mostrar R$ 0,00 para quem tem mão de obra lançada no plano dele.
+  if (!temFolha(lancamentos)) return null;
   const doMes = folhaDoMes(lancamentos, mes);
   // Só os meses com folha (e o do cartão): nada de colunas vazias.
   const meses = folhaPorMes(lancamentos, mes);
