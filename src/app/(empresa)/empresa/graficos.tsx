@@ -3,7 +3,14 @@ import { BarChart3, ClipboardList, PieChart, Users } from "lucide-react";
 
 import { CabecalhoDeCard } from "@/components/cabecalho-de-card";
 import { Rosca, type Fatia } from "@/components/rosca";
-import { entradas, rotuloDoMes, saidas, totaisPorRubrica, type LancamentoDoEscopo } from "@/features/alimentacoes/resumo";
+import {
+  entradas,
+  principaisEOutras,
+  rotuloDoMes,
+  saidas,
+  totaisPorRubrica,
+  type LancamentoDoEscopo,
+} from "@/features/alimentacoes/resumo";
 import { ROTULO_DO_GRUPO, type Contagem, type GrupoDePedido, type ValorDoMes } from "@/features/empresa/painel";
 import { formatarReais } from "@/features/financeiro/painel";
 import { cn } from "@/lib/utils";
@@ -25,9 +32,11 @@ const COR_SAIDA = "#c2410c";
  * "Outras". NÃO reusam as cores do cartão da folha (azuis, ciano, âmbar,
  * violeta — folha-de-pagamento.tsx), que fica na mesma página: azul ali é
  * "Salários", e não pode ser outra coisa aqui (teste de 2026-12-06).
- * Saídas: verde-água, rosa, marrom, fúcsia — 5.5, 6.0, 9.7 e 6.4 no branco.
+ * Saídas: verde-água, rosa, marrom, fúcsia, vermelho, grafite, ferrugem e
+ * oliva — todas acima de 5:1 no branco. Oito: são as 8 maiores rubricas, o
+ * resto vira "Outras" (plano com 32 contas, roadmap Bica).
  */
-const CORES = ["#0f766e", "#be185d", "#78350f", "#a21caf"];
+const CORES = ["#0f766e", "#be185d", "#78350f", "#a21caf", "#b91c1c", "#1f2937", "#9a3412", "#4d7c0f"];
 /** Entradas (venda de gado, de grãos): verdes — 5.0, 7.7 e 7.4 no branco. */
 const CORES_ENTRADA = ["#15803d", "#065f46", "#3f6212"];
 const COR_OUTRAS = "#6b7280";
@@ -138,10 +147,11 @@ export function RubricasDoMes({
       l.rubrica_chave.startsWith("folha_") ? { ...l, rubrica: "Folha de pagamento" } : l,
     ),
   );
-  const principais = rubricas.slice(0, cores.length);
-  const resto = rubricas.slice(cores.length).reduce((s, r) => s + r.total, 0);
-  const fatias: Fatia[] = principais.map((r, i) => ({ chave: r.rubrica, rotulo: r.rubrica, valor: r.total, cor: cores[i] }));
-  if (resto > 0) fatias.push({ chave: "outras", rotulo: "Outras", valor: resto, cor: COR_OUTRAS });
+  const { principais, outras } = principaisEOutras(rubricas, cores.length);
+  const fatias: Fatia[] = principais.map((r, i) => ({ chave: r.rubrica, rotulo: r.rubrica, valor: r.total, cor: cores[i] ?? COR_OUTRAS }));
+  if (outras && outras.total > 0) {
+    fatias.push({ chave: "outras", rotulo: `Outras (${outras.rubricas})`, valor: outras.total, cor: COR_OUTRAS });
+  }
   const total = rubricas.reduce((s, r) => s + r.total, 0);
   const id = ehEntrada ? "de-onde-veio" : "para-onde-foi";
 

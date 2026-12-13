@@ -2,7 +2,14 @@ import { ArrowDownLeft, ArrowUpRight, Scale } from "lucide-react";
 
 import { BarraProgresso } from "@/components/barra-progresso";
 import { CartaoNumero } from "@/components/cartao-numero";
-import { balanco, rotuloDoMes, total, totaisPorRubrica, type LancamentoDoEscopo } from "@/features/alimentacoes/resumo";
+import {
+  balanco,
+  principaisEOutras,
+  rotuloDoMes,
+  total,
+  totaisPorRubrica,
+  type LancamentoDoEscopo,
+} from "@/features/alimentacoes/resumo";
 import { formatarReais } from "@/features/financeiro/painel";
 import { cn } from "@/lib/utils";
 
@@ -72,7 +79,10 @@ export function PorRubrica({
   comoSecao?: boolean;
 }) {
   const soma = total(lancamentos);
-  const rubricas = totaisPorRubrica(lancamentos);
+  // As 8 maiores e o resto em "Outras": com o plano de 32 contas, a lista
+  // inteira empurra o resto da tela para baixo.
+  const { principais, outras } = principaisEOutras(totaisPorRubrica(lancamentos));
+  const rubricas = outras ? [...principais, { ...outras, rubrica: `Outras (${outras.rubricas} contas)` }] : principais;
   const lista =
     rubricas.length === 0 ? (
       <p className="text-sm text-texto-suave">{vazio}</p>

@@ -5,6 +5,7 @@ import {
   competencias,
   doMes,
   mesMaisRecente,
+  principaisEOutras,
   rotuloDoMes,
   total,
   totaisPorMes,
@@ -86,5 +87,24 @@ describe("mês padrão", () => {
 
   it("sem lançamento, nenhum mês", () => {
     expect(mesMaisRecente([])).toBeUndefined();
+  });
+});
+
+describe("principaisEOutras", () => {
+  const rubricas = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ rubrica: `R${i + 1}`, total: (n - i) * 10.1, lancamentos: 1 }));
+
+  it("32 rubricas: as 8 maiores e o resto somado em Outras", () => {
+    const { principais, outras } = principaisEOutras(rubricas(32));
+    expect(principais.map((r) => r.rubrica)).toEqual(["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"]);
+    expect(outras).toMatchObject({ rubrica: "Outras", rubricas: 24, lancamentos: 24 });
+    // 10,1 × (24 + 23 + … + 1) = 10,1 × 300, sem erro de ponto flutuante.
+    expect(outras!.total).toBe(3030);
+  });
+
+  it("até 9: nenhuma Outras (uma Outras de uma rubrica só esconderia o nome dela)", () => {
+    expect(principaisEOutras(rubricas(9)).outras).toBeNull();
+    expect(principaisEOutras(rubricas(9)).principais).toHaveLength(9);
+    expect(principaisEOutras(rubricas(10)).outras).toMatchObject({ rubricas: 2 });
   });
 });

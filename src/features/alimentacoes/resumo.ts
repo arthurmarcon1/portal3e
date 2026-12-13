@@ -68,6 +68,31 @@ export function totaisPorRubrica(lancamentos: readonly LancamentoDoEscopo[]): To
   return [...mapa.values()].sort((a, b) => b.total - a.total || a.rubrica.localeCompare(b.rubrica, "pt-BR"));
 }
 
+/** Quantas rubricas um gráfico mostra antes de juntar o resto em "Outras". */
+export const RUBRICAS_NO_GRAFICO = 8;
+
+/**
+ * As `quantas` maiores e o resto somado — 32 rubricas numa rosca não se leem.
+ * `outras` é nulo quando não sobra nada (nunca uma fatia "Outras" de uma só:
+ * nesse caso ela aparece com o próprio nome).
+ */
+export function principaisEOutras(
+  rubricas: readonly TotalPorRubrica[],
+  quantas = RUBRICAS_NO_GRAFICO,
+): { principais: TotalPorRubrica[]; outras: (TotalPorRubrica & { rubricas: number }) | null } {
+  if (rubricas.length <= quantas + 1) return { principais: [...rubricas], outras: null };
+  const resto = rubricas.slice(quantas);
+  return {
+    principais: rubricas.slice(0, quantas),
+    outras: {
+      rubrica: "Outras",
+      total: resto.reduce((s, r) => somar(s, r.total), 0),
+      lancamentos: resto.reduce((s, r) => s + r.lancamentos, 0),
+      rubricas: resto.length,
+    },
+  };
+}
+
 export type TotalPorMes = { competencia: string; total: number };
 
 /** Soma por competência, do mês mais recente para o mais antigo. */
