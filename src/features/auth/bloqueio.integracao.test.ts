@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { LIMITE_FALHAS } from "@/lib/auth/bloqueio";
 import { chaveDoLogin } from "@/lib/auth/tentativas";
 import type { Database } from "@/lib/supabase/types";
+import { senhaDe } from "../../../tests/senhas";
 
 /**
  * Bloqueio de login por tentativas, contra o banco de verdade.
@@ -40,7 +41,6 @@ vi.mock("next/navigation", () => ({
 }));
 
 const ORG = "1fac8b3c-4860-5606-836b-ca4c8dd420d0";
-const SENHA = "portal3e2026";
 
 /** CPF válido, fora da faixa do seed e sem cadastro nenhum. */
 const CPF_SEM_CADASTRO = "09000000157";
@@ -223,7 +223,7 @@ describe("bloqueio por tentativas", () => {
   it("durante o bloqueio, nem a senha certa entra", async () => {
     await semearFalhas(FINANCEIRO.email, LIMITE_FALHAS);
 
-    const resultado = await entrar(FINANCEIRO.email, SENHA);
+    const resultado = await entrar(FINANCEIRO.email, senhaDe(FINANCEIRO.email));
 
     expect(resultado).toMatchObject({ ok: false, erro: expect.stringContaining("bloqueado") });
     expect(chamadasAoAuth).toBe(0);
@@ -248,7 +248,7 @@ describe("bloqueio por tentativas", () => {
   it("falhas fora da janela não bloqueiam, e o login grava a chave que zera a contagem", async () => {
     await semearFalhas(FINANCEIRO.email, LIMITE_FALHAS, 60);
 
-    const resultado = await entrar(FINANCEIRO.email, SENHA);
+    const resultado = await entrar(FINANCEIRO.email, senhaDe(FINANCEIRO.email));
     expect(resultado).toEqual({ redirecionou: "/admin" });
 
     const eventos = await eventosDa(FINANCEIRO.email);

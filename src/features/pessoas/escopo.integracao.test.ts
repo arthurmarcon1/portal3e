@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/lib/supabase/types";
 
 import { devolverEscopos, trocarEscopo } from "../../../tests/rls/apoio";
+import { senhaDe } from "../../../tests/senhas";
 
 /**
  * Pessoa sem alocação × escopo (migração 0007).
@@ -22,7 +23,6 @@ import { devolverEscopos, trocarEscopo } from "../../../tests/rls/apoio";
  * pelo client anônimo, porque quem precisa responder é a RLS.
  */
 
-const SENHA = "portal3e2026";
 const ORG = "1fac8b3c-4860-5606-836b-ca4c8dd420d0";
 
 /** RH/DP: tem `pessoas:editar` na matriz de docs/02. */
@@ -45,7 +45,7 @@ async function como(email: string): Promise<SupabaseClient<Database>> {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     { auth: { persistSession: false } },
   );
-  const { error } = await cliente.auth.signInWithPassword({ email, password: SENHA });
+  const { error } = await cliente.auth.signInWithPassword({ email, password: senhaDe(email) });
   if (error) throw new Error(`não foi possível autenticar ${email}: ${error.message}`);
   return cliente;
 }

@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Database } from "@/lib/supabase/types";
+import { senhaDe } from "../../../tests/senhas";
 
 /**
  * Teste das guardas de permissão contra o Supabase de verdade.
@@ -28,7 +29,6 @@ vi.mock("next/navigation", () => ({
 }));
 
 // Personas do seed. Senha única, documentada em supabase/seed.sql.
-const SENHA = "portal3e2026";
 const PERSONAS = {
   adminGeral: "admin_geral@3e.com.br",
   rhDp: "rh_dp@3e.com.br",
@@ -54,7 +54,7 @@ function novoCliente(): SupabaseClient<Database> {
 beforeAll(async () => {
   for (const email of Object.values(PERSONAS)) {
     const cliente = novoCliente();
-    const { error } = await cliente.auth.signInWithPassword({ email, password: SENHA });
+    const { error } = await cliente.auth.signInWithPassword({ email, password: senhaDe(email) });
     if (error) {
       throw new Error(`não foi possível autenticar ${email}: ${error.message}`);
     }

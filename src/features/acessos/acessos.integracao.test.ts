@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/lib/supabase/types";
 
 import { apagarAuditoriaDoArquivo, marcarAuditoria } from "../../../tests/rls/apoio";
+import { senhaDe } from "../../../tests/senhas";
 
 /**
  * Administração de acesso (F2.1), contra o banco de verdade.
@@ -35,7 +36,6 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const SENHA = "portal3e2026";
 /** Perfil SST do seed: poucas permissões, e nenhum outro teste depende dele. */
 const PERFIL_SST = "840c335b-3dc4-59a9-8db6-29617ed44acb";
 
@@ -63,7 +63,7 @@ function novoCliente(): SupabaseClient<Database> {
 /** Liga as actions à persona pedida, com os módulos zerados. */
 async function actionsComo(email: string) {
   const cliente = novoCliente();
-  const { error } = await cliente.auth.signInWithPassword({ email, password: SENHA });
+  const { error } = await cliente.auth.signInWithPassword({ email, password: senhaDe(email) });
   if (error) throw new Error(`não foi possível autenticar ${email}: ${error.message}`);
 
   estado.cliente = cliente;

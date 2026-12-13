@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/lib/supabase/types";
 
 import { lerFiltros, POR_PAGINA } from "./filtros";
+import { senhaDe } from "../../../tests/senhas";
 
 /**
  * Trilha de auditoria (F2.2), contra o banco de verdade.
@@ -34,7 +35,6 @@ vi.mock("next/navigation", () => ({
 }));
 
 const ORG = "1fac8b3c-4860-5606-836b-ca4c8dd420d0";
-const SENHA = "portal3e2026";
 const ENTIDADE = `teste_trilha_${Date.now()}`;
 const SEMEADOS = POR_PAGINA + 1;
 
@@ -68,7 +68,7 @@ beforeAll(async () => {
   // Um login por persona para o arquivo inteiro (limite de sign-in do Auth).
   for (const email of Object.values(PERSONAS)) {
     const cliente = createClient<Database>(url, anon, { auth: { persistSession: false } });
-    const { error } = await cliente.auth.signInWithPassword({ email, password: SENHA });
+    const { error } = await cliente.auth.signInWithPassword({ email, password: senhaDe(email) });
     if (error) throw new Error(`não foi possível autenticar ${email}: ${error.message}`);
     clientes.set(email, cliente);
   }

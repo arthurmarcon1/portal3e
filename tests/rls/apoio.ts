@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/supabase/types";
+import { SENHA_DO_SEED, senhaDe } from "../senhas";
 
 /**
  * Apoio dos testes de RLS (F2.3).
@@ -21,9 +22,10 @@ import type { Database } from "@/lib/supabase/types";
 export type Cliente = SupabaseClient<Database>;
 
 export const ORG = "1fac8b3c-4860-5606-836b-ca4c8dd420d0";
-export const SENHA = "portal3e2026";
+/** Senha das contas que o próprio teste cria. */
+export const SENHA = SENHA_DO_SEED;
 
-/** Personas do seed (supabase/seed.sql). Senha única: `SENHA`. */
+/** Personas do seed (supabase/seed.sql). Senha: `senhaDe()` (tests/senhas.ts). */
 export const PERSONAS = {
   adminGeral: { email: "admin_geral@3e.com.br", id: "460759de-e5a3-5bf7-92ad-41ca4ac4f9a6" },
   /** pessoas:V C E R · documentos:V C E R · categorias medico, folha, pessoal, jornada. */
@@ -85,7 +87,7 @@ export function clienteDeFixture(): Cliente {
 const sessoes = new Map<string, Cliente>();
 
 /** Client anônimo autenticado — a resposta que ele recebe é a da RLS. */
-export async function como(email: string, senha = SENHA): Promise<Cliente> {
+export async function como(email: string, senha = senhaDe(email)): Promise<Cliente> {
   const existente = sessoes.get(email);
   if (existente) return existente;
 

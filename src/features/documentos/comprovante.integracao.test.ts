@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Database } from "@/lib/supabase/types";
+import { senhaDe } from "../../../tests/senhas";
 
 /**
  * Comprovante em PDF (F3.5), pela rota de verdade, contra o banco de verdade.
@@ -35,7 +36,6 @@ vi.mock("next/navigation", () => ({
 
 type Cliente = SupabaseClient<Database>;
 
-const SENHA = "portal3e2026";
 const ORG = "1fac8b3c-4860-5606-836b-ca4c8dd420d0";
 const MARIA = "9af9c3c1-a1a7-5dd1-99a4-49cd1d80355c";
 const EMAILS = {
@@ -73,7 +73,7 @@ async function como(email: string): Promise<Cliente> {
   if (existente) return existente;
   const { url, anon } = ambiente();
   const cliente = createClient<Database>(url, anon, { auth: { persistSession: false } });
-  const { error } = await cliente.auth.signInWithPassword({ email, password: SENHA });
+  const { error } = await cliente.auth.signInWithPassword({ email, password: senhaDe(email) });
   if (error) throw new Error(`não foi possível autenticar ${email}: ${error.message}`);
   clientes.set(email, cliente);
   return cliente;

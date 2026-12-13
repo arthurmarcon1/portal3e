@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/lib/supabase/types";
 
 import { apagarAuditoriaDoArquivo, marcarAuditoria } from "../../../tests/rls/apoio";
+import { senhaDe } from "../../../tests/senhas";
 
 /**
  * Solicitações (F4.2), pelas Server Actions reais e pela RLS da 0020.
@@ -36,7 +37,6 @@ vi.mock("next/navigation", () => ({
 
 type Cliente = SupabaseClient<Database>;
 
-const SENHA = "portal3e2026";
 const ORG = "1fac8b3c-4860-5606-836b-ca4c8dd420d0";
 const EMAILS = {
   maria: "01000791998@func.3e.portal3e",
@@ -74,7 +74,7 @@ async function como(email: string): Promise<Cliente> {
   if (existente) return existente;
   const { url, anon } = ambiente();
   const cliente = createClient<Database>(url, anon, { auth: { persistSession: false } });
-  const { error } = await cliente.auth.signInWithPassword({ email, password: SENHA });
+  const { error } = await cliente.auth.signInWithPassword({ email, password: senhaDe(email) });
   if (error) throw new Error(`não foi possível autenticar ${email}: ${error.message}`);
   clientes.set(email, cliente);
   return cliente;

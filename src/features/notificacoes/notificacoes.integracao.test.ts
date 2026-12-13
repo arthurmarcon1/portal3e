@@ -5,6 +5,7 @@ import type { Mensagem } from "@/lib/email";
 import type { Database } from "@/lib/supabase/types";
 
 import { enviarPendentes, gerarAvisosDePrazo } from "./envio";
+import { senhaDe } from "../../../tests/senhas";
 
 /**
  * Notificações (F4.3) contra o banco de verdade.
@@ -26,7 +27,6 @@ import { enviarPendentes, gerarAvisosDePrazo } from "./envio";
 
 type Cliente = SupabaseClient<Database>;
 
-const SENHA = "portal3e2026";
 const ORG = "1fac8b3c-4860-5606-836b-ca4c8dd420d0";
 const MARIA = { usuarioId: "2c739684-5dce-5ac4-a8f5-4bccfd9150e2", pessoaId: "9af9c3c1-a1a7-5dd1-99a4-49cd1d80355c" };
 const JOAO = { usuarioId: "d291f5ba-25c3-5319-84a5-fdb824f00b8c", pessoaId: "8605334e-658a-5360-a78a-79e3ff3736e8" };
@@ -183,7 +183,7 @@ describe("o banco cria os avisos", () => {
 
     const { url, anon } = ambiente();
     const rh = createClient<Database>(url, anon, { auth: { persistSession: false } });
-    await rh.auth.signInWithPassword({ email: RH.email, password: SENHA });
+    await rh.auth.signInWithPassword({ email: RH.email, password: senhaDe(RH.email) });
 
     // Comentário visível + pedido ao solicitante no mesmo gesto: UM e-mail (freio de 5 min).
     await rh.from("solicitacao_eventos").insert({ solicitacao_id: sol!.id, usuario_id: RH.id, tipo: "comentario", conteudo: "Qual o período?", interno: false });
@@ -193,7 +193,7 @@ describe("o banco cria os avisos", () => {
     await rh.from("solicitacao_eventos").insert({ solicitacao_id: sol!.id, usuario_id: RH.id, tipo: "comentario", conteudo: "nota", interno: true });
 
     const maria = createClient<Database>(url, anon, { auth: { persistSession: false } });
-    await maria.auth.signInWithPassword({ email: "01000791998@func.3e.portal3e", password: SENHA });
+    await maria.auth.signInWithPassword({ email: "01000791998@func.3e.portal3e", password: senhaDe("01000791998@func.3e.portal3e") });
     await maria.rpc("responder_solicitacao", { p_solicitacao: sol!.id, p_texto: "De 10 a 20 de novembro." });
 
     await rh.from("solicitacoes").update({ status: "concluida" }).eq("id", sol!.id);

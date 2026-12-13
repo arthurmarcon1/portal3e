@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/lib/supabase/types";
 
 import { apagarAuditoriaDoArquivo, marcarAuditoria } from "../../../tests/rls/apoio";
+import { senhaDe } from "../../../tests/senhas";
 
 /**
  * Publicação de espelhos em lote (F4.1), pelas Server Actions reais, contra
@@ -38,7 +39,6 @@ vi.mock("next/navigation", () => ({
 
 type Cliente = SupabaseClient<Database>;
 
-const SENHA = "portal3e2026";
 const ORG = "1fac8b3c-4860-5606-836b-ca4c8dd420d0";
 const EMAILS = { rhDp: "rh_dp@3e.com.br", contratos: "contratos@3e.com.br" } as const;
 const MARIA = { pessoaId: "9af9c3c1-a1a7-5dd1-99a4-49cd1d80355c", usuarioId: "2c739684-5dce-5ac4-a8f5-4bccfd9150e2" };
@@ -72,7 +72,7 @@ async function actionsComo(email: string) {
   if (!cliente) {
     const { url, anon } = ambiente();
     cliente = createClient<Database>(url, anon, { auth: { persistSession: false } });
-    const { error } = await cliente.auth.signInWithPassword({ email, password: SENHA });
+    const { error } = await cliente.auth.signInWithPassword({ email, password: senhaDe(email) });
     if (error) throw new Error(`não foi possível autenticar ${email}: ${error.message}`);
     clientes.set(email, cliente);
   }

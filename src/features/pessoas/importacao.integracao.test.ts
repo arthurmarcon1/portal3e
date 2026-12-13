@@ -5,6 +5,7 @@ import { gerarModeloXlsx, lerPlanilha } from "@/lib/planilha";
 import type { Database } from "@/lib/supabase/types";
 
 import { analisarPlanilha, COLUNAS, type Catalogo } from "./importacao";
+import { senhaDe } from "../../../tests/senhas";
 
 /**
  * Importação de ponta a ponta, contra o Supabase de verdade.
@@ -27,7 +28,6 @@ import { analisarPlanilha, COLUNAS, type Catalogo } from "./importacao";
  * conferir que não estão em seed.sql.
  */
 
-const SENHA = "portal3e2026";
 
 /** Fora da faixa do seed (que vai de 01000791998 a 01023757044). */
 const CPFS_DE_TESTE = ["01024548971", "01025340890"] as const;
@@ -78,7 +78,7 @@ beforeAll(async () => {
   rh = createClient<Database>(url, anon, { auth: { persistSession: false } });
   const { error } = await rh.auth.signInWithPassword({
     email: "rh_dp@3e.com.br",
-    password: SENHA,
+    password: senhaDe("rh_dp@3e.com.br"),
   });
   if (error) throw new Error(`não foi possível autenticar rh_dp: ${error.message}`);
 
@@ -188,7 +188,7 @@ describe("importar_pessoas (transação)", () => {
     );
     await fiscal.auth.signInWithPassword({
       email: "fiscal@hsaolucas.com.br",
-      password: SENHA,
+      password: senhaDe("fiscal@hsaolucas.com.br"),
     });
 
     const { error } = await fiscal.rpc("importar_pessoas", {

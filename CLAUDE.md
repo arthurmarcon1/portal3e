@@ -111,6 +111,10 @@ Outras regras da suíte:
   ele, uma tabela vazia passa por segregação.
 - **Um login por persona por arquivo.** O Auth limita sign-in a 30 por 5 minutos por
   IP, e a suíte inteira divide esse limite; `tests/rls/apoio.ts` guarda a sessão.
+- **Senha de persona só por `senhaDe(email)`** (`tests/senhas.ts`). No local é a do
+  seed; no dev da nuvem cada conta tem a sua (higiene de 2026-12-13), num arquivo fora
+  do git apontado por `PORTAL3E_SENHAS`. Senha escrita no teste funciona no CI e quebra
+  contra a nuvem — e login que falha calado faz o teste rodar como anônimo.
 
 ---
 
