@@ -17,8 +17,12 @@ export type ValorDoMes = { competencia: string; entradas: number; saidas: number
  * Mês sem nada não entra: uma janela fixa com metade das colunas vazias só
  * empurra o dado para o canto (teste de 2026-12-06). O rótulo de cada mês
  * diz qual é, então um buraco no meio não engana ninguém.
+ *
+ * Doze: o ano inteiro de um livro caixa (a Bica vai de janeiro a novembro).
+ * As barras são deitadas, uma linha por mês, então mais meses alongam o
+ * cartão para baixo em vez de espremer as colunas e cortar rótulo.
  */
-export function lancadoPorMes(lancamentos: readonly LancamentoDoEscopo[], quantos = 6): ValorDoMes[] {
+export function lancadoPorMes(lancamentos: readonly LancamentoDoEscopo[], quantos = 12): ValorDoMes[] {
   const somas = new Map<string, { entradas: number; saidas: number }>();
   for (const l of lancamentos) {
     const atual = somas.get(l.competencia) ?? { entradas: 0, saidas: 0 };

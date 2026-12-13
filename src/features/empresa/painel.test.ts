@@ -36,6 +36,12 @@ describe("lancadoPorMes", () => {
     ]);
   });
 
+  it("o padrão cobre o ano: 11 meses de livro caixa aparecem todos", () => {
+    const onze = Array.from({ length: 11 }, (_, i) => lancamento(`2026-${String(i + 1).padStart(2, "0")}-01`, 1));
+    expect(lancadoPorMes(onze)).toHaveLength(11);
+    expect(lancadoPorMes(onze)[0].competencia).toBe("2026-01-01");
+  });
+
   it("guarda os mais recentes quando passa do limite, e atravessa o ano", () => {
     const lista = ["2026-10-01", "2026-11-01", "2026-12-01", "2027-01-01"].map((m) => lancamento(m, 1));
     expect(lancadoPorMes(lista, 2).map((m) => m.competencia)).toEqual(["2026-12-01", "2027-01-01"]);
