@@ -4,6 +4,7 @@ import {
   balanco,
   competencias,
   doMes,
+  mesMaisRecente,
   rotuloDoMes,
   total,
   totaisPorMes,
@@ -70,5 +71,20 @@ describe("resumo dos lançamentos do Conecta", () => {
 
   it("escreve o mês por extenso", () => {
     expect(rotuloDoMes("2026-11-01")).toBe("novembro de 2026");
+  });
+});
+
+describe("mês padrão", () => {
+  it("é o mais recente COM lançamento — planilha que vai até novembro não abre em dezembro zerada", () => {
+    const ls = [
+      lancamento({ competencia: "2026-01-01" }),
+      lancamento({ competencia: "2026-11-01" }),
+      lancamento({ competencia: "2026-06-01" }),
+    ];
+    expect(mesMaisRecente(ls)).toBe("2026-11-01");
+  });
+
+  it("sem lançamento, nenhum mês", () => {
+    expect(mesMaisRecente([])).toBeUndefined();
   });
 });

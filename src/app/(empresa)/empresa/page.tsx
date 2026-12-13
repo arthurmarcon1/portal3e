@@ -7,7 +7,7 @@ import { CartoesDoBalanco, classeDoResultado, notaDoResultado } from "@/componen
 import { CustosDaEmpresa, FolhaDePagamento } from "@/components/conecta/folha-de-pagamento";
 import { lancamentosDoEscopo } from "@/features/alimentacoes/do-escopo";
 import { daPropriedade } from "@/features/alimentacoes/folha";
-import { balanco, competencias, doMes } from "@/features/alimentacoes/resumo";
+import { balanco, doMes, mesMaisRecente, rotuloDoMes } from "@/features/alimentacoes/resumo";
 import { totalDePessoas } from "@/features/contratante/quadro";
 import { lancadoPorMes, pedidosPorGrupo, quadroPorFuncao } from "@/features/empresa/painel";
 import { pedidosDaEmpresa, propriedadesDaEmpresa, quadroDaEmpresa } from "@/features/empresa/queries";
@@ -42,10 +42,11 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
     vePedidos ? pedidosDaEmpresa() : null,
   ]);
 
-  const mes = lancamentos ? competencias(lancamentos)[0] : undefined;
   // O movimento da propriedade não soma o custo da empresa para atendê-la:
   // esse tem o cartão próprio (0037, docs/06).
   const movimento = lancamentos ? daPropriedade(lancamentos) : null;
+  // Abre no mês mais recente COM movimento, nunca no mês corrente.
+  const mes = (movimento && mesMaisRecente(movimento)) ?? (lancamentos ? mesMaisRecente(lancamentos) : undefined);
   const doMesAtual = movimento && mes ? doMes(movimento, mes) : [];
   const clientes = new Set((propriedades ?? []).map((p) => p.cliente)).size;
   const emAndamento = (pedidos ?? []).filter((p) => EM_ANDAMENTO.has(p.situacao)).length;
@@ -110,7 +111,11 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
           ) : (
             <ul className="mt-3 grid gap-3 sm:grid-cols-2">
               {propriedades.map((p) => {
-                const doMesDela = balanco(doMesAtual.filter((l) => l.unidade_id === p.id));
+                // Cada propriedade no SEU mês mais recente: um contrato que vai até
+                // novembro não aparece zerado porque outro já lançou dezembro.
+                const movimentoDela = (movimento ?? []).filter((l) => l.unidade_id === p.id);
+                const mesDela = mesMaisRecente(movimentoDela) ?? mes;
+                const doMesDela = balanco(mesDela ? doMes(movimentoDela, mesDela) : []);
                 const pessoas = (quadro ?? []).filter((q) => q.unidade_id === p.id).length;
                 const corpo = (
                   <>
@@ -122,7 +127,9 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
                     {/* O resultado da propriedade, no padrão do cartão Resultado do topo. */}
                     {lancamentos ? (
                       <span className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-borda pt-3">
-                        <span className="text-sm text-texto-suave">Resultado do mês</span>
+                        <span className="text-sm text-texto-suave">
+                          {mesDela && mesDela !== mes ? `Resultado de ${rotuloDoMes(mesDela)}` : "Resultado do mês"}
+                        </span>
                         <span className="text-right">
                           <span
                             className={cn(
@@ -150,7 +157,7 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
                   <li key={`${p.contrato_id}:${p.id}`}>
                     {lancamentos ? (
                       <Link
-                        href={`/empresa/lancamentos?propriedade=${p.id}`}
+                        href={`/empresa/lancamentos?propriedade=${p.id}${mesDela ? `&mes=${mesDela}` : ""}`}
                         className="superficie block p-4 hover:bg-fundo-hover"
                       >
                         {corpo}

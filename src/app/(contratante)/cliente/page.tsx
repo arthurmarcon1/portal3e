@@ -7,7 +7,7 @@ import { BarraProgresso } from "@/components/barra-progresso";
 import { CartoesDoBalanco, PorRubrica } from "@/components/conecta/balanco-do-mes";
 import { FolhaDePagamento } from "@/components/conecta/folha-de-pagamento";
 import { lancamentosDoEscopo } from "@/features/alimentacoes/do-escopo";
-import { competencias, doMes, entradas, rotuloDoMes, saidas } from "@/features/alimentacoes/resumo";
+import { doMes, entradas, mesMaisRecente, rotuloDoMes, saidas } from "@/features/alimentacoes/resumo";
 import {
   pendenciasDeCiencia,
   quadroDoContratante,
@@ -43,7 +43,8 @@ export default paginaProtegida(
       veDocumentos ? pendenciasDeCiencia() : null,
       veSolicitacoes ? solicitacoesAbertas(usuario.id) : null,
     ]);
-    const mes = lancamentos ? competencias(lancamentos)[0] : undefined;
+    // O mês mais recente COM lançamento, nunca o corrente.
+    const mes = lancamentos ? mesMaisRecente(lancamentos) : undefined;
     const doMesAtual = lancamentos && mes ? doMes(lancamentos, mes) : [];
 
     return (

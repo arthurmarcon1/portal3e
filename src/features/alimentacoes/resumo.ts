@@ -79,6 +79,14 @@ export function totaisPorMes(lancamentos: readonly LancamentoDoEscopo[]): TotalP
     .sort((a, b) => b.competencia.localeCompare(a.competencia));
 }
 
+/**
+ * O mês que a tela abre: o mais recente COM lançamento — nunca o mês corrente.
+ * Planilha que vai até novembro, aberta em dezembro, mostraria tudo zerado.
+ */
+export function mesMaisRecente(lancamentos: readonly LancamentoDoEscopo[]): string | undefined {
+  return competencias(lancamentos)[0];
+}
+
 /** Competências presentes, da mais recente para a mais antiga. */
 export function competencias(lancamentos: readonly LancamentoDoEscopo[]): string[] {
   return [...new Set(lancamentos.map((l) => l.competencia))].sort((a, b) => b.localeCompare(a));
