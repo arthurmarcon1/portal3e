@@ -46,6 +46,9 @@ por definição, então isso é uso legítimo, não gambiarra.
 - **Nunca importe dado real de funcionário em nenhum dos dois.** Nem para "testar a
   importação da F1.3", nem uma planilha reduzida. Sem quadro real, sem CPF real,
   sem espelho real.
+  **Única exceção:** o livro caixa da Bica no dev, com a mão de obra anonimizada pelo
+  script de importação (decisão do gestor, 2026-12-14; docs/06, "Livro caixa da
+  fazenda"). Não estende a nenhum outro dado nem à produção.
 - Mexer no seed muda o que os testes veem: as personas de `supabase/seed.sql` são
   fixture da suíte inteira.
 - **Produção será um projeto Supabase novo, criado na F3**, com as migrações

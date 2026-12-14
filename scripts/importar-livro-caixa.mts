@@ -12,27 +12,33 @@
  *                totais antes de gravar.
  *
  * **Sem `--gravar`, só simula**: lê a planilha e imprime o relatório — nada
- * sai da máquina. Para gravar:
+ * sai da máquina. Para gravar (SÓ no projeto dev, decisão de 2026-12-14):
  *
- *   PROD_DB="postgresql://postgres.<ref>:…@…pooler.supabase.com:5432/postgres" \
  *   npm run livro-caixa:importar -- lancamentos --planilha="…" --gravar \
- *     --projeto=<ref> --contratante=<uuid> --contrato=<uuid> --usuario=<uuid> \
+ *     --dev-confirmado=<SUPABASE_PROJECT_REF do .env.local> \
+ *     --mapa="<arquivo FORA do repositório>.json" \
+ *     --contratante=<uuid> --contrato=<uuid> --usuario=<uuid> \
  *     --propriedade-BC=<uuid da unidade> --propriedade-SGF-INV=<uuid da unidade> \
- *     --conferido=<resultado limpo em reais, ex. -1234.56>
+ *     --conferido=<resultado do Portal em reais, ex. -1234.56>
  *
  * Guardas da gravação, todas antes de tocar em qualquer coisa:
  *
  * 1. **A planilha não entra no git**: caminho por parâmetro; recusa planilha
  *    dentro do repositório que o git não ignore.
- * 2. **Alvo só por `PROD_DB`** (Session pooler, docs/08), nunca pelo link do
- *    repositório nem por `.env.local`.
- * 3. **Projeto confirmado**: o ref de `PROD_DB` tem de ser o `--projeto`, e
- *    NÃO pode ser o `SUPABASE_PROJECT_REF` de `.env.local` — o dev, que serve
- *    a demonstração pública.
+ * 2. **Mão de obra anonimizada antes de tudo**: logo depois da leitura, cada
+ *    funcionário vira "Funcionário NN" (o mesmo nome, o mesmo rótulo) no
+ *    fornecedor e no referente. Valores, datas, contas e subcontas ficam
+ *    iguais. O mapa nome → rótulo vai para `--mapa`, fora do repositório,
+ *    chmod 600 — nunca para o banco nem para o git.
+ * 3. **Alvo só o dev**: `--dev-confirmado` tem de repetir o
+ *    `SUPABASE_PROJECT_REF` de `.env.local`; a URL vem do link do Supabase
+ *    (`supabase/.temp/pooler-url`) + `SUPABASE_DB_PASSWORD`. Recusa se
+ *    `PROD_DB` estiver exportada e recusa o ref da produção pelo nome.
  * 4. **Cliente, contrato, propriedades e usuário existem no alvo** e se
  *    pertencem; o script mostra os nomes antes de gravar.
- * 5. **Conferência**: com qualquer linha sem destino (problema), não grava. E
- *    `--conferido` tem de ser o resultado limpo que a simulação mostrou —
+ * 5. **Conferência**: com qualquer linha sem destino (problema), não grava; a
+ *    conta tem de fechar (Portal + de fora = movimentos limpos). E
+ *    `--conferido` tem de ser o resultado do Portal que a simulação mostrou —
  *    quem grava leu os totais. Nunca se ajusta nada para fechar a conta.
  * 6. **Idempotente**: `on conflict` em tudo, numa transação só. Rodar de novo
  *    não duplica.
@@ -51,13 +57,14 @@
  * Lógica de leitura (pura, testada): src/features/importacao-livro-caixa/.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import ExcelJS from "exceljs";
 
 import {
+  anonimizarMaoDeObra,
   chavesDeImportacao,
   classificarLancamentos,
   comparavel,
@@ -66,6 +73,7 @@ import {
   formaDaPlanilha,
   fornecedoresDistintos,
   lerAbaMensal,
+  parecePessoaFisica,
   texto,
   totaisDaPlanilha,
   unificarPlano,
@@ -82,8 +90,11 @@ const FIM = "\x1b[0m";
 
 /** A URL do banco tem a senha: nunca sai em mensagem nenhuma. */
 function semSegredo(textoLivre: string): string {
-  const banco = process.env.PROD_DB;
-  let limpo = banco ? textoLivre.split(banco).join("<PROD_DB>") : textoLivre;
+  let limpo = textoLivre;
+  const senha = process.env.SUPABASE_DB_PASSWORD;
+  for (const segredo of [process.env.PROD_DB, senha, senha && encodeURIComponent(senha)]) {
+    if (segredo) limpo = limpo.split(segredo).join("<segredo>");
+  }
   limpo = limpo.replace(/postgres(ql)?:\/\/[^\s"']+/g, "<url do banco>");
   return limpo.replace(/^npm notice.*$/gm, "").trim();
 }
@@ -168,6 +179,12 @@ for (const mes of MESES) {
   if (lida.lancamentos.length) saldos.push(...lida.saldosIniciais.map((s) => ({ ...s, aba: mes })));
 }
 
+// Nome de empregado não entra no Portal (decisão de 2026-12-14): antes de
+// qualquer outra coisa, a mão de obra vira "Funcionário NN".
+const ehMaoDeObra = (l: LancamentoLido) => /\bmao de obra\b/.test(comparavel(l.conta));
+const anonimo = anonimizarMaoDeObra(lancamentos, ehMaoDeObra);
+lancamentos.splice(0, lancamentos.length, ...(anonimo.lancamentos as (LancamentoLido & { aba: string })[]));
+
 const completo = completarComOLivro(doPlano, lancamentos);
 const { plano, chave: chaveDoFrete } = comSubconta(completo.plano, FRETE_ENTRE_PROPRIEDADES.destino, FRETE_ENTRE_PROPRIEDADES.nome);
 const fornecedores = fornecedoresDistintos(lancamentos);
@@ -211,11 +228,19 @@ if (doPlano.ilegiveis.length) {
 }
 p();
 p(`${FORTE}Fornecedores${FIM}: ${fornecedores.length} distintos (sem diferença de caixa) · ${FORTE}contas bancárias${FIM}: ${contasBancarias.join(", ")}`);
+p();
+p(`${FORTE}Mão de obra anonimizada${FIM}: ${anonimo.pessoas.length} empregado(s) → ${anonimo.pessoas.map((x) => `${x.rotulo} (${x.grafias.length} grafia${x.grafias.length > 1 ? "s" : ""})`).join(", ")}`);
+p(`  trocas: ${anonimo.trocas.fornecedor} fornecedor(es), ${anonimo.trocas.referente} referente(s); fora das contas de mão de obra: ${anonimo.trocas.foraDaMaoDeObra}`);
+const pessoasFisicas = fornecedores.filter((f) => parecePessoaFisica(f));
+p(`${FORTE}Pessoas físicas que ficam como fornecedor${FIM} (prestadores — conferir) (${pessoasFisicas.length})`);
+for (const f of pessoasFisicas) p(`  - ${f}`);
 
+let resultadoDoPortal = 0;
+let contaFechada = false;
 if (comando === "lancamentos") {
-  const t = totaisDaPlanilha(lancamentos);
+  const t = totaisDaPlanilha(lancamentos, tambemTransferencia);
   p();
-  p(`${FORTE}Conferência (colunas da planilha, regra do roadmap)${FIM}`);
+  p(`${FORTE}Conferência (colunas da planilha; transferência pela mesma regra da classificação)${FIM}`);
   p(`  entradas brutas   ${reais(t.entradasBrutas)}`);
   p(`  saídas brutas     ${reais(t.saidasBrutas)}`);
   p(`  transferências    ${reais(t.transferenciasEntrada)} entrada / ${reais(t.transferenciasSaida)} saída`);
@@ -235,6 +260,14 @@ if (comando === "lancamentos") {
   p(`${FORTE}O que entra no Portal${FIM} (com as decisões de docs/06)`);
   p(`  movimentos        ${c.movimentos.length}: ${reais(entram.entradas)} de entradas, ${reais(entram.saidas)} de saídas, resultado ${reais(entram.entradas - entram.saidas)}`);
   p(`  transferências    ${c.transferencias.length} (fora dos painéis)`);
+  const deFora = {
+    entradas: soma(c.semConta.filter((l) => l.entrada !== null).map((l) => ({ valor: l.entrada ?? 0 }))),
+    saidas: soma(c.semConta.filter((l) => l.entrada === null).map((l) => ({ valor: l.saida ?? 0 }))),
+  };
+  const fecha = entram.entradas + deFora.entradas === t.entradasLimpas && entram.saidas + deFora.saidas === t.saidasLimpas;
+  p(`  ${fecha ? VERDE : VERMELHO}conta fechada${FIM}     Portal + de fora = limpas da planilha: ${fecha ? "sim" : "NÃO"} (de fora: ${reais(deFora.entradas)} de entradas, ${reais(deFora.saidas)} de saídas)`);
+  resultadoDoPortal = entram.entradas - entram.saidas;
+  contaFechada = fecha;
   p(`  saldos de abertura ${saldos.length} (${[...new Set(saldos.map((s) => s.aba))].join(", ")})`);
   if (c.semConta.length) {
     p(`  ${AMARELO}de fora, sem conta${FIM} ${c.semConta.length} — classificar na planilha ou pela conferência:`);
@@ -259,18 +292,41 @@ if (args.gravar !== "true") {
 // ---------------------------------------------------------------------
 // Gravação — guardas 2 a 6
 // ---------------------------------------------------------------------
-const banco = process.env.PROD_DB;
-if (!banco) abortar("PROD_DB vazia.", "Exporte a URL do Session pooler do projeto alvo (docs/08).");
-const refDoBanco = banco.match(/postgres\.([a-z0-9]{20})[:@]/)?.[1] ?? banco.match(/db\.([a-z0-9]{20})\.supabase/)?.[1];
-if (!refDoBanco) abortar("Não reconheci o projeto em PROD_DB.");
-if (args.projeto !== refDoBanco) abortar("O projeto de PROD_DB não é o --projeto confirmado.", `PROD_DB: ${refDoBanco} · --projeto: ${args.projeto ?? "(vazio)"}`);
+// Alvo: SÓ o projeto dev (decisão do gestor, 2026-12-14 — a Bica entra no dev,
+// anonimizada, para a demonstração). Produção é recusada, sempre.
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+const DEV = process.env.SUPABASE_PROJECT_REF ?? "";
+if (!/^[a-z0-9]{20}$/.test(DEV)) abortar("SUPABASE_PROJECT_REF de .env.local vazio: não sei qual é o dev.");
+// Produção, recusada pelo nome também: se alguém apontar o .env.local para ela,
+// a confirmação acima passaria.
+const PRODUCAO = "khdfmxhkrrjfmpokgaqt";
+if (DEV === PRODUCAO) abortar("O .env.local aponta para a produção. Este script só grava no dev.");
+if (args["dev-confirmado"] !== DEV) {
+  abortar(
+    "Gravar exige confirmar o projeto dev no comando.",
+    `Passe --dev-confirmado=${DEV} (o SUPABASE_PROJECT_REF de .env.local). Qualquer outro projeto — produção — é recusado.`,
+  );
+}
+if (process.env.PROD_DB) abortar("PROD_DB está exportada neste terminal: produção é recusada. Feche o terminal ou faça unset PROD_DB.");
+const urlDoPooler = existsSync("supabase/.temp/pooler-url") ? readFileSync("supabase/.temp/pooler-url", "utf8").trim() : "";
+const senhaDoBanco = process.env.SUPABASE_DB_PASSWORD ?? "";
+if (!urlDoPooler.includes(`postgres.${DEV}@`) || !senhaDoBanco) {
+  abortar("O link do Supabase não é o dev, ou falta SUPABASE_DB_PASSWORD em .env.local.", "Rode supabase link --project-ref do dev.");
+}
+const banco = urlDoPooler.replace(`postgres.${DEV}@`, `postgres.${DEV}:${encodeURIComponent(senhaDoBanco)}@`);
+const refDoBanco = DEV;
 const ensaio = args.ensaio === "true";
 if (ensaio && !livro.getWorksheet("ENSAIO")) {
   abortar("--ensaio só com planilha sintética (com uma aba ENSAIO).", "Ensaio manda os dados ao banco, mesmo desfazendo no fim: dado real não vai.");
 }
-if (!ensaio && process.env.SUPABASE_PROJECT_REF && refDoBanco === process.env.SUPABASE_PROJECT_REF) {
-  abortar("PROD_DB aponta para o projeto dev de .env.local — ele serve a demonstração pública.", "Dado real de cliente não entra nele.");
+// O mapa nome → rótulo da mão de obra: fora do git, para poder desfazer.
+const mapa = args.mapa ? path.resolve(args.mapa) : "";
+if (!ensaio) {
+  if (!mapa) abortar("--mapa=<arquivo fora do repositório> é obrigatório: é onde fica quem é cada Funcionário NN.");
+  if (mapa.startsWith(process.cwd() + path.sep)) abortar("O mapa da anonimização não pode ficar dentro do repositório.");
+  writeFileSync(mapa, `${JSON.stringify({ planilha: absoluto, gerado_em: new Date().toISOString(), pessoas: anonimo.pessoas }, null, 2)}\n`, { mode: 0o600 });
+  chmodSync(mapa, 0o600);
+  process.stdout.write(`Mapa da anonimização: ${mapa}\n`);
 }
 
 const uuid = (nome: string) => {
@@ -297,11 +353,11 @@ let usuario = "";
 const unidadePorPropriedade = new Map<string, string>();
 if (comando === "lancamentos") {
   if (classificacao.problemas.length) abortar(`${classificacao.problemas.length} linha(s) sem destino. Nada foi gravado.`, "Veja a lista acima.");
-  const t = totaisDaPlanilha(lancamentos);
-  if (Math.round(Number(args.conferido) * 100) !== t.resultadoLimpo) {
+  if (!contaFechada) abortar("A conta não fecha: Portal + linhas de fora ≠ totais limpos da planilha. Nada foi gravado.");
+  if (Math.round(Number(args.conferido) * 100) !== resultadoDoPortal) {
     abortar(
-      "--conferido não é o resultado limpo desta planilha.",
-      `Resultado limpo: ${(t.resultadoLimpo / 100).toFixed(2)} · --conferido: ${args.conferido ?? "(vazio)"}\nRode a simulação, confira os totais e passe o resultado limpo que ela mostrou.`,
+      "--conferido não é o resultado que entra no Portal.",
+      `Resultado no Portal: ${(resultadoDoPortal / 100).toFixed(2)} · --conferido: ${args.conferido ?? "(vazio)"}\nRode a simulação, confira os totais e passe o resultado do Portal que ela mostrou.`,
     );
   }
   contrato = uuid("contrato");

@@ -469,8 +469,20 @@ export type Totais = {
 
 const centavos = (v: number) => Math.round(v * 100);
 
-/** A conta da conferência obrigatória do prompt 3, sobre as colunas da planilha. */
-export function totaisDaPlanilha(lancamentos: readonly LancamentoLido[]): Totais {
+/**
+ * A conta da conferência obrigatória do prompt 3, sobre as colunas da planilha.
+ *
+ * Transferência é a MESMA regra da classificação: linha sem conta que é
+ * aplicação, resgate ou saque, ou que `tambemTransferencia` diz que é ("Caixa",
+ * empréstimo — decisão de 2026-12-09). Antes esta conta só usava a primeira
+ * metade e dava transferências desencontradas (284.000 × 285.500) e um
+ * resultado limpo de −3.979,16 que não existe: as 16 transferências da Bica
+ * fecham, R$ 286.100,00 de cada lado (gestor, 2026-12-14).
+ */
+export function totaisDaPlanilha(
+  lancamentos: readonly LancamentoLido[],
+  tambemTransferencia: (l: LancamentoLido) => boolean = () => false,
+): Totais {
   let entradas = 0;
   let saidas = 0;
   let tEntrada = 0;
@@ -480,7 +492,7 @@ export function totaisDaPlanilha(lancamentos: readonly LancamentoLido[]): Totais
     const s = centavos(l.saida ?? 0);
     entradas += e;
     saidas += s;
-    if (ehTransferencia(l)) {
+    if (!l.conta && (ehTransferencia(l) || tambemTransferencia(l))) {
       tEntrada += e;
       tSaida += s;
     }
@@ -581,4 +593,181 @@ export function chavesDeImportacao(lancamentos: readonly LancamentoLido[]): stri
     vistas.set(conteudo, ordem);
     return `${conteudo}#${ordem}`;
   });
+}
+
+// ---------------------------------------------------------------------
+// Anonimização da mão de obra (decisão do gestor, 2026-12-14)
+// ---------------------------------------------------------------------
+
+/**
+ * O livro caixa paga salário, férias e rescisão a pessoas, pelo nome. Nome de
+ * empregado não entra no Portal (CLAUDE.md: dado real de funcionário): cada
+ * empregado vira "Funcionário 01", "Funcionário 02"… — a MESMA pessoa sempre
+ * com o mesmo rótulo — no fornecedor e no referente. Valores, datas, contas e
+ * subcontas não mudam; os totais, portanto, também não.
+ *
+ * Quem é empregado:
+ * 1. o fornecedor de uma linha de mão de obra numa subconta de PAGAMENTO
+ *    (salário, férias, rescisão, comissão);
+ * 2. o nome citado no referente de uma linha de mão de obra depois de
+ *    "colaborador", "funcionário", "p/", "admissional", "demissional",
+ *    "rescisório", ou no fim de uma linha de encargos ("Comp 12/2025 - Ana").
+ *
+ * A mesma pessoa escrita de jeitos diferentes ("Ana Souza Lima", "Ana Lima
+ * Souza", "Ana", "Ana Sousa Lima") se junta quando começa pelo mesmo nome e
+ * divide pelo menos dois nomes, ou quando um é parte do outro.
+ *
+ * Fornecedor de mão de obra que não é empregado (mercado, gás, farmácia,
+ * sindicato, a própria pessoa que vende gás) fica como está: é fornecedor.
+ *
+ * Onde troca:
+ * - FORNECEDOR, em qualquer linha: o empregado que antes foi diarista é a
+ *   mesma pessoa. Casa pela grafia, ou quando uma grafia contém a outra
+ *   inteira ("Ana Souza Lima" ⊂ "Ana Souza Lima Prado"). Dividir só parte do
+ *   nome não basta: "Ana Souza Lima" e "Ana Souza Melo" são duas pessoas.
+ * - REFERENTE, só nas linhas de mão de obra. Fora delas, um primeiro nome é
+ *   muitas vezes o do dono da fazenda ("despesa particular <nome>"), não o empregado.
+ */
+export type Anonimizacao = {
+  lancamentos: LancamentoLido[];
+  /** Rótulo → as grafias do nome que ele substituiu. Só para o arquivo fora do git. */
+  pessoas: { rotulo: string; grafias: string[] }[];
+  /** Linhas em que algo foi trocado, por onde: fornecedor e referente. */
+  trocas: { fornecedor: number; referente: number; foraDaMaoDeObra: number };
+};
+
+const LIGACOES = new Set(["de", "da", "do", "das", "dos", "e"]);
+const NAO_E_NOME = new Set(["bica", "sgf", "bc", "inv", "cfe", "nf", "nfe", "nfce", "pix", "comp", "guia", "fgts", "inss"]);
+const PALAVRA_DE_NOME = /^\p{Lu}[\p{Ll}\p{M}]+$/u;
+const MARCADOR = /\b(?:colaborador|funcion[aá]rio|p\/|admissional|demissional|rescis[oó]rio)\s+((?:\p{Lu}[\p{Ll}\p{M}]+\s*){1,3})/gu;
+const NO_FIM = / - ((?:\p{Lu}[\p{Ll}\p{M}]+\s*){1,3})$/u;
+const PAGAMENTO = /salari|ferias|rescis|comiss/;
+
+const nomesDe = (nome: string) =>
+  comparavel(nome)
+    .split(" ")
+    .filter((p) => p.length > 1 && !LIGACOES.has(p));
+
+export function anonimizarMaoDeObra(
+  lancamentos: readonly LancamentoLido[],
+  ehMaoDeObra: (l: LancamentoLido) => boolean,
+): Anonimizacao {
+  // 1. As grafias de nome de empregado, na ordem em que aparecem.
+  const grafias: string[] = [];
+  const anotar = (nome: string) => {
+    const limpo = nome.replace(/\s+/g, " ").trim();
+    const nomes = nomesDe(limpo);
+    if (!nomes.length || nomes.every((n) => NAO_E_NOME.has(n))) return;
+    if (!grafias.some((g) => comparavel(g) === comparavel(limpo))) grafias.push(limpo);
+  };
+  for (const l of lancamentos) {
+    if (!ehMaoDeObra(l)) continue;
+    if (PAGAMENTO.test(comparavel(l.subconta)) && l.fornecedor.trim()) anotar(l.fornecedor);
+    for (const m of l.referente.matchAll(MARCADOR)) anotar(m[1]);
+    if (/encargo/.test(comparavel(l.subconta))) {
+      const m = l.referente.trim().match(NO_FIM);
+      if (m) anotar(m[1]);
+    }
+  }
+
+  // 2. Grafias da mesma pessoa se juntam. Nome completo primeiro, para o
+  //    nome solto ("Ana") cair na pessoa certa.
+  const ordem = [...grafias].sort((a, b) => nomesDe(b).length - nomesDe(a).length);
+  const pessoas: { nomes: Set<string>; primeiro: string; grafias: string[]; ordem: number }[] = [];
+  for (const g of ordem) {
+    const nomes = nomesDe(g);
+    const mesma = pessoas.find((p) => {
+      const comuns = nomes.filter((n) => p.nomes.has(n)).length;
+      return comuns === nomes.length || (nomes[0] === p.primeiro && comuns >= 2);
+    });
+    if (mesma) {
+      mesma.grafias.push(g);
+      nomes.forEach((n) => mesma.nomes.add(n));
+      mesma.ordem = Math.min(mesma.ordem, grafias.indexOf(g));
+    } else {
+      pessoas.push({ nomes: new Set(nomes), primeiro: nomes[0], grafias: [g], ordem: grafias.indexOf(g) });
+    }
+  }
+  pessoas.sort((a, b) => a.ordem - b.ordem);
+  const rotulos = pessoas.map((p, i) => ({ ...p, rotulo: `Funcionário ${String(i + 1).padStart(2, "0")}` }));
+
+  // 3. Trocar. Fornecedor: pela grafia inteira. Referente: cada sequência de
+  //    palavras com inicial maiúscula que seja nome de UMA pessoa, a começar
+  //    por um nome dela (não por uma ligação).
+  const porGrafia = new Map<string, string>();
+  for (const r of rotulos) for (const g of r.grafias) porGrafia.set(comparavel(g), r.rotulo);
+  const contem = (a: string[], b: string[]) => b.length >= 2 && b.every((n) => a.includes(n));
+  const rotuloDoFornecedor = (fornecedor: string): string | null => {
+    const exato = porGrafia.get(comparavel(fornecedor));
+    if (exato) return exato;
+    const nomes = nomesDe(fornecedor);
+    if (nomes.length < 2) return null;
+    const donos = rotulos.filter((r) => r.grafias.some((g) => contem(nomes, nomesDe(g)) || contem(nomesDe(g), nomes)));
+    return donos.length === 1 ? donos[0].rotulo : null;
+  };
+  const donoDaSequencia = (palavras: string[]) => {
+    const nomes = palavras.map((p) => comparavel(p)).filter((n) => !LIGACOES.has(n));
+    if (!nomes.length) return null;
+    const donos = rotulos.filter((r) => nomes.every((n) => r.nomes.has(n)));
+    return donos.length === 1 ? donos[0].rotulo : null;
+  };
+  const trocarNoTexto = (texto: string): string => {
+    const partes = texto.split(/(\s+)/);
+    const saida: string[] = [];
+    for (let i = 0; i < partes.length; ) {
+      const inicio = partes[i];
+      const limpo = inicio.replace(/[.,;:()]+$/u, "");
+      if (PALAVRA_DE_NOME.test(limpo) && !LIGACOES.has(comparavel(limpo)) && !NAO_E_NOME.has(comparavel(limpo))) {
+        // Estende a sequência: Nome [de|da …] Nome …
+        let fim = i;
+        const palavras = [limpo];
+        let j = i + 2;
+        while (j < partes.length) {
+          const p = partes[j].replace(/[.,;:()]+$/u, "");
+          if (PALAVRA_DE_NOME.test(p) || LIGACOES.has(p.toLowerCase())) {
+            palavras.push(p);
+            if (!LIGACOES.has(p.toLowerCase())) fim = j;
+            j += 2;
+          } else break;
+        }
+        const usadas = palavras.slice(0, (fim - i) / 2 + 1);
+        const dono = donoDaSequencia(usadas);
+        if (dono) {
+          const sobra = partes[fim].slice(partes[fim].replace(/[.,;:()]+$/u, "").length);
+          saida.push(dono + sobra);
+          i = fim + 1;
+          continue;
+        }
+      }
+      saida.push(inicio);
+      i += 1;
+    }
+    return saida.join("");
+  };
+
+  const trocas = { fornecedor: 0, referente: 0, foraDaMaoDeObra: 0 };
+  const resultado = lancamentos.map((l) => {
+    const fornecedor = rotuloDoFornecedor(l.fornecedor) ?? l.fornecedor;
+    const referente = ehMaoDeObra(l) ? trocarNoTexto(l.referente) : l.referente;
+    if (fornecedor !== l.fornecedor) trocas.fornecedor += 1;
+    if (referente !== l.referente) trocas.referente += 1;
+    if ((fornecedor !== l.fornecedor || referente !== l.referente) && !ehMaoDeObra(l)) trocas.foraDaMaoDeObra += 1;
+    return fornecedor === l.fornecedor && referente === l.referente ? l : { ...l, fornecedor, referente };
+  });
+
+  return { lancamentos: resultado, pessoas: rotulos.map((r) => ({ rotulo: r.rotulo, grafias: r.grafias })), trocas };
+}
+
+/**
+ * Fornecedor que parece pessoa física (nome e sobrenome, sem palavra de
+ * empresa). Não é decisão: é a lista que o gestor quer ver dos prestadores
+ * (diarista, doma, frete) que continuam com o nome.
+ */
+const DE_EMPRESA =
+  /\b(ltda|me|eireli|s\.?a|epp|mercado|mercearia|padaria|agro|agropecuaria|comercial|comercio|farmacia|laboratorio|clinica|posto|sind|sindicato|receita|fgts|gfip|banco|caixa|cooperativa|coop|gas|agua|saude|seguranca|transportes?|veterinaria|ferragem|materiais|loja|supermercado|distribuidora|industria|prefeitura|municipio|tibico|cotrijuc|procampo|producarne|panvel|examinare|sicredi|santander|bradesco|itau|unimed|correios|detran|energia|rge|ceee|telecom|vivo|claro|tim|oi|net|frigorifico|leiloes|leilao|remates|cabanha|fazenda|estancia|granja|auto|pecas|pneus|oficina|tratores|maquinas|implementos|sementes|insumos|racoes|nutricao|genetica|consultoria|contabilidade|contabil|advocacia|engenharia|assessoria|servicos|associacao|fundacao|instituto|igreja|hotel|restaurante|churrascaria|lancheria|bar|grill|fiat|ford|vw|chevrolet|toyota|honda|yamaha|shell|ipiranga|petrobras|br)\b/;
+export function parecePessoaFisica(nome: string): boolean {
+  const n = comparavel(nome);
+  if (!n || /\d/.test(n) || DE_EMPRESA.test(n) || /^funcionario \d+$/.test(n)) return false;
+  const palavras = nomesDe(nome);
+  return palavras.length >= 2 && palavras.length <= 6;
 }

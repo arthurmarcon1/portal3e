@@ -17,6 +17,8 @@ import {
   lerConta,
   lerSubconta,
   unificarPlano,
+  anonimizarMaoDeObra,
+  parecePessoaFisica,
 } from "./livro-caixa";
 
 // Dados sintéticos, no formato da planilha — nenhum valor real entra no repositório.
@@ -222,6 +224,21 @@ describe("classificação e o que o livro usa além do plano", () => {
     });
   });
 
+  it("transferência na conferência usa a mesma regra da classificação (Caixa e empréstimo também)", () => {
+    const linhas = [
+      l({ conta: "", referente: "Caixa", entrada: 2100, saida: null }),
+      l({ conta: "", referente: "Devolução empréstimo", saida: 600 }),
+      l({ conta: "", referente: "pregos", saida: 26.4 }),
+    ];
+    const tambem = (x: { referente: string }) => /caixa|emprestimo/i.test(x.referente.normalize("NFD").replace(/\p{M}/gu, ""));
+    const sem = totaisDaPlanilha(linhas);
+    const com = totaisDaPlanilha(linhas, tambem);
+    expect([sem.transferenciasEntrada, sem.transferenciasSaida]).toEqual([0, 0]);
+    expect([com.transferenciasEntrada, com.transferenciasSaida]).toEqual([210000, 60000]);
+    // A compra sem conta continua saída de verdade: entra nas saídas limpas.
+    expect(com.saidasLimpas).toBe(2640);
+  });
+
   it("chave de importação: conteúdo + ordem entre iguais", () => {
     const [a, b, c] = chavesDeImportacao([l({ linha: 1 }), l({ linha: 2 }), l({ linha: 3, saida: 11 })]);
     expect(a).not.toBe(b);
@@ -243,3 +260,90 @@ describe("classificação e o que o livro usa além do plano", () => {
     expect(formaDaPlanilha("NF 123")).toBeNull();
   });
 });
+
+// Nomes INVENTADOS. Nenhum nome do livro caixa real entra no repositório.
+describe("anonimizarMaoDeObra", () => {
+  const l = (parcial: Partial<LancamentoLido>): LancamentoLido => ({
+    linha: 1,
+    data: "2026-01-10",
+    fornecedor: "",
+    referente: "",
+    conta: "1.Mão de obra (BC)",
+    subconta: "1.1.Salários",
+    caixa: "BANCO X",
+    forma: "",
+    entrada: null,
+    saida: 100,
+    ...parcial,
+  });
+  const ehMaoDeObra = (x: LancamentoLido) => /mao de obra/.test(comparavel(x.conta));
+
+  const livro = [
+    l({ linha: 1, fornecedor: "Ana Souza Lima", referente: "Cfe salário 01/2026" }),
+    l({ linha: 2, fornecedor: "Ana Lima Souza", subconta: "1.2.Férias", referente: "Cfe férias" }),
+    l({ linha: 3, fornecedor: "Ana Sousa Lima", subconta: "1.3.Rescisão Contrato", referente: "Cfe rescisão" }),
+    l({ linha: 4, fornecedor: "Beto Ramos Prado", referente: "Cfe salário 01/2026" }),
+    l({ linha: 5, fornecedor: "Sind. Dos Trabalhadores Rurais", subconta: "1.4.Encargos Sociais", referente: "Comp 12/2025 - Ana" }),
+    l({ linha: 6, fornecedor: "Receita Federal", subconta: "1.4.Encargos Sociais", referente: "Recibo declaração 123 - Caio" }),
+    l({ linha: 7, fornecedor: "Laboratório X", subconta: "1.8.Assistência Médica Social", referente: "Cfe exame demissional Beto" }),
+    l({ linha: 8, fornecedor: "Farmácia Y", subconta: "1.8.Assistência Médica Social", referente: "Cfe Ibuprofeno (remédio p/ Beto)" }),
+    l({ linha: 9, fornecedor: "Gás do Zeca", subconta: "1.6.Alimentação Pessoal", referente: "Cfe Botijão P13 - Bica" }),
+    l({ linha: 10, fornecedor: "Zeca Mota Dias", subconta: "1.6.Alimentação Pessoal", referente: "Cfe Botijão P13 - SGF" }),
+    l({ linha: 11, conta: "9.Fretes (BC)", subconta: "9.1.Frete", fornecedor: "Transportes Z", referente: "Frete do gado - Bica" }),
+    // Antes de contratado, diarista — com o nome mais comprido.
+    l({ linha: 12, conta: "2.Serviços Temporários (BC)", subconta: "2.3.Diaristas", fornecedor: "Beto Ramos Prado Neto", referente: "Serviços 03/02 a 10/02" }),
+    // Fora da mão de obra, o nome solto no referente é do dono: fica.
+    l({ linha: 13, conta: "17.Despesas Não Operacionais (BC)", subconta: "17.1.Diversas", fornecedor: "Detran", referente: "Multa (despesa Ana)" }),
+    // Divide só parte do nome com uma empregada: outra pessoa, fica.
+    l({ linha: 14, conta: "22.Investimentos (BC)", subconta: "22.7.Diversos", fornecedor: "Ana Souza Melo", referente: "Mudas" }),
+  ];
+  const r = anonimizarMaoDeObra(livro, ehMaoDeObra);
+
+  it("a mesma pessoa, escrita de jeitos diferentes, ganha sempre o mesmo rótulo", () => {
+    expect(r.lancamentos.slice(0, 3).map((x) => x.fornecedor)).toEqual(["Funcionário 01", "Funcionário 01", "Funcionário 01"]);
+    expect(r.lancamentos[3].fornecedor).toBe("Funcionário 02");
+    expect(r.pessoas.map((p) => p.rotulo)).toEqual(["Funcionário 01", "Funcionário 02", "Funcionário 03"]);
+  });
+
+  it("tira o nome do referente: encargos (fim da linha), exame, remédio", () => {
+    expect(r.lancamentos[4].referente).toBe("Comp 12/2025 - Funcionário 01");
+    expect(r.lancamentos[5].referente).toBe("Recibo declaração 123 - Funcionário 03");
+    expect(r.lancamentos[6].referente).toBe("Cfe exame demissional Funcionário 02");
+    expect(r.lancamentos[7].referente).toBe("Cfe Ibuprofeno (remédio p/ Funcionário 02)");
+  });
+
+  it("fornecedor que não é empregado fica — nem a propriedade no fim vira nome", () => {
+    expect(r.lancamentos[4].fornecedor).toBe("Sind. Dos Trabalhadores Rurais");
+    expect(r.lancamentos[8]).toEqual(livro[8]);
+    expect(r.lancamentos[9]).toEqual(livro[9]);
+    expect(r.lancamentos[10]).toEqual(livro[10]);
+  });
+
+  it("o empregado que foi diarista é a mesma pessoa; o nome solto fora da mão de obra e o homônimo parcial ficam", () => {
+    expect(r.lancamentos[11].fornecedor).toBe("Funcionário 02");
+    expect(r.lancamentos[12]).toEqual(livro[12]);
+    expect(r.lancamentos[13]).toEqual(livro[13]);
+  });
+
+  it("valores, datas, contas e subcontas não mudam", () => {
+    for (const [i, x] of r.lancamentos.entries()) {
+      expect({ ...x, fornecedor: "", referente: "" }).toEqual({ ...livro[i], fornecedor: "", referente: "" });
+    }
+  });
+
+  it("nenhum nome de empregado sobra em lugar nenhum", () => {
+    const tudo = JSON.stringify(r.lancamentos.filter((x) => ehMaoDeObra(x)));
+    for (const nome of ["Ana", "Souza", "Sousa", "Beto", "Ramos", "Caio"]) expect(tudo).not.toContain(nome);
+  });
+});
+
+describe("parecePessoaFisica", () => {
+  it("nome e sobrenome sem palavra de empresa", () => {
+    expect(parecePessoaFisica("Zeca Mota Dias")).toBe(true);
+    expect(parecePessoaFisica("Mercado Boa Esperança")).toBe(false);
+    expect(parecePessoaFisica("Gás do Zeca")).toBe(false);
+    expect(parecePessoaFisica("Funcionário 03")).toBe(false);
+    expect(parecePessoaFisica("Receita Federal")).toBe(false);
+  });
+});
+

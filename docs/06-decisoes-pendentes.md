@@ -451,11 +451,33 @@ do gestor, 2026-12-09). Valores e nomes da planilha **não** entram neste reposi
 - [ ] **Fornecedor com grafia diferente.** O livro caixa tem 227 nomes distintos como
       escritos; 4 pares são o mesmo fornecedor com caixa ou espaço diferente, e o banco os
       une (índice sem diferença de caixa, 0039): ficam 223. Confirmar que é isso.
-- [ ] **Projeto da importação: `khdfmx` (`portal3e-producao`)** — decidido em
-      2026-12-09, não o dev que serve a demonstração. Antes de gravar, as migrações
-      0039–0046 têm de estar lá (`npx supabase db push --db-url "$PROD_DB"`, docs/08), o
-      cliente, o contrato e as duas propriedades (BC e SGF-INV) cadastrados, e a higiene
-      do roadmap feita (senhas de demo, `service_role` girada, combinado de LGPD).
+- [x] **Projeto da importação: o dev (`iqpkj`), com a mão de obra anonimizada** —
+      decidido em 2026-12-14, substituindo a escolha de 2026-12-09 (`khdfmx`). É uma
+      exceção explícita do gestor à regra "nunca importe dado real de funcionário"
+      (CLAUDE.md), e vale só nestes termos: antes de gravar, cada funcionário vira
+      "Funcionário NN" (o mesmo nome, sempre o mesmo rótulo) no fornecedor e no
+      referente; valores, datas, contas e subcontas ficam iguais. O mapa nome → rótulo
+      fica num arquivo fora do git (chmod 600), nunca no banco. O script grava só com
+      `--dev-confirmado=<ref do dev>` e recusa a produção pelo nome e por `PROD_DB`.
+      Importado em 2026-12-14; a conferência bateu.
+- [ ] **Pessoa física como fornecedor (prestador).** Diarista, domador, prestador
+      eventual: a anonimização troca o nome de quem também aparece como funcionário,
+      mas quem só aparece como prestador fica com o nome — decisão do gestor
+      (2026-12-14): **ficam**, e a lista foi entregue a ele fora do repositório.
+      Falta decidir se algum deles deve ser anonimizado também.
+- [ ] **As 2 compras de setembro sem conta.** Ficaram fora da importação (não são
+      transferência, e não há conta para elas). O gestor quer classificá-las "pela tela",
+      mas a tela de conferência só classifica o que entrou por alimentação: falta
+      decidir se entram por uma alimentação manual ou numa nova importação com a conta
+      preenchida na planilha.
+- [x] **Conta da conferência (transferências).** O roadmap dizia resultado limpo com
+      transferências que não fechavam entre si; estava errado (só contava aplicação,
+      resgate e saque). Com "Caixa" e empréstimo/devolução, as transferências fecham
+      iguais dos dois lados, e é isso que o script confere. Corrigido no roadmap em
+      2026-12-14.
+- [ ] **"Lançado em" mostra a data da importação.** Os lançamentos importados aparecem
+      todos com a data do dia da importação, não a do movimento. A migração está
+      combinada para depois (gestor, 2026-12-14).
 - [ ] **Leitura da foto por visão (prompt 4) — desligada até decisão de LGPD.** O código
       existe (`src/features/alimentacoes/leitura.ts`): com `GROQ_MODELO_VISAO`
       configurado, a foto da nota vai ao Groq e volta fornecedor, total, data e número.
