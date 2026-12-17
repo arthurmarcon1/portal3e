@@ -269,6 +269,10 @@ if (comando === "lancamentos") {
   resultadoDoPortal = entram.entradas - entram.saidas;
   contaFechada = fecha;
   p(`  saldos de abertura ${saldos.length} (${[...new Set(saldos.map((s) => s.aba))].join(", ")})`);
+  const foraDoMes = saldos.filter((s) => s.data.slice(0, 7) !== s.competencia.slice(0, 7));
+  if (foraDoMes.length) {
+    p(`  ${AMARELO}${foraDoMes.length} saldo(s) com data de outro mês na célula${FIM} — vale o mês da aba: ${[...new Set(foraDoMes.map((s) => `${s.aba} (${s.data})`))].join(", ")}`);
+  }
   if (c.semConta.length) {
     p(`  ${AMARELO}de fora, sem conta${FIM} ${c.semConta.length} — classificar na planilha ou pela conferência:`);
     for (const l of c.semConta) p(`    - ${onde(l)}: ${l.referente || "(sem referente)"} — ${l.entrada !== null ? "+" : "−"}${reais(Math.round((l.entrada ?? l.saida ?? 0) * 100))}`);
@@ -413,7 +417,7 @@ if (comando === "lancamentos") {
   }
   for (const s of saldos) {
     sql.push(`insert into saldos_de_abertura (org_id, conta_bancaria_id, competencia, saldo)
-      values (${orgDoCliente}, ${conta(s.conta)}, ${q(`${s.data.slice(0, 7)}-01`)}, ${s.valor.toFixed(2)})
+      values (${orgDoCliente}, ${conta(s.conta)}, ${q(s.competencia)}, ${s.valor.toFixed(2)})
       on conflict on constraint saldos_de_abertura_um_por_mes do update set saldo = excluded.saldo;`);
   }
 

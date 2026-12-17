@@ -121,9 +121,14 @@ describe("lerAbaMensal", () => {
 
   it("acima do cabeçalho, os saldos iniciais por conta", () => {
     expect(lida.saldosIniciais).toEqual([
-      { linha: 2, data: "2026-01-01", conta: "BANCO X", valor: 1000.5 },
-      { linha: 3, data: "2026-01-01", conta: "CAIXA", valor: 20 },
+      { linha: 2, data: "2026-01-01", competencia: "2026-01-01", conta: "BANCO X", valor: 1000.5 },
+      { linha: 3, data: "2026-01-01", competencia: "2026-01-01", conta: "CAIXA", valor: 20 },
     ]);
+  });
+
+  it("o saldo inicial vale para o mês da aba, mesmo com o ano errado na célula", () => {
+    const comAnoErrado = aba.map((l, i) => (i === 1 ? [new Date(Date.UTC(2025, 0, 1)), ...l.slice(1)] : l));
+    expect(lerAbaMensal(comAnoErrado).saldosIniciais[0]).toMatchObject({ data: "2025-01-01", competencia: "2026-01-01" });
   });
 
   it("linha sem data não é lançamento; linha com data e sem valor volta como estranha", () => {

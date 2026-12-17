@@ -199,7 +199,13 @@ export function unificarPlano(linhas: readonly { linha: number; conta: Celula; s
 // Aba mensal do livro caixa
 // ---------------------------------------------------------------------
 
-export type SaldoLido = { linha: number; data: string; conta: string; valor: number };
+/**
+ * `data` é a da célula; `competencia` é o mês a que o saldo pertence — o da
+ * aba (dos lançamentos dela), não o da célula. A planilha da Bica tem saldo
+ * inicial de fevereiro a setembro de 2026 datado de 2025: valer a célula
+ * gravava a abertura um ano antes, longe dos lançamentos do mês.
+ */
+export type SaldoLido = { linha: number; data: string; competencia: string; conta: string; valor: number };
 
 export type LancamentoLido = {
   linha: number;
@@ -264,7 +270,7 @@ export function lerAbaMensal(linhas: readonly Celula[][]): AbaLida {
     if (comparavel(texto(l[1])) !== "saldo inicial") continue;
     const d = data(l[0]);
     const valor = numero(l[3]);
-    if (d && valor !== null) saldosIniciais.push({ linha: i + 1, data: d, conta: texto(l[2]), valor });
+    if (d && valor !== null) saldosIniciais.push({ linha: i + 1, data: d, competencia: `${d.slice(0, 7)}-01`, conta: texto(l[2]), valor });
   }
 
   if (cabecalho === -1) return { saldosIniciais, lancamentos, estranhas, linhaDoCabecalho: null };
@@ -296,6 +302,10 @@ export function lerAbaMensal(linhas: readonly Celula[][]): AbaLida {
     }
     lancamentos.push(lancamento);
   }
+  // O saldo inicial é da aba: vale o mês dos lançamentos dela, não o ano que
+  // alguém digitou na célula.
+  const mesDaAba = lancamentos[0] ? `${lancamentos[0].data.slice(0, 7)}-01` : null;
+  if (mesDaAba) for (const saldo of saldosIniciais) saldo.competencia = mesDaAba;
   return { saldosIniciais, lancamentos, estranhas, linhaDoCabecalho: cabecalho + 1 };
 }
 
