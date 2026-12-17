@@ -736,6 +736,12 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
   reimportar não duplica. `data` é o dia, sempre dentro do mês da competência. A escrita
   pela API continua só pela conferência; a importação é script com `service_role`
   (`npm run livro-caixa:importar`), fora do navegador, com auditoria.
+- **Saldo das contas do contrato** (0047) — `contas_do_contrato(p_contrato)`: por conta
+  bancária do cliente e mês, `saldo_abertura` (nulo sem saldo informado), `entradas`,
+  `saidas` (pela natureza da rubrica) e `transferencias_entrada`/`_saida`, só do movimento
+  do contrato pedido. Empresa e interno com `alimentacoes:ver`, no escopo; **contratante
+  não** (2026-12-17). O fechamento é conta da tela (`saldosDoMes()`): abertura + entradas −
+  saídas ± transferências; mês sem saldo informado abre com o fechamento do anterior.
 - **PDF na alimentação** (0046) — `tipo_alimentacao` ganha `documento`, e o bucket
   privado `alimentacoes` aceita `application/pdf`. O texto do PDF sai no servidor
   (`unpdf`) e vira a `transcricao` (origem `pdf:texto`); o total e a data achados nele

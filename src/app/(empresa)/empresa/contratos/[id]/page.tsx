@@ -5,10 +5,12 @@ import { ChevronLeft } from "lucide-react";
 
 import { CartoesDoBalanco, PorRubrica } from "@/components/conecta/balanco-do-mes";
 import { LinhaDoAno } from "@/components/conecta/linha-do-ano";
+import { SaldoDasContas } from "@/components/conecta/saldo-das-contas";
+import { contasDoContrato } from "@/features/alimentacoes/contas";
 import { lancamentosDoEscopo } from "@/features/alimentacoes/do-escopo";
 import { daPropriedade } from "@/features/alimentacoes/folha";
 import { competencias, doMes, entradas, rotuloDoMes, saidas } from "@/features/alimentacoes/resumo";
-import { mesDaBusca } from "@/features/alimentacoes/visao";
+import { mesDaBusca, saldosDoMes } from "@/features/alimentacoes/visao";
 import { idValido } from "@/features/documentos/entrega";
 import { propriedadesDaEmpresa } from "@/features/empresa/queries";
 import { temPermissao } from "@/lib/auth/sessao";
@@ -38,9 +40,10 @@ export default paginaProtegida(
   }) {
     const [{ id }, busca] = await Promise.all([params, searchParams]);
     if (!idValido(id)) notFound();
-    const [todos, propriedades] = await Promise.all([
+    const [todos, propriedades, contas] = await Promise.all([
       lancamentosDoEscopo(),
       (await temPermissao("contratos", "ver")) ? propriedadesDaEmpresa() : [],
+      contasDoContrato(id),
     ]);
     const lancamentos = daPropriedade(todos.filter((l) => l.contrato_id === id));
     const doContrato = propriedades.filter((p) => p.contrato_id === id);
@@ -78,6 +81,11 @@ export default paginaProtegida(
             <div className="mt-6">
               <LinhaDoAno lancamentos={lancamentos} mes={mes} link={link} />
             </div>
+            {contas.length ? (
+              <div className="mt-4">
+                <SaldoDasContas saldos={saldosDoMes(contas, mes)} mes={mes} />
+              </div>
+            ) : null}
 
             <h2 className="mt-8 text-lg first-letter:uppercase">{rotuloDoMes(mes)}</h2>
             <div className="mt-3 grid gap-4 sm:grid-cols-3">

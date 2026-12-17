@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LancamentoDoEscopo } from "./resumo";
-import { anosComLancamento, linhaDoAno, mesDaBusca } from "./visao";
+import { anosComLancamento, linhaDoAno, mesDaBusca, saldosDoMes, type MovimentoDaConta } from "./visao";
 
 function lancamento(parcial: Partial<LancamentoDoEscopo>): LancamentoDoEscopo {
   return {
@@ -62,5 +62,56 @@ describe("mesDaBusca", () => {
     expect(mesDaBusca("2026-11-15")).toBeUndefined();
     expect(mesDaBusca("x")).toBeUndefined();
     expect(mesDaBusca(undefined)).toBeUndefined();
+  });
+});
+
+describe("saldosDoMes", () => {
+  const m = (p: Partial<MovimentoDaConta>): MovimentoDaConta => ({
+    conta_id: "banco",
+    conta: "Banco",
+    competencia: "2026-01-01",
+    saldo_abertura: null,
+    entradas: 0,
+    saidas: 0,
+    transferencias_entrada: 0,
+    transferencias_saida: 0,
+    ...p,
+  });
+  const linhas = [
+    m({ competencia: "2026-01-01", saldo_abertura: 1000, entradas: 500, saidas: 200.1, transferencias_saida: 300 }),
+    // fevereiro sem saldo informado: abre com o fechamento de janeiro
+    m({ competencia: "2026-02-01", saidas: 99.9 }),
+    m({ competencia: "2026-03-01", saldo_abertura: 2000 }),
+    m({ conta_id: "aplic", conta: "Aplicação", competencia: "2026-01-01", saldo_abertura: 0, transferencias_entrada: 300 }),
+    m({ conta_id: "caixa", conta: "Caixa", competencia: "2026-02-01", saidas: 10 }),
+  ];
+
+  it("fechamento = abertura + entradas − saídas ± transferências", () => {
+    const [aplic, banco] = saldosDoMes(linhas, "2026-01-01");
+    expect(banco).toMatchObject({ abertura: 1000, aberturaInformada: true, transferencias: -300, fechamento: 999.9 });
+    expect(aplic).toMatchObject({ abertura: 0, transferencias: 300, fechamento: 300 });
+  });
+
+  it("mês sem saldo informado abre com o fechamento do anterior", () => {
+    const banco = saldosDoMes(linhas, "2026-02-01").find((s) => s.conta_id === "banco");
+    expect(banco).toMatchObject({ abertura: 999.9, aberturaInformada: false, fechamento: 900 });
+  });
+
+  it("conta parada no mês aparece com o saldo que tinha", () => {
+    const aplic = saldosDoMes(linhas, "2026-02-01").find((s) => s.conta_id === "aplic");
+    expect(aplic).toMatchObject({ abertura: 300, entradas: 0, fechamento: 300 });
+  });
+
+  it("sem saldo nenhum até o mês, abertura e fechamento ficam nulos — nunca zero inventado", () => {
+    const caixa = saldosDoMes(linhas, "2026-02-01").find((s) => s.conta_id === "caixa");
+    expect(caixa).toMatchObject({ abertura: null, fechamento: null, saidas: 10 });
+  });
+
+  it("o saldo informado vale mais que o carregado", () => {
+    expect(saldosDoMes(linhas, "2026-03-01").find((s) => s.conta_id === "banco")).toMatchObject({ abertura: 2000, aberturaInformada: true });
+  });
+
+  it("mês antes de tudo: nada", () => {
+    expect(saldosDoMes(linhas, "2025-12-01")).toEqual([]);
   });
 });

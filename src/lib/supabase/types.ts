@@ -2209,6 +2209,19 @@ export type Database = {
         Args: never
         Returns: Database["public"]["Enums"]["categoria_doc"][]
       }
+      contas_do_contrato: {
+        Args: { p_contrato: string }
+        Returns: {
+          competencia: string
+          conta: string
+          conta_id: string
+          entradas: number
+          saidas: number
+          saldo_abertura: number | null
+          transferencias_entrada: number
+          transferencias_saida: number
+        }[]
+      }
       gerar_avisos_de_prazo: {
         Args: never
         Returns: {
