@@ -8,6 +8,8 @@ import {
   mesDaBusca,
   porConta,
   porSubconta,
+  propriedadeContraPropriedade,
+  SEM_PROPRIEDADE,
   saldosDoMes,
   SEM_SUBCONTA,
   type MovimentoDaConta,
@@ -153,5 +155,33 @@ describe("abrir a conta até o lançamento", () => {
     expect(daSubconta(lista, "sup", "Ração").map((l) => l.valor)).toEqual([100, 0.1]);
     expect(daSubconta(lista, "imp", SEM_SUBCONTA)).toHaveLength(1);
     expect(daSubconta(lista, "sup", "Outra")).toEqual([]);
+  });
+});
+
+describe("propriedadeContraPropriedade", () => {
+  const lista = [
+    lancamento({ unidade_id: "sgf", unidade_nome: "SGF-INV", rubrica: "Mão de obra", rubrica_chave: "mo", valor: 100 }),
+    lancamento({ unidade_id: "bc", unidade_nome: "BC", rubrica: "Mão de obra", rubrica_chave: "mo", valor: 300.1 }),
+    lancamento({ unidade_id: "bc", unidade_nome: "BC", rubrica: "Pastagens", rubrica_chave: "pa", valor: 50 }),
+    lancamento({ unidade_id: null, unidade_nome: null, rubrica: "Aquisição de Animais", rubrica_chave: "aa", valor: 20 }),
+  ];
+  const r = propriedadeContraPropriedade(lista);
+
+  it("uma coluna por propriedade, em ordem de nome; sem propriedade por último", () => {
+    expect(r.colunas).toEqual([
+      { id: "bc", nome: "BC" },
+      { id: "sgf", nome: "SGF-INV" },
+      { id: SEM_PROPRIEDADE, nome: "Sem propriedade" },
+    ]);
+  });
+
+  it("a mesma conta nas colunas, a maior primeiro; o que não houve fica de fora", () => {
+    expect(r.linhas[0]).toEqual({ chave: "mo", nome: "Mão de obra", valores: { bc: 300.1, sgf: 100 }, total: 400.1 });
+    expect(r.linhas.map((l) => l.chave)).toEqual(["mo", "pa", "aa"]);
+  });
+
+  it("totais por coluna somam o total, sem ratear o que não tem propriedade", () => {
+    expect(r.totais).toEqual({ bc: 350.1, sgf: 100, [SEM_PROPRIEDADE]: 20 });
+    expect(r.total).toBe(470.1);
   });
 });

@@ -9,6 +9,7 @@ import { CartoesDoBalanco } from "@/components/conecta/balanco-do-mes";
 import { FolhaDePagamento } from "@/components/conecta/folha-de-pagamento";
 import { LinhaDoAno } from "@/components/conecta/linha-do-ano";
 import { linksDaVisao } from "@/components/conecta/link-da-visao";
+import { PropriedadeContraPropriedade } from "@/components/conecta/propriedade-contra-propriedade";
 import { lancamentosDoEscopo } from "@/features/alimentacoes/do-escopo";
 import { doMes, entradas, mesMaisRecente, rotuloDoMes, saidas } from "@/features/alimentacoes/resumo";
 import { mesDaBusca } from "@/features/alimentacoes/visao";
@@ -35,7 +36,7 @@ export const metadata: Metadata = { title: "Painel do cliente · Portal 3e" };
 export default paginaProtegida(
   { tipo: "contratante" },
   async function PaginaContratante(
-    { searchParams }: { searchParams: Promise<{ mes?: string; conta?: string; subconta?: string; todas?: string }> },
+    { searchParams }: { searchParams: Promise<{ mes?: string; conta?: string; subconta?: string; todas?: string; comparar?: string }> },
     usuario,
   ) {
     const [veLancamentos, vePessoas, veDocumentos, veSolicitacoes] = await Promise.all([
@@ -57,7 +58,8 @@ export default paginaProtegida(
     const mes = lancamentos ? (pedido ?? mesMaisRecente(lancamentos)) : undefined;
     const doMesAtual = lancamentos && mes ? doMes(lancamentos, mes) : [];
     const aberta = { conta: busca.conta, subconta: busca.subconta, todas: busca.todas };
-    const { doMes: linkDoMes, daConta } = linksDaVisao("/cliente", mes, aberta);
+    const comparar = busca.comparar === "ano" ? "ano" : undefined;
+    const { doMes: linkDoMes, daConta, daComparacao } = linksDaVisao("/cliente", mes, aberta, comparar);
 
     return (
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
@@ -128,6 +130,17 @@ export default paginaProtegida(
               natureza="receita"
               aberta={aberta}
               link={daConta}
+            />
+          </div>
+        ) : null}
+        {lancamentos && mes ? (
+          <div className="mt-8">
+            <PropriedadeContraPropriedade
+              lancamentos={lancamentos}
+              mes={mes}
+              periodo={comparar ?? "mes"}
+              hrefPeriodo={daComparacao}
+              hrefConta={(chave) => daConta({ conta: chave, subconta: null, todas: null })}
             />
           </div>
         ) : null}

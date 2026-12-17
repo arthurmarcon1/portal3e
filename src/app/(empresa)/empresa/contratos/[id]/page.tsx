@@ -7,6 +7,7 @@ import { AbrirConta } from "@/components/conecta/abrir-conta";
 import { CartoesDoBalanco } from "@/components/conecta/balanco-do-mes";
 import { LinhaDoAno } from "@/components/conecta/linha-do-ano";
 import { linksDaVisao } from "@/components/conecta/link-da-visao";
+import { PropriedadeContraPropriedade } from "@/components/conecta/propriedade-contra-propriedade";
 import { SaldoDasContas } from "@/components/conecta/saldo-das-contas";
 import { contasDoContrato } from "@/features/alimentacoes/contas";
 import { lancamentosDoEscopo } from "@/features/alimentacoes/do-escopo";
@@ -20,7 +21,7 @@ import { paginaProtegida } from "@/lib/auth/pagina-protegida";
 
 export const metadata: Metadata = { title: "Cliente · Portal 3e" };
 
-type Busca = { mes?: string; conta?: string; subconta?: string; todas?: string };
+type Busca = { mes?: string; conta?: string; subconta?: string; todas?: string; comparar?: string };
 
 /**
  * Um cliente da empresa, para fechar o mês dele: o ano inteiro no topo, o mês
@@ -59,7 +60,8 @@ export default paginaProtegida(
     const doMesAtual = mes ? doMes(lancamentos, mes) : [];
     const base = `/empresa/contratos/${id}`;
     const aberta = { conta: busca.conta, subconta: busca.subconta, todas: busca.todas };
-    const { doMes: link, daConta } = linksDaVisao(base, mes, aberta);
+    const comparar = busca.comparar === "ano" ? "ano" : undefined;
+    const { doMes: link, daConta, daComparacao } = linksDaVisao(base, mes, aberta, comparar);
     const cliente = doContrato[0]?.cliente;
     const numero = doContrato[0]?.contrato_numero ?? lancamentos[0]?.contrato_numero;
 
@@ -114,6 +116,15 @@ export default paginaProtegida(
                 natureza="receita"
                 aberta={aberta}
                 link={daConta}
+              />
+            </div>
+            <div className="mt-8">
+              <PropriedadeContraPropriedade
+                lancamentos={lancamentos}
+                mes={mes}
+                periodo={comparar ?? "mes"}
+                hrefPeriodo={daComparacao}
+                hrefConta={(chave) => daConta({ conta: chave, subconta: null, todas: null })}
               />
             </div>
           </>

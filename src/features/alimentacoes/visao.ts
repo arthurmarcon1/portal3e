@@ -186,3 +186,50 @@ export function daSubconta(lancamentos: readonly LancamentoDoEscopo[], conta: st
     .filter((l) => l.rubrica_chave === conta && (l.subconta ?? SEM_SUBCONTA) === subconta)
     .sort((a, b) => b.valor - a.valor || a.descricao.localeCompare(b.descricao, "pt-BR"));
 }
+
+// ---------------------------------------------------------------------
+// Uma propriedade contra a outra
+// ---------------------------------------------------------------------
+
+/** Chave da coluna do lançamento sem propriedade (frete entre as duas, por exemplo). */
+export const SEM_PROPRIEDADE = "";
+
+export type ColunaDaPropriedade = { id: string; nome: string };
+export type LinhaDaComparacao = { chave: string; nome: string; valores: Record<string, number>; total: number };
+
+/**
+ * As mesmas contas lado a lado, uma coluna por propriedade — o plano da
+ * planilha era duplicado por propriedade para responder "qual das duas pesa
+ * mais"; unificado, a resposta sai do campo de unidade. Lançamento sem
+ * propriedade ganha coluna própria (nunca rateado: seria regra inventada).
+ * Só UMA natureza por vez (quem chama passa `saidas(...)` ou `entradas(...)`).
+ */
+export function propriedadeContraPropriedade(lancamentos: readonly LancamentoDoEscopo[]): {
+  colunas: ColunaDaPropriedade[];
+  linhas: LinhaDaComparacao[];
+  totais: Record<string, number>;
+  total: number;
+} {
+  const nomes = new Map<string, string>();
+  for (const l of lancamentos) nomes.set(l.unidade_id ?? SEM_PROPRIEDADE, l.unidade_nome ?? "Sem propriedade");
+  const colunas = [...nomes]
+    .map(([id, nome]) => ({ id, nome }))
+    .sort((a, b) => (a.id === SEM_PROPRIEDADE ? 1 : b.id === SEM_PROPRIEDADE ? -1 : a.nome.localeCompare(b.nome, "pt-BR")));
+
+  const linhas = new Map<string, LinhaDaComparacao>();
+  const totais: Record<string, number> = Object.fromEntries(colunas.map((c) => [c.id, 0]));
+  for (const l of lancamentos) {
+    const coluna = l.unidade_id ?? SEM_PROPRIEDADE;
+    const linha = linhas.get(l.rubrica_chave) ?? { chave: l.rubrica_chave, nome: l.rubrica, valores: {}, total: 0 };
+    linha.valores[coluna] = centavos((linha.valores[coluna] ?? 0) + l.valor);
+    linha.total = centavos(linha.total + l.valor);
+    linhas.set(l.rubrica_chave, linha);
+    totais[coluna] = centavos(totais[coluna] + l.valor);
+  }
+  return {
+    colunas,
+    linhas: [...linhas.values()].sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR")),
+    totais,
+    total: centavos(Object.values(totais).reduce((a, b) => a + b, 0)),
+  };
+}
