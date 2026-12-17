@@ -40,6 +40,8 @@ let usuarioEmpresa: string | undefined;
 let banco: string | undefined;
 let aplicacao: string | undefined;
 let saldo: string | undefined;
+let fornecedor: string | undefined;
+const NOME_DO_FORNECEDOR = `Posto teste contas ${MARCA}`;
 const lancamentos: string[] = [];
 
 beforeAll(async () => {
@@ -84,14 +86,29 @@ beforeAll(async () => {
     "saldo de abertura",
   ).id;
 
+  fornecedor = exigir(
+    await fixture.from("fornecedores").insert({ org_id: ORG, contratante_id, nome: NOME_DO_FORNECEDOR }).select("id").single(),
+    "fornecedor",
+  ).id;
+
   // Lançamentos importados (0045): não precisam de alimentação.
-  const base = { org_id: ORG, contrato_id: SANTO_ANGELO, unidade_id: ESTANCIA_AURORA, competencia: MES, origem: "importacao", criado_por: PERSONAS.adminGeral.id, tipo: "movimento", conta_destino_id: null as string | null };
+  const base = {
+    org_id: ORG,
+    contrato_id: SANTO_ANGELO,
+    unidade_id: ESTANCIA_AURORA,
+    competencia: MES,
+    origem: "importacao",
+    criado_por: PERSONAS.adminGeral.id,
+    tipo: "movimento",
+    conta_destino_id: null as string | null,
+    fornecedor_id: null as string | null,
+  };
   lancamentos.push(
     ...exigir(
       await fixture
         .from("lancamentos_conecta")
         .insert([
-          { ...base, importacao_chave: `teste-contas-${MARCA}-1`, rubrica_id: COMBUSTIVEL, conta_bancaria_id: banco, descricao: "diesel (teste contas)", valor: 320 },
+          { ...base, importacao_chave: `teste-contas-${MARCA}-1`, rubrica_id: COMBUSTIVEL, conta_bancaria_id: banco, fornecedor_id: fornecedor!, descricao: "diesel (teste contas)", valor: 320 },
           { ...base, importacao_chave: `teste-contas-${MARCA}-2`, rubrica_id: VENDA_DE_GADO, conta_bancaria_id: banco, descricao: "boi (teste contas)", valor: 500 },
           {
             ...base,
@@ -116,6 +133,7 @@ afterAll(async () => {
   if (!fixture) return;
   for (const id of lancamentos) await fixture.from("lancamentos_conecta").delete().eq("id", id);
   if (saldo) await fixture.from("saldos_de_abertura").delete().eq("id", saldo);
+  if (fornecedor) await fixture.from("fornecedores").delete().eq("id", fornecedor);
   for (const conta of [banco, aplicacao]) if (conta) await fixture.from("contas_bancarias").delete().eq("id", conta);
   if (usuarioEmpresa) {
     await fixture.from("usuarios").delete().eq("id", usuarioEmpresa);
@@ -165,5 +183,22 @@ describe("contas_do_contrato()", () => {
     expect(e.error).toBeNull();
     expect(e.data).toEqual([]);
     expect((await doAdmin()).data).toHaveLength(1);
+  });
+});
+
+describe("sugestoes_por_fornecedor() (0048)", () => {
+  it("o interno recebe a rubrica mais usada pelo fornecedor, com a contagem", async () => {
+    const doAdmin = exigir(await admin.rpc("sugestoes_por_fornecedor", { p_contrato: SANTO_ANGELO }), "sugestões pelo admin");
+    expect(doAdmin.find((s) => s.fornecedor === NOME_DO_FORNECEDOR)).toEqual({
+      fornecedor: NOME_DO_FORNECEDOR,
+      rubrica_id: COMBUSTIVEL,
+      vezes: 1,
+      de: 1,
+    });
+  });
+
+  it("quem não lê lançamento (empresa, contratante) não recebe nada — é a RLS de quem chama", async () => {
+    expect((await empresa.rpc("sugestoes_por_fornecedor", { p_contrato: SANTO_ANGELO })).data).toEqual([]);
+    expect((await fiscal.rpc("sugestoes_por_fornecedor", { p_contrato: SANTO_ANGELO })).data).toEqual([]);
   });
 });

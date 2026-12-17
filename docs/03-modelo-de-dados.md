@@ -742,6 +742,12 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
   do contrato pedido. Empresa e interno com `alimentacoes:ver`, no escopo; **contratante
   não** (2026-12-17). O fechamento é conta da tela (`saldosDoMes()`): abertura + entradas −
   saídas ± transferências; mês sem saldo informado abre com o fechamento do anterior.
+- **Sugestão pelo histórico do fornecedor** (0048) — `sugestoes_por_fornecedor(p_contrato)`:
+  para cada fornecedor do cliente, a rubrica (folha do plano) mais usada nos últimos 20
+  lançamentos dele, `vezes` e `de`; empate vai para a mais recente. `security invoker`:
+  só quem lê `lancamentos_conecta` (interno com `alimentacoes`) recebe algo. A conferência
+  mostra "Costuma ir para … em N dos últimos M" ao digitar o fornecedor, e um clique usa
+  a rubrica — nunca preenche sozinha. Sem IA.
 - **PDF na alimentação** (0046) — `tipo_alimentacao` ganha `documento`, e o bucket
   privado `alimentacoes` aceita `application/pdf`. O texto do PDF sai no servidor
   (`unpdf`) e vira a `transcricao` (origem `pdf:texto`); o total e a data achados nele

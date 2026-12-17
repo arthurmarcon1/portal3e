@@ -2222,6 +2222,15 @@ export type Database = {
           transferencias_saida: number
         }[]
       }
+      sugestoes_por_fornecedor: {
+        Args: { p_contrato: string }
+        Returns: {
+          de: number
+          fornecedor: string
+          rubrica_id: string
+          vezes: number
+        }[]
+      }
       gerar_avisos_de_prazo: {
         Args: never
         Returns: {

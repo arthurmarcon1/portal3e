@@ -124,6 +124,7 @@ export default paginaProtegida(
                 unidades={opcoes.unidades}
                 fornecedores={opcoes.fornecedores}
                 contas={opcoes.contas}
+                historico={opcoes.historico}
               />
             ) : pendente ? (
               <p className="text-sm text-texto-suave">Aguardando conferência de quem tem permissão para conferir.</p>

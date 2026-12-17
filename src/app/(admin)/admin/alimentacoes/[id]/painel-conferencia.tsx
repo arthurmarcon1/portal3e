@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check } from "lucide-react";
+import { Check, History } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -18,6 +18,7 @@ import { conferirAlimentacao, corrigirTranscricao, recusarAlimentacao } from "@/
 import type { Extracao } from "@/features/alimentacoes/extracao";
 import { FORMAS_DE_PAGAMENTO } from "@/features/alimentacoes/forma-de-pagamento";
 import { esquemaConferencia } from "@/features/alimentacoes/schemas";
+import { frequencia, sugestaoDoFornecedor, type HistoricoDoFornecedor } from "@/features/alimentacoes/sugestao";
 
 type Opcao = { id: string; nome: string };
 
@@ -60,6 +61,7 @@ export function PainelConferencia({
   unidades,
   fornecedores,
   contas,
+  historico,
 }: {
   id: string;
   extracao: Extracao | null;
@@ -69,6 +71,8 @@ export function PainelConferencia({
   fornecedores: string[];
   /** Contas bancárias do cliente (0040). */
   contas: Opcao[];
+  /** Para onde cada fornecedor costuma ir (0048). */
+  historico: HistoricoDoFornecedor[];
 }) {
   const router = useRouter();
   const idListaFornecedores = useId();
@@ -80,6 +84,7 @@ export function PainelConferencia({
     control,
     handleSubmit,
     getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<z.input<typeof esquemaConferencia>, unknown, z.output<typeof esquemaConferencia>>({
     resolver: zodResolver(esquemaConferencia),
@@ -103,6 +108,10 @@ export function PainelConferencia({
   const daEmpresa = useWatch({ control, name: "custo_de" }) === "empresa";
   const transferencia = useWatch({ control, name: "tipo" }) === "transferencia";
   const cheque = useWatch({ control, name: "forma_pagamento" }) === "cheque";
+  const fornecedor = useWatch({ control, name: "fornecedor" }) ?? "";
+  const rubricaEscolhida = useWatch({ control, name: "rubrica_id" });
+  const sugestao = transferencia ? null : sugestaoDoFornecedor(historico, fornecedor, rubricas);
+  const naSugestao = sugestao !== null && rubricaEscolhida === sugestao.rubrica_id;
   const opcoesDeConta = [{ id: SEM_VALOR, nome: "Não informada" }, ...contas];
 
   async function conferir() {
@@ -254,6 +263,32 @@ export function PainelConferencia({
             <option key={nome} value={nome} />
           ))}
         </datalist>
+        {sugestao ? (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-borda bg-fundo-alt px-3 py-2 text-sm">
+            <span className="flex min-w-0 items-start gap-2">
+              <History aria-hidden strokeWidth={1.5} className="mt-0.5 size-4 shrink-0 text-texto-suave" />
+              <span>
+                Costuma ir para <span className="font-medium">{sugestao.rubrica}</span>{" "}
+                <span className="text-texto-suave">— {frequencia(sugestao)}.</span>
+              </span>
+            </span>
+            {naSugestao ? (
+              <span className="inline-flex items-center gap-1 text-texto-suave">
+                <Check aria-hidden strokeWidth={1.5} className="size-4" /> Na rubrica acima
+              </span>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                onClick={() => setValue("rubrica_id", sugestao.rubrica_id, { shouldDirty: true, shouldValidate: true })}
+              >
+                Usar esta rubrica
+              </Button>
+            )}
+          </div>
+        ) : null}
         <div className="grid gap-x-3 sm:grid-cols-2">
           <Controller
             control={control}

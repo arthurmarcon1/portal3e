@@ -5,6 +5,7 @@ import type { Database } from "@/lib/supabase/types";
 
 import type { Extracao } from "./extracao";
 import { planoDoCliente, type OpcaoDeRubrica } from "./plano";
+import type { HistoricoDoFornecedor } from "./sugestao";
 
 /**
  * Leituras do Conecta. Client do usuário, sempre: quem decide o que aparece
@@ -145,16 +146,30 @@ export type OpcoesDeConferencia = {
   /** Cadastros do cliente do contrato (0039, 0040). */
   fornecedores: string[];
   contas: Opcao[];
+  /** Para onde cada fornecedor costuma ir (0048). */
+  historico: HistoricoDoFornecedor[];
 };
 
 /** O plano de contas do cliente do contrato, as unidades e os cadastros — os campos da conferência. */
 export async function opcoesDeConferencia(contratoId: string): Promise<OpcoesDeConferencia> {
-  const [rubricas, unidades, cadastros] = await Promise.all([
+  const [rubricas, unidades, cadastros, historico] = await Promise.all([
     rubricasDoContrato(contratoId),
     unidadesDoContrato(contratoId),
     cadastrosDoContrato(contratoId),
+    historicoDosFornecedores(contratoId),
   ]);
-  return { rubricas, unidades, ...cadastros };
+  return { rubricas, unidades, ...cadastros, historico };
+}
+
+/**
+ * A rubrica mais usada por cada fornecedor do cliente, nos últimos 20
+ * lançamentos dele — contagem do banco, sem IA (0048).
+ */
+async function historicoDosFornecedores(contratoId: string): Promise<HistoricoDoFornecedor[]> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("sugestoes_por_fornecedor", { p_contrato: contratoId });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((h) => ({ fornecedor: h.fornecedor, rubrica_id: h.rubrica_id, vezes: h.vezes, de: h.de }));
 }
 
 /** Fornecedores e contas ativos do cliente do contrato. A RLS recorta pelo escopo. */
