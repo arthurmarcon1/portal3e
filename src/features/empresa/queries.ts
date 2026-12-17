@@ -37,6 +37,8 @@ export type Propriedade = {
   cliente: string;
   contrato_id: string;
   contrato_numero: string;
+  /** Contratante de demonstração (0051): fora dos números e do destaque. */
+  demonstracao: boolean;
 };
 
 /**
@@ -47,7 +49,7 @@ export async function propriedadesDaEmpresa(): Promise<Propriedade[]> {
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase
     .from("contratos")
-    .select("id, numero, contratantes(nome), contrato_unidades(unidades(id, nome, cidade, uf))")
+    .select("id, numero, contratantes(nome, demonstracao), contrato_unidades(unidades(id, nome, cidade, uf))")
     .eq("status", "ativo")
     .order("numero");
   if (error) throw new Error(error.message);
@@ -65,6 +67,7 @@ export async function propriedadesDaEmpresa(): Promise<Propriedade[]> {
                 cliente: c.contratantes?.nome ?? "—",
                 contrato_id: c.id,
                 contrato_numero: c.numero,
+                demonstracao: c.contratantes?.demonstracao ?? false,
               },
             ]
           : [],

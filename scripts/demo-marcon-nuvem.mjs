@@ -149,7 +149,7 @@ for (const f of dados.fazendas) {
   const contrato = id("contrato", f.chave);
   const produtor = id("usuario", "produtor", f.chave);
 
-  contratantes.push(`(${q(contratante)}, '${ORG}', ${q(f.contratante)}, null)`);
+  contratantes.push(`(${q(contratante)}, '${ORG}', ${q(f.contratante)}, null, true)`);
   unidades.push(`(${q(unidade)}, '${ORG}', ${q(contratante)}, ${q(f.unidade)}, null, ${q(f.cidade)}, 'RS')`);
   contratos.push(
     `(${q(contrato)}, '${ORG}', ${q(contratante)}, ${q(f.contrato)}, 'Marcon no Campo — demonstração. Dados fictícios.', '2026-10-01')`,
@@ -249,9 +249,10 @@ select gen_random_uuid(), au.id, jsonb_build_object('sub', au.id::text, 'email',
  where au.id in (${todosUsuarios})
 on conflict do nothing;
 
-insert into contratantes (id, org_id, nome, cnpj) values
+-- demonstracao (0051): fazenda inventada sai dos números da empresa; acerta também as já criadas.
+insert into contratantes (id, org_id, nome, cnpj, demonstracao) values
   ${contratantes.join(",\n  ")}
-on conflict do nothing;
+on conflict (id) do update set demonstracao = true;
 
 insert into unidades (id, org_id, contratante_id, nome, endereco, cidade, uf) values
   ${unidades.join(",\n  ")}

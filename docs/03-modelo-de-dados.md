@@ -776,6 +776,11 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
   o saldo de abertura daquele mês das contas do cliente não muda — inclusive pela
   `service_role` (a importação respeita o fechamento). Só conexão direta sem JWT
   (migração) passa. A empresa lê "fechado/aberto" por `meses_fechados()`.
+- **Contratante de demonstração** (0051) — `contratantes.demonstracao`, ligado no
+  cadastro (/admin/contratantes) e pelo `demo:marcon:nuvem` nas três fazendas inventadas.
+  É só marcação de tela: a área da empresa tira esses contratos dos números, do
+  destaque e da contagem, e mostra as propriedades só em "Exemplos — dados inventados".
+  Não muda permissão, escopo, RLS nem cálculo.
 - **PDF na alimentação** (0046) — `tipo_alimentacao` ganha `documento`, e o bucket
   privado `alimentacoes` aceita `application/pdf`. O texto do PDF sai no servidor
   (`unpdf`) e vira a `transcricao` (origem `pdf:texto`); o total e a data achados nele

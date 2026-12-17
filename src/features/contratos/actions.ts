@@ -79,7 +79,7 @@ export async function criarContratante(entrada: unknown): Promise<Resultado> {
       acao: "criar",
       entidade: "contratantes",
       entidadeId: data.id,
-      detalhes: { nome: validado.data.nome },
+      detalhes: { nome: validado.data.nome, demonstracao: validado.data.demonstracao },
     });
 
     revalidarComercial();
@@ -106,7 +106,7 @@ export async function editarContratante(entrada: unknown): Promise<Resultado> {
       acao: "editar",
       entidade: "contratantes",
       entidadeId: id,
-      detalhes: { nome: campos.nome },
+      detalhes: { nome: campos.nome, demonstracao: campos.demonstracao },
     });
 
     revalidarComercial();

@@ -1014,6 +1014,7 @@ export type Database = {
           atualizado_em: string
           cnpj: string | null
           criado_em: string
+          demonstracao: boolean
           id: string
           nome: string
           org_id: string
@@ -1023,6 +1024,7 @@ export type Database = {
           atualizado_em?: string
           cnpj?: string | null
           criado_em?: string
+          demonstracao?: boolean
           id?: string
           nome: string
           org_id: string
@@ -1032,6 +1034,7 @@ export type Database = {
           atualizado_em?: string
           cnpj?: string | null
           criado_em?: string
+          demonstracao?: boolean
           id?: string
           nome?: string
           org_id?: string

@@ -47,6 +47,8 @@ const cnpj = z
 export const esquemaContratante = z.object({
   nome: texto("o nome do contratante"),
   cnpj,
+  /** Dado inventado para demonstração (0051): sai dos números da área da empresa. */
+  demonstracao: z.boolean().default(false),
 });
 
 export const esquemaContratanteEdicao = esquemaContratante.extend({ id: uuid });

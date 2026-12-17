@@ -13,6 +13,7 @@ export type Contratante = {
   id: string;
   nome: string;
   cnpj: string | null;
+  demonstracao: boolean;
   status: string;
   contratos: number;
   unidades: number;
@@ -50,7 +51,7 @@ export async function listarContratantes(): Promise<Contratante[]> {
 
   const { data, error } = await supabase
     .from("contratantes")
-    .select("id, nome, cnpj, status, contratos(id), unidades(id)")
+    .select("id, nome, cnpj, demonstracao, status, contratos(id), unidades(id)")
     .order("nome");
 
   if (error) throw new Error(error.message);
@@ -59,6 +60,7 @@ export async function listarContratantes(): Promise<Contratante[]> {
     id: c.id,
     nome: c.nome,
     cnpj: c.cnpj,
+    demonstracao: c.demonstracao,
     status: c.status,
     contratos: c.contratos?.length ?? 0,
     unidades: c.unidades?.length ?? 0,

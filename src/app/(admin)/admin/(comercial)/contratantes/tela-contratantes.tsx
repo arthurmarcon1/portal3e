@@ -36,7 +36,17 @@ export function TelaContratantes({
   const colunas = useMemo<ColunaDe<Contratante>[]>(
     () =>
       helper.columns([
-        helper.accessor("nome", { header: "Nome" }),
+        helper.accessor("nome", {
+          header: "Nome",
+          cell: (ctx) => (
+            <span>
+              {ctx.getValue()}
+              {ctx.row.original.demonstracao ? (
+                <span className="ml-2 rounded border border-borda px-1.5 py-0.5 text-xs text-texto-suave">demonstração</span>
+              ) : null}
+            </span>
+          ),
+        }),
         helper.accessor("cnpj", {
           header: "CNPJ",
           cell: (ctx) => (
