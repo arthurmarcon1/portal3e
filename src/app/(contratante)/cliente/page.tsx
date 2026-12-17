@@ -6,8 +6,10 @@ import { CartaoNumero } from "@/components/cartao-numero";
 import { BarraProgresso } from "@/components/barra-progresso";
 import { CartoesDoBalanco, PorRubrica } from "@/components/conecta/balanco-do-mes";
 import { FolhaDePagamento } from "@/components/conecta/folha-de-pagamento";
+import { LinhaDoAno } from "@/components/conecta/linha-do-ano";
 import { lancamentosDoEscopo } from "@/features/alimentacoes/do-escopo";
 import { doMes, entradas, mesMaisRecente, rotuloDoMes, saidas } from "@/features/alimentacoes/resumo";
+import { mesDaBusca } from "@/features/alimentacoes/visao";
 import {
   pendenciasDeCiencia,
   quadroDoContratante,
@@ -30,7 +32,7 @@ export const metadata: Metadata = { title: "Painel do cliente · Portal 3e" };
  */
 export default paginaProtegida(
   { tipo: "contratante" },
-  async function PaginaContratante(_props, usuario) {
+  async function PaginaContratante({ searchParams }: { searchParams: Promise<{ mes?: string }> }, usuario) {
     const [veLancamentos, vePessoas, veDocumentos, veSolicitacoes] = await Promise.all([
       temPermissao("alimentacoes", "ver"),
       temPermissao("pessoas", "ver"),
@@ -43,14 +45,22 @@ export default paginaProtegida(
       veDocumentos ? pendenciasDeCiencia() : null,
       veSolicitacoes ? solicitacoesAbertas(usuario.id) : null,
     ]);
-    // O mês mais recente COM lançamento, nunca o corrente.
-    const mes = lancamentos ? mesMaisRecente(lancamentos) : undefined;
+    // O mês pedido na linha do ano; sem pedido, o mais recente COM
+    // lançamento, nunca o corrente.
+    const pedido = mesDaBusca((await searchParams).mes);
+    const mes = lancamentos ? (pedido ?? mesMaisRecente(lancamentos)) : undefined;
     const doMesAtual = lancamentos && mes ? doMes(lancamentos, mes) : [];
 
     return (
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <h1 className="text-xl">Olá, {usuario.nome.split(" ")[0]}</h1>
         <p className="mt-1 text-sm text-texto-suave">Os contratos e propriedades sob a sua responsabilidade.</p>
+
+        {lancamentos && mes ? (
+          <div className="mt-6">
+            <LinhaDoAno lancamentos={lancamentos} mes={mes} link={(m) => `/cliente?mes=${m}`} />
+          </div>
+        ) : null}
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {lancamentos ? <CartoesDoBalanco lancamentos={doMesAtual} mes={mes} href="/cliente/lancamentos" /> : null}

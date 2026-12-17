@@ -157,7 +157,7 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
                   <li key={`${p.contrato_id}:${p.id}`}>
                     {lancamentos ? (
                       <Link
-                        href={`/empresa/lancamentos?propriedade=${p.id}${mesDela ? `&mes=${mesDela}` : ""}`}
+                        href={`/empresa/contratos/${p.contrato_id}${mesDela ? `?mes=${mesDela}` : ""}`}
                         className="superficie block p-4 hover:bg-fundo-hover"
                       >
                         {corpo}
