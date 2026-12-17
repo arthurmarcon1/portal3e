@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 
-import { CartoesDoBalanco, PorRubrica } from "@/components/conecta/balanco-do-mes";
+import { AbrirConta } from "@/components/conecta/abrir-conta";
+import { CartoesDoBalanco } from "@/components/conecta/balanco-do-mes";
 import { LinhaDoAno } from "@/components/conecta/linha-do-ano";
+import { linksDaVisao } from "@/components/conecta/link-da-visao";
 import { SaldoDasContas } from "@/components/conecta/saldo-das-contas";
 import { contasDoContrato } from "@/features/alimentacoes/contas";
 import { lancamentosDoEscopo } from "@/features/alimentacoes/do-escopo";
@@ -18,7 +20,7 @@ import { paginaProtegida } from "@/lib/auth/pagina-protegida";
 
 export const metadata: Metadata = { title: "Cliente · Portal 3e" };
 
-type Busca = { mes?: string };
+type Busca = { mes?: string; conta?: string; subconta?: string; todas?: string };
 
 /**
  * Um cliente da empresa, para fechar o mês dele: o ano inteiro no topo, o mês
@@ -56,7 +58,8 @@ export default paginaProtegida(
     const mes = pedido ?? meses[0];
     const doMesAtual = mes ? doMes(lancamentos, mes) : [];
     const base = `/empresa/contratos/${id}`;
-    const link = (m: string) => `${base}?mes=${m}`;
+    const aberta = { conta: busca.conta, subconta: busca.subconta, todas: busca.todas };
+    const { doMes: link, daConta } = linksDaVisao(base, mes, aberta);
     const cliente = doContrato[0]?.cliente;
     const numero = doContrato[0]?.contrato_numero ?? lancamentos[0]?.contrato_numero;
 
@@ -95,9 +98,23 @@ export default paginaProtegida(
                 href={`/empresa/lancamentos?mes=${mes}${doContrato.length === 1 ? `&propriedade=${doContrato[0].id}` : ""}`}
               />
             </div>
-            <div className="mt-8 grid gap-8 lg:grid-cols-2">
-              <PorRubrica lancamentos={saidas(doMesAtual)} titulo="Para onde foi" vazio="Nenhuma saída no mês." />
-              <PorRubrica lancamentos={entradas(doMesAtual)} titulo="De onde veio" vazio="Nenhuma entrada no mês." />
+            <div id="contas" className="mt-8 grid scroll-mt-4 gap-8 lg:grid-cols-2">
+              <AbrirConta
+                lancamentos={saidas(doMesAtual)}
+                titulo="Para onde foi"
+                vazio="Nenhuma saída no mês."
+                natureza="despesa"
+                aberta={aberta}
+                link={daConta}
+              />
+              <AbrirConta
+                lancamentos={entradas(doMesAtual)}
+                titulo="De onde veio"
+                vazio="Nenhuma entrada no mês."
+                natureza="receita"
+                aberta={aberta}
+                link={daConta}
+              />
             </div>
           </>
         )}

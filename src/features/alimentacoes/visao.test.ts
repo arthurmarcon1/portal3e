@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import type { LancamentoDoEscopo } from "./resumo";
-import { anosComLancamento, linhaDoAno, mesDaBusca, saldosDoMes, type MovimentoDaConta } from "./visao";
+import {
+  anosComLancamento,
+  daSubconta,
+  linhaDoAno,
+  mesDaBusca,
+  porConta,
+  porSubconta,
+  saldosDoMes,
+  SEM_SUBCONTA,
+  type MovimentoDaConta,
+} from "./visao";
 
 function lancamento(parcial: Partial<LancamentoDoEscopo>): LancamentoDoEscopo {
   return {
@@ -113,5 +123,35 @@ describe("saldosDoMes", () => {
 
   it("mês antes de tudo: nada", () => {
     expect(saldosDoMes(linhas, "2025-12-01")).toEqual([]);
+  });
+});
+
+describe("abrir a conta até o lançamento", () => {
+  const lista = [
+    lancamento({ rubrica: "Suplementação", rubrica_chave: "sup", subconta: "Ração", valor: 100, descricao: "b" }),
+    lancamento({ rubrica: "Suplementação", rubrica_chave: "sup", subconta: "Ração", valor: 0.1, descricao: "a" }),
+    lancamento({ rubrica: "Suplementação", rubrica_chave: "sup", subconta: "Sal mineral", valor: 50 }),
+    lancamento({ rubrica: "Impostos", rubrica_chave: "imp", subconta: null, valor: 300 }),
+  ];
+
+  it("por conta, pela chave, da maior para a menor", () => {
+    expect(porConta(lista)).toEqual([
+      { chave: "imp", nome: "Impostos", total: 300, lancamentos: 1 },
+      { chave: "sup", nome: "Suplementação", total: 150.1, lancamentos: 3 },
+    ]);
+  });
+
+  it("as subcontas de uma conta; quem lança direto na conta tem nome próprio", () => {
+    expect(porSubconta(lista, "sup")).toEqual([
+      { subconta: "Ração", total: 100.1, lancamentos: 2 },
+      { subconta: "Sal mineral", total: 50, lancamentos: 1 },
+    ]);
+    expect(porSubconta(lista, "imp")).toEqual([{ subconta: SEM_SUBCONTA, total: 300, lancamentos: 1 }]);
+  });
+
+  it("os lançamentos da subconta, do maior para o menor", () => {
+    expect(daSubconta(lista, "sup", "Ração").map((l) => l.valor)).toEqual([100, 0.1]);
+    expect(daSubconta(lista, "imp", SEM_SUBCONTA)).toHaveLength(1);
+    expect(daSubconta(lista, "sup", "Outra")).toEqual([]);
   });
 });

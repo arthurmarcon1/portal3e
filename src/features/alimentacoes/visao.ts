@@ -139,3 +139,50 @@ export function saldosDoMes(linhas: readonly MovimentoDaConta[], mes: string): S
 function centavos(v: number): number {
   return Math.round(v * 100) / 100;
 }
+
+// ---------------------------------------------------------------------
+// Abrir a conta até o lançamento
+// ---------------------------------------------------------------------
+
+export type TotalDaConta = { chave: string; nome: string; total: number; lancamentos: number };
+
+/**
+ * Por conta (o nível 1 do plano), da maior para a menor. A chave é a da
+ * conta — é por ela que a tela abre a conta, não pelo nome.
+ */
+export function porConta(lancamentos: readonly LancamentoDoEscopo[]): TotalDaConta[] {
+  const mapa = new Map<string, TotalDaConta>();
+  for (const l of lancamentos) {
+    const atual = mapa.get(l.rubrica_chave) ?? { chave: l.rubrica_chave, nome: l.rubrica, total: 0, lancamentos: 0 };
+    atual.total = centavos(atual.total + l.valor);
+    atual.lancamentos += 1;
+    mapa.set(l.rubrica_chave, atual);
+  }
+  return [...mapa.values()].sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+/** Nome da "subconta" de quem lança direto na conta (conta sem subcontas). */
+export const SEM_SUBCONTA = "Direto na conta";
+
+export type TotalDaSubconta = { subconta: string; total: number; lancamentos: number };
+
+/** As subcontas de uma conta, da maior para a menor. */
+export function porSubconta(lancamentos: readonly LancamentoDoEscopo[], conta: string): TotalDaSubconta[] {
+  const mapa = new Map<string, TotalDaSubconta>();
+  for (const l of lancamentos) {
+    if (l.rubrica_chave !== conta) continue;
+    const nome = l.subconta ?? SEM_SUBCONTA;
+    const atual = mapa.get(nome) ?? { subconta: nome, total: 0, lancamentos: 0 };
+    atual.total = centavos(atual.total + l.valor);
+    atual.lancamentos += 1;
+    mapa.set(nome, atual);
+  }
+  return [...mapa.values()].sort((a, b) => b.total - a.total || a.subconta.localeCompare(b.subconta, "pt-BR"));
+}
+
+/** Os lançamentos de uma subconta, do maior para o menor. */
+export function daSubconta(lancamentos: readonly LancamentoDoEscopo[], conta: string, subconta: string): LancamentoDoEscopo[] {
+  return lancamentos
+    .filter((l) => l.rubrica_chave === conta && (l.subconta ?? SEM_SUBCONTA) === subconta)
+    .sort((a, b) => b.valor - a.valor || a.descricao.localeCompare(b.descricao, "pt-BR"));
+}

@@ -4,9 +4,11 @@ import { ClipboardList, FileCheck, Users } from "lucide-react";
 import { BadgeStatus } from "@/components/badge-status";
 import { CartaoNumero } from "@/components/cartao-numero";
 import { BarraProgresso } from "@/components/barra-progresso";
-import { CartoesDoBalanco, PorRubrica } from "@/components/conecta/balanco-do-mes";
+import { AbrirConta } from "@/components/conecta/abrir-conta";
+import { CartoesDoBalanco } from "@/components/conecta/balanco-do-mes";
 import { FolhaDePagamento } from "@/components/conecta/folha-de-pagamento";
 import { LinhaDoAno } from "@/components/conecta/linha-do-ano";
+import { linksDaVisao } from "@/components/conecta/link-da-visao";
 import { lancamentosDoEscopo } from "@/features/alimentacoes/do-escopo";
 import { doMes, entradas, mesMaisRecente, rotuloDoMes, saidas } from "@/features/alimentacoes/resumo";
 import { mesDaBusca } from "@/features/alimentacoes/visao";
@@ -32,7 +34,10 @@ export const metadata: Metadata = { title: "Painel do cliente · Portal 3e" };
  */
 export default paginaProtegida(
   { tipo: "contratante" },
-  async function PaginaContratante({ searchParams }: { searchParams: Promise<{ mes?: string }> }, usuario) {
+  async function PaginaContratante(
+    { searchParams }: { searchParams: Promise<{ mes?: string; conta?: string; subconta?: string; todas?: string }> },
+    usuario,
+  ) {
     const [veLancamentos, vePessoas, veDocumentos, veSolicitacoes] = await Promise.all([
       temPermissao("alimentacoes", "ver"),
       temPermissao("pessoas", "ver"),
@@ -47,9 +52,12 @@ export default paginaProtegida(
     ]);
     // O mês pedido na linha do ano; sem pedido, o mais recente COM
     // lançamento, nunca o corrente.
-    const pedido = mesDaBusca((await searchParams).mes);
+    const busca = await searchParams;
+    const pedido = mesDaBusca(busca.mes);
     const mes = lancamentos ? (pedido ?? mesMaisRecente(lancamentos)) : undefined;
     const doMesAtual = lancamentos && mes ? doMes(lancamentos, mes) : [];
+    const aberta = { conta: busca.conta, subconta: busca.subconta, todas: busca.todas };
+    const { doMes: linkDoMes, daConta } = linksDaVisao("/cliente", mes, aberta);
 
     return (
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
@@ -58,7 +66,7 @@ export default paginaProtegida(
 
         {lancamentos && mes ? (
           <div className="mt-6">
-            <LinhaDoAno lancamentos={lancamentos} mes={mes} link={(m) => `/cliente?mes=${m}`} />
+            <LinhaDoAno lancamentos={lancamentos} mes={mes} link={linkDoMes} />
           </div>
         ) : null}
 
@@ -104,16 +112,22 @@ export default paginaProtegida(
           />
         ) : null}
         {lancamentos && mes ? (
-          <div className="mt-8 grid gap-8 lg:grid-cols-2">
-            <PorRubrica
+          <div id="contas" className="mt-8 grid scroll-mt-4 gap-8 lg:grid-cols-2">
+            <AbrirConta
               lancamentos={saidas(doMesAtual)}
               titulo={`Para onde foi em ${rotuloDoMes(mes)}`}
               vazio="Nenhuma saída lançada no mês."
+              natureza="despesa"
+              aberta={aberta}
+              link={daConta}
             />
-            <PorRubrica
+            <AbrirConta
               lancamentos={entradas(doMesAtual)}
               titulo={`De onde veio em ${rotuloDoMes(mes)}`}
               vazio="Nenhuma entrada lançada no mês."
+              natureza="receita"
+              aberta={aberta}
+              link={daConta}
             />
           </div>
         ) : null}
