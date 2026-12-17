@@ -760,6 +760,22 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
   qualquer outra coluna para quem tem sessão (script de manutenção sem sessão passa).
   Cada correção vai à `auditoria` (`corrigir`, com antes e depois). Exclusão e estorno
   continuam fora.
+- **Fechamento do mês** (0050) — `fechamentos_de_mes` (contrato, competência, quem e
+  quando fechou; quem, quando e por que reabriu) e `fechamento_saldos` (calculado e
+  extrato por conta, no momento do fechamento). Um fechamento vigente por contrato e
+  mês; reabrir não apaga, marca — fechar de novo é linha nova. Leitura só do interno
+  com `alimentacoes:ver`; escrita só pelas funções. `saldos_para_fechar()` faz a conta
+  de `saldosDoMes()` no banco (última abertura informada até o mês + movimento do
+  contrato) e traz a abertura do mês seguinte como sugestão do extrato.
+  `fechar_mes()` (interno com `alimentacoes:editar`) recusa com pendência
+  (`pendencias_do_mes()`) ou com extrato diferente do calculado em qualquer conta; o
+  extrato vira a abertura do mês seguinte quando ela não existe. `reabrir_mes()` exige
+  `alimentacoes:editar` **e** `administracao:editar` (hoje, só o Admin geral) e motivo
+  de 10+ caracteres. Os dois vão à `auditoria` (`fechar_mes`, `reabrir_mes`). **Trava:**
+  com o mês fechado, lançamento do contrato naquele mês não entra, não muda e não sai, e
+  o saldo de abertura daquele mês das contas do cliente não muda — inclusive pela
+  `service_role` (a importação respeita o fechamento). Só conexão direta sem JWT
+  (migração) passa. A empresa lê "fechado/aberto" por `meses_fechados()`.
 - **PDF na alimentação** (0046) — `tipo_alimentacao` ganha `documento`, e o bucket
   privado `alimentacoes` aceita `application/pdf`. O texto do PDF sai no servidor
   (`unpdf`) e vira a `transcricao` (origem `pdf:texto`); o total e a data achados nele

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Lock } from "lucide-react";
 
 import { AbrirConta } from "@/components/conecta/abrir-conta";
 import { CartoesDoBalanco } from "@/components/conecta/balanco-do-mes";
@@ -9,12 +9,13 @@ import { LinhaDoAno } from "@/components/conecta/linha-do-ano";
 import { linksDaVisao } from "@/components/conecta/link-da-visao";
 import { PropriedadeContraPropriedade } from "@/components/conecta/propriedade-contra-propriedade";
 import { SaldoDasContas } from "@/components/conecta/saldo-das-contas";
-import { contasDoContrato } from "@/features/alimentacoes/contas";
+import { contasDoContrato, mesesFechados } from "@/features/alimentacoes/contas";
 import { lancamentosDoEscopo } from "@/features/alimentacoes/do-escopo";
 import { daPropriedade } from "@/features/alimentacoes/folha";
 import { competencias, doMes, entradas, rotuloDoMes, saidas } from "@/features/alimentacoes/resumo";
 import { mesDaBusca, saldosDoMes } from "@/features/alimentacoes/visao";
 import { idValido } from "@/features/documentos/entrega";
+import { formatarData } from "@/features/documentos/formato";
 import { propriedadesDaEmpresa } from "@/features/empresa/queries";
 import { temPermissao } from "@/lib/auth/sessao";
 import { paginaProtegida } from "@/lib/auth/pagina-protegida";
@@ -43,10 +44,11 @@ export default paginaProtegida(
   }) {
     const [{ id }, busca] = await Promise.all([params, searchParams]);
     if (!idValido(id)) notFound();
-    const [todos, propriedades, contas] = await Promise.all([
+    const [todos, propriedades, contas, fechados] = await Promise.all([
       lancamentosDoEscopo(),
       (await temPermissao("contratos", "ver")) ? propriedadesDaEmpresa() : [],
       contasDoContrato(id),
+      mesesFechados(id),
     ]);
     const lancamentos = daPropriedade(todos.filter((l) => l.contrato_id === id));
     const doContrato = propriedades.filter((p) => p.contrato_id === id);
@@ -92,7 +94,17 @@ export default paginaProtegida(
               </div>
             ) : null}
 
-            <h2 className="mt-8 text-lg first-letter:uppercase">{rotuloDoMes(mes)}</h2>
+            <div className="mt-8 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h2 className="text-lg first-letter:uppercase">{rotuloDoMes(mes)}</h2>
+              {fechados.has(mes) ? (
+                <span className="inline-flex items-center gap-1 text-sm text-texto-suave">
+                  <Lock aria-hidden strokeWidth={1.5} className="size-3.5" />
+                  Mês fechado em {formatarData(fechados.get(mes)!)}
+                </span>
+              ) : (
+                <span className="text-sm text-texto-suave">Mês em aberto</span>
+              )}
+            </div>
             <div className="mt-3 grid gap-4 sm:grid-cols-3">
               <CartoesDoBalanco
                 lancamentos={doMesAtual}

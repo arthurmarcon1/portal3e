@@ -403,6 +403,11 @@ custa mais caro.
       corrige rubrica, fornecedor e conta bancária enquanto o mês não está fechado;
       valor, data e descrição não mudam; cada correção vai à auditoria com antes e
       depois (0049). Estorno e exclusão continuam em aberto (sem policy de delete).
+- **Fechamento do mês do Conecta, decidido (2026-12-17):** fecha a equipe interna, em
+  /admin, sem pendência e com o extrato de cada conta igual ao calculado; o extrato é
+  digitado no fechamento (a abertura importada do mês seguinte vem como sugestão).
+  Fechado, o mês trava lançamentos e saldos. Só o Admin geral reabre, com motivo na
+  auditoria (0050). A empresa só vê se o mês está fechado.
 - **Provisório, decidido (2026-11-23): custo zero até a demonstração.** Transcrição
   pelo plano gratuito do Groq (Whisper large-v3; opcional — sem chave, a equipe digita o
   texto). Extração **por regras** no Portal (`src/features/alimentacoes/extracao.ts`),

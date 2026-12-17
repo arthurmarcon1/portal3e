@@ -18,3 +18,14 @@ export async function contasDoContrato(contrato: string): Promise<MovimentoDaCon
     return copia;
   });
 }
+
+/**
+ * Meses fechados do contrato (0050), por `meses_fechados()`: só competência e
+ * quando — quem fechou e os saldos conferidos ficam com a equipe interna.
+ */
+export async function mesesFechados(contrato: string): Promise<Map<string, string>> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("meses_fechados", { p_contrato: contrato });
+  if (error) throw new Error(error.message);
+  return new Map((data ?? []).map((m) => [m.competencia, m.fechado_em]));
+}

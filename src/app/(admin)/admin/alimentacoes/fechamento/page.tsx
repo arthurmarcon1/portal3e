@@ -1,15 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, Lock } from "lucide-react";
 
 import { rotuloCurtoDoMes, rotuloDoMes } from "@/features/alimentacoes/resumo";
-import { contratosComLancamento, mesesDoContrato, pendenciasDoMes } from "@/features/alimentacoes/fechamento";
+import {
+  contratosComLancamento,
+  fechamentosDoMes,
+  mesesDoContrato,
+  pendenciasDoMes,
+  saldosParaFechar,
+  type FechamentoDoMes,
+} from "@/features/alimentacoes/fechamento";
 import { agruparPendencias, ondeResolver, quantasCoisas } from "@/features/alimentacoes/pendencias";
 import { mesDaBusca } from "@/features/alimentacoes/visao";
 import { idValido } from "@/features/documentos/entrega";
+import { formatarDataHora } from "@/features/documentos/formato";
 import { formatarReais } from "@/features/financeiro/painel";
 import { paginaProtegida } from "@/lib/auth/pagina-protegida";
+import { temPermissao } from "@/lib/auth/sessao";
 import { cn } from "@/lib/utils";
+
+import { FormularioFechamento } from "./formulario-fechamento";
+import { FormularioReabertura } from "./formulario-reabertura";
 
 export const metadata: Metadata = { title: "Fechamento do mês · Portal 3e" };
 
@@ -30,7 +42,18 @@ export default paginaProtegida(
     const meses = contrato ? await mesesDoContrato(contrato.id) : [];
     const pedido = mesDaBusca(busca.mes);
     const mes = pedido && meses.includes(pedido) ? pedido : meses[0];
-    const pendencias = contrato && mes ? await pendenciasDoMes(contrato.id, mes) : [];
+    const [pendencias, saldos, fechamentos, podeFechar, podeReabrir] =
+      contrato && mes
+        ? await Promise.all([
+            pendenciasDoMes(contrato.id, mes),
+            saldosParaFechar(contrato.id, mes),
+            fechamentosDoMes(contrato.id, mes),
+            temPermissao("alimentacoes", "editar"),
+            Promise.all([temPermissao("alimentacoes", "editar"), temPermissao("administracao", "editar")]).then(([a, b]) => a && b),
+          ])
+        : [[], [], [], false, false];
+    const vigente = fechamentos.find((f) => f.reabertoEm === null);
+    const reabertos = fechamentos.filter((f) => f.reabertoEm !== null);
     const grupos = agruparPendencias(pendencias);
     const aqui = `/admin/alimentacoes/fechamento?contrato=${contrato?.id ?? ""}${mes ? `&mes=${mes}` : ""}`;
 
@@ -115,6 +138,61 @@ export default paginaProtegida(
                     </div>
                   </>
                 )}
+
+                <section className="mt-8">
+                  <h3 className="flex items-center gap-2 text-base font-semibold">
+                    {vigente ? <Lock aria-hidden strokeWidth={1.5} className="size-4" /> : null}
+                    {vigente ? "Mês fechado" : "Saldos e fechamento"}
+                  </h3>
+                  {vigente ? (
+                    <div className="mt-3 grid gap-3">
+                      <p className="text-sm">
+                        Fechado por <span className="font-medium">{vigente.fechadoPor}</span> em {formatarDataHora(vigente.fechadoEm)}. Os
+                        lançamentos deste mês não mudam até alguém reabrir.
+                      </p>
+                      <SaldosDoFechamento fechamento={vigente} />
+                      {podeReabrir ? (
+                        <FormularioReabertura contratoId={contrato.id} competencia={mes} rotuloDoMes={rotuloDoMes(mes)} />
+                      ) : (
+                        <p className="text-sm text-texto-suave">Só o Admin geral reabre um mês fechado.</p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="mt-3">
+                      <FormularioFechamento
+                        contratoId={contrato.id}
+                        competencia={mes}
+                        rotuloDoMes={rotuloDoMes(mes)}
+                        pendencias={quantasCoisas(pendencias)}
+                        podeFechar={podeFechar}
+                        contas={saldos.map((s) => ({
+                          conta_id: s.conta_id,
+                          conta: s.conta,
+                          abertura: s.abertura,
+                          entradas: s.entradas,
+                          saidas: s.saidas,
+                          transferencias: s.transferencias,
+                          calculado: s.calculado,
+                          seguinte: s.seguinte,
+                        }))}
+                      />
+                    </div>
+                  )}
+                  {reabertos.length > 0 ? (
+                    <div className="mt-6">
+                      <h4 className="text-sm font-semibold">Fechamentos anteriores deste mês</h4>
+                      <ul className="mt-2 grid gap-2 text-sm">
+                        {reabertos.map((f) => (
+                          <li key={f.id} className="superficie px-4 py-3">
+                            Fechado por {f.fechadoPor} em {formatarDataHora(f.fechadoEm)}; reaberto por {f.reabertoPor} em{" "}
+                            {formatarDataHora(f.reabertoEm)}.
+                            <span className="mt-1 block text-texto-suave">Motivo: {f.motivo}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </section>
               </section>
             ) : null}
           </>
@@ -123,6 +201,32 @@ export default paginaProtegida(
     );
   },
 );
+
+function SaldosDoFechamento({ fechamento }: { fechamento: FechamentoDoMes }) {
+  if (fechamento.saldos.length === 0) return null;
+  return (
+    <div className="superficie overflow-x-auto">
+      <table className="w-full min-w-[480px] text-sm">
+        <thead className="text-left text-xs text-texto-suave">
+          <tr className="border-b border-borda">
+            <th className="px-4 py-2 font-medium">Conta</th>
+            <th className="px-3 py-2 text-right font-medium">Calculado</th>
+            <th className="px-4 py-2 text-right font-medium">Extrato</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-borda tabular-nums">
+          {fechamento.saldos.map((s) => (
+            <tr key={s.conta}>
+              <td className="px-4 py-2 font-medium">{s.conta}</td>
+              <td className="px-3 py-2 text-right">{formatarReais(s.calculado)}</td>
+              <td className="px-4 py-2 text-right">{formatarReais(s.extrato)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 function Filtro({ href, ativo, rotulo, children }: { href: string; ativo: boolean; rotulo?: string; children: React.ReactNode }) {
   return (

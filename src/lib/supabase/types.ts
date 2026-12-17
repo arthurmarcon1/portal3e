@@ -402,6 +402,129 @@ export type Database = {
           },
         ]
       }
+      fechamentos_de_mes: {
+        Row: {
+          atualizado_em: string
+          competencia: string
+          contrato_id: string
+          criado_em: string
+          fechado_em: string
+          fechado_por: string
+          id: string
+          motivo_reabertura: string | null
+          org_id: string
+          reaberto_em: string | null
+          reaberto_por: string | null
+        }
+        Insert: {
+          atualizado_em?: string
+          competencia: string
+          contrato_id: string
+          criado_em?: string
+          fechado_em?: string
+          fechado_por: string
+          id?: string
+          motivo_reabertura?: string | null
+          org_id: string
+          reaberto_em?: string | null
+          reaberto_por?: string | null
+        }
+        Update: {
+          atualizado_em?: string
+          competencia?: string
+          contrato_id?: string
+          criado_em?: string
+          fechado_em?: string
+          fechado_por?: string
+          id?: string
+          motivo_reabertura?: string | null
+          org_id?: string
+          reaberto_em?: string | null
+          reaberto_por?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fechamentos_de_mes_contrato_fk"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "contratos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fechamentos_de_mes_fechado_por_fk"
+            columns: ["fechado_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fechamentos_de_mes_org_fk"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fechamentos_de_mes_reaberto_por_fk"
+            columns: ["reaberto_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fechamento_saldos: {
+        Row: {
+          conta_bancaria_id: string
+          criado_em: string
+          fechamento_id: string
+          id: string
+          org_id: string
+          saldo_calculado: number
+          saldo_extrato: number
+        }
+        Insert: {
+          conta_bancaria_id: string
+          criado_em?: string
+          fechamento_id: string
+          id?: string
+          org_id: string
+          saldo_calculado: number
+          saldo_extrato: number
+        }
+        Update: {
+          conta_bancaria_id?: string
+          criado_em?: string
+          fechamento_id?: string
+          id?: string
+          org_id?: string
+          saldo_calculado?: number
+          saldo_extrato?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fechamento_saldos_conta_fk"
+            columns: ["conta_bancaria_id"]
+            isOneToOne: false
+            referencedRelation: "contas_bancarias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fechamento_saldos_fechamento_fk"
+            columns: ["fechamento_id"]
+            isOneToOne: false
+            referencedRelation: "fechamentos_de_mes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fechamento_saldos_org_fk"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       saldos_de_abertura: {
         Row: {
           atualizado_em: string
@@ -2244,6 +2367,35 @@ export type Database = {
           tipo: string
           unidade: string | null
           valor: number | null
+        }[]
+      }
+      saldos_para_fechar: {
+        Args: { p_contrato: string; p_competencia: string }
+        Returns: {
+          abertura_informada: boolean
+          conta: string
+          conta_id: string
+          entradas: number
+          saidas: number
+          saldo_abertura: number | null
+          saldo_calculado: number | null
+          saldo_seguinte: number | null
+          transferencias: number
+        }[]
+      }
+      fechar_mes: {
+        Args: { p_contrato: string; p_competencia: string; p_extratos: Json }
+        Returns: string
+      }
+      reabrir_mes: {
+        Args: { p_contrato: string; p_competencia: string; p_motivo: string }
+        Returns: string
+      }
+      meses_fechados: {
+        Args: { p_contrato: string }
+        Returns: {
+          competencia: string
+          fechado_em: string
         }[]
       }
       gerar_avisos_de_prazo: {

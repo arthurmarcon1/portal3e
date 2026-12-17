@@ -224,7 +224,9 @@ O que cada `V` mostra, e só isso:
   `lancamentos_conecta_do_escopo()`. Alimentação pendente, áudio e transcrição não saem.
   E, por cliente, o **saldo das contas bancárias** dele (abertura e movimento por conta e
   mês) por `contas_do_contrato()` (0047) — o produtor não recebe (decisão do Arthur,
-  2026-12-17: saldo de conta fica com quem fecha o mês).
+  2026-12-17: saldo de conta fica com quem fecha o mês). E se o mês está **fechado ou
+  em aberto**, por `meses_fechados()` (0050): só a competência e a data. Quem fechou e
+  os saldos conferidos ficam com a equipe interna.
 
 **Bloqueio absoluto, como o do contratante:** documentos de qualquer categoria, ciência,
 ponto, financeiro da 3e, auditoria e qualquer escrita. A empresa **não confere** o

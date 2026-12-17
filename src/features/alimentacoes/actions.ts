@@ -19,6 +19,8 @@ import {
   esquemaConferencia,
   esquemaCorrecao,
   esquemaEnvio,
+  esquemaFechamento,
+  esquemaReabertura,
   esquemaRecusa,
   esquemaTranscricao,
   primeiraMensagem,
@@ -400,5 +402,77 @@ export async function recusarAlimentacao(entrada: unknown): Promise<Resultado> {
     return { ok: true };
   } catch (erro) {
     return { ok: false, erro: mensagemDeErro(erro) };
+  }
+}
+
+/**
+ * Fecha o mês do contrato (0050): o banco confere pendências e extrato de
+ * novo — a tela só adianta o aviso. Auditoria com o que foi conferido.
+ */
+export async function fecharMes(entrada: unknown): Promise<Resultado> {
+  const validado = esquemaFechamento.safeParse(entrada);
+  if (!validado.success) return { ok: false, erro: primeiraMensagem(validado.error) };
+  const v = validado.data;
+
+  try {
+    await exigirPermissao("alimentacoes", "editar");
+    const supabase = await criarClienteServidor();
+    const { data: id, error } = await supabase.rpc("fechar_mes", {
+      p_contrato: v.contrato_id,
+      p_competencia: v.competencia,
+      p_extratos: v.extratos,
+    });
+    if (error) {
+      if (error.code === "22023") return { ok: false, erro: error.message };
+      if (error.code === "42501") return { ok: false, erro: "Você não pode fechar o mês deste contrato." };
+      throw new Error(`${error.code} ${error.message}`);
+    }
+
+    await registrarAuditoria({
+      acao: "fechar_mes",
+      entidade: "fechamentos_de_mes",
+      entidadeId: id,
+      detalhes: { contrato_id: v.contrato_id, competencia: v.competencia, extratos: v.extratos },
+    });
+    revalidatePath("/admin/alimentacoes/fechamento");
+    revalidatePath(`/empresa/contratos/${v.contrato_id}`);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, erro: mensagemDeErro(e) };
+  }
+}
+
+/** Reabre o mês fechado — só o Admin geral, com motivo, que vai à auditoria. */
+export async function reabrirMes(entrada: unknown): Promise<Resultado> {
+  const validado = esquemaReabertura.safeParse(entrada);
+  if (!validado.success) return { ok: false, erro: primeiraMensagem(validado.error) };
+  const v = validado.data;
+
+  try {
+    await exigirPermissao("administracao", "editar");
+    await exigirPermissao("alimentacoes", "editar");
+    const supabase = await criarClienteServidor();
+    const { data: id, error } = await supabase.rpc("reabrir_mes", {
+      p_contrato: v.contrato_id,
+      p_competencia: v.competencia,
+      p_motivo: v.motivo,
+    });
+    if (error) {
+      if (error.code === "22023" || error.code === "P0002") return { ok: false, erro: error.message };
+      if (error.code === "42501") return { ok: false, erro: "Só o Admin geral reabre um mês fechado." };
+      throw new Error(`${error.code} ${error.message}`);
+    }
+
+    await registrarAuditoria({
+      acao: "reabrir_mes",
+      entidade: "fechamentos_de_mes",
+      entidadeId: id,
+      detalhes: { contrato_id: v.contrato_id, competencia: v.competencia, motivo: v.motivo },
+    });
+    revalidatePath("/admin/alimentacoes/fechamento");
+    revalidatePath(`/empresa/contratos/${v.contrato_id}`);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, erro: mensagemDeErro(e) };
   }
 }

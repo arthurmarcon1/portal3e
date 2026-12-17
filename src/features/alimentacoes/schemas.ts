@@ -117,6 +117,31 @@ export const esquemaCorrecao = z.object({
 
 export type EntradaCorrecao = z.input<typeof esquemaCorrecao>;
 
+const competencia = z.string().regex(/^\d{4}-\d{2}-01$/, "Mês inválido. Recarregue a página e tente de novo.");
+
+export const esquemaFechamento = z.object({
+  contrato_id: id("Contrato"),
+  competencia,
+  extratos: z
+    .array(
+      z.object({
+        conta_bancaria_id: id("Conta"),
+        saldo: z.number({ message: "Informe o saldo do extrato em reais." }).finite().min(-999_999_999).max(999_999_999),
+      }),
+    )
+    .max(50),
+});
+
+export const esquemaReabertura = z.object({
+  contrato_id: id("Contrato"),
+  competencia,
+  motivo: z
+    .string()
+    .trim()
+    .min(10, "Escreva o motivo da reabertura (pelo menos 10 caracteres).")
+    .max(1000, "O motivo passa de 1.000 caracteres. Resuma."),
+});
+
 export function primeiraMensagem(erro: z.ZodError): string {
   return erro.issues[0]?.message ?? "Confira os campos e tente de novo.";
 }

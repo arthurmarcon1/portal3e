@@ -92,3 +92,76 @@ export async function lancamentoParaCorrigir(id: string): Promise<LancamentoPara
     conta_bancaria_id: data.conta_bancaria_id,
   };
 }
+
+// ---------------------------------------------------------------------
+// Fechamento (0050)
+// ---------------------------------------------------------------------
+
+export type SaldoParaFechar = {
+  conta_id: string;
+  conta: string;
+  abertura: number | null;
+  aberturaInformada: boolean;
+  entradas: number;
+  saidas: number;
+  transferencias: number;
+  calculado: number | null;
+  /** Abertura informada do mês seguinte: sugestão do saldo do extrato. */
+  seguinte: number | null;
+};
+
+const numero = (v: number | null) => (v === null ? null : Number(v));
+
+export async function saldosParaFechar(contrato: string, mes: string): Promise<SaldoParaFechar[]> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("saldos_para_fechar", { p_contrato: contrato, p_competencia: mes });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((s) => ({
+    conta_id: s.conta_id,
+    conta: s.conta,
+    abertura: numero(s.saldo_abertura),
+    aberturaInformada: s.abertura_informada,
+    entradas: Number(s.entradas),
+    saidas: Number(s.saidas),
+    transferencias: Number(s.transferencias),
+    calculado: numero(s.saldo_calculado),
+    seguinte: numero(s.saldo_seguinte),
+  }));
+}
+
+export type FechamentoDoMes = {
+  id: string;
+  fechadoPor: string;
+  fechadoEm: string;
+  reabertoPor: string | null;
+  reabertoEm: string | null;
+  motivo: string | null;
+  saldos: { conta: string; calculado: number; extrato: number }[];
+};
+
+/** Fechamentos do mês, o vigente primeiro; os reabertos ficam como histórico. */
+export async function fechamentosDoMes(contrato: string, mes: string): Promise<FechamentoDoMes[]> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase
+    .from("fechamentos_de_mes")
+    .select(
+      "id, fechado_em, reaberto_em, motivo_reabertura, fechou:fechado_por(nome), reabriu:reaberto_por(nome), fechamento_saldos(saldo_calculado, saldo_extrato, contas_bancarias(nome))",
+    )
+    .eq("contrato_id", contrato)
+    .eq("competencia", mes)
+    .order("fechado_em", { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data ?? [])
+    .map((f) => ({
+      id: f.id,
+      fechadoPor: f.fechou?.nome ?? "—",
+      fechadoEm: f.fechado_em,
+      reabertoPor: f.reabriu?.nome ?? null,
+      reabertoEm: f.reaberto_em,
+      motivo: f.motivo_reabertura,
+      saldos: (f.fechamento_saldos ?? [])
+        .map((s) => ({ conta: s.contas_bancarias?.nome ?? "—", calculado: Number(s.saldo_calculado), extrato: Number(s.saldo_extrato) }))
+        .sort((a, b) => a.conta.localeCompare(b.conta, "pt-BR")),
+    }))
+    .sort((a, b) => Number(a.reabertoEm !== null) - Number(b.reabertoEm !== null));
+}
