@@ -408,6 +408,12 @@ custa mais caro.
   digitado no fechamento (a abertura importada do mês seguinte vem como sugestão).
   Fechado, o mês trava lançamentos e saldos. Só o Admin geral reabre, com motivo na
   auditoria (0050). A empresa só vê se o mês está fechado.
+- **Entrada da empresa, decidido (2026-12-18):** a Marcon abre o Portal sozinha. A
+  primeira tela é o cliente real em destaque, no ano, com frase ao lado de cada número;
+  o mês isolado não é a entrada. Fazenda inventada leva a marca "demonstração" no
+  cadastro do contratante (0051) e fica só em "Exemplos". Os três achados da planilha
+  aparecem para quem tem conta bancária, transferência ou mais de uma propriedade no
+  contrato — hoje só a Bica; o texto fala de "planilha" porque é de onde ela veio.
 - **Provisório, decidido (2026-11-23): custo zero até a demonstração.** Transcrição
   pelo plano gratuito do Groq (Whisper large-v3; opcional — sem chave, a equipe digita o
   texto). Extração **por regras** no Portal (`src/features/alimentacoes/extracao.ts`),

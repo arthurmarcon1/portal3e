@@ -228,6 +228,15 @@ O que cada `V` mostra, e só isso:
   em aberto**, por `meses_fechados()` (0050): só a competência e a data. Quem fechou e
   os saldos conferidos ficam com a equipe interna.
 
+**Primeira tela da empresa (2026-12-18).** Quem abre o Portal sozinho, por um link, vê
+primeiro o cliente de verdade com mais lançamentos (nunca um de demonstração, 0051): o
+ano inteiro em barras, entrou/saiu/resultado do ano com uma frase cada, um botão só
+("Abrir a …") e o que o Portal achou na planilha (transferência contada como receita,
+mês que não fecha, plano repetido por propriedade) — os valores saem dos dados, com link
+para a tela que mostra. Os cartões do mês, a folha e os gráficos descem para "Todos os
+seus contratos"; as fazendas de demonstração, para "Exemplos". A página do cliente abre
+no **ano**; o mês é para onde se clica. Nada disso muda o que a empresa recebe do banco.
+
 **Bloqueio absoluto, como o do contratante:** documentos de qualquer categoria, ciência,
 ponto, financeiro da 3e, auditoria e qualquer escrita. A empresa **não confere** o
 Conecta: conferir segue sendo da equipe interna (0030).
