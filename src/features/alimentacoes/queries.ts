@@ -165,7 +165,7 @@ export async function opcoesDeConferencia(contratoId: string): Promise<OpcoesDeC
  * A rubrica mais usada por cada fornecedor do cliente, nos últimos 20
  * lançamentos dele — contagem do banco, sem IA (0048).
  */
-async function historicoDosFornecedores(contratoId: string): Promise<HistoricoDoFornecedor[]> {
+export async function historicoDosFornecedores(contratoId: string): Promise<HistoricoDoFornecedor[]> {
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.rpc("sugestoes_por_fornecedor", { p_contrato: contratoId });
   if (error) throw new Error(error.message);
@@ -173,7 +173,7 @@ async function historicoDosFornecedores(contratoId: string): Promise<HistoricoDo
 }
 
 /** Fornecedores e contas ativos do cliente do contrato. A RLS recorta pelo escopo. */
-async function cadastrosDoContrato(contratoId: string): Promise<{ fornecedores: string[]; contas: Opcao[] }> {
+export async function cadastrosDoContrato(contratoId: string): Promise<{ fornecedores: string[]; contas: Opcao[] }> {
   const supabase = await criarClienteServidor();
   const { data: contrato, error } = await supabase.from("contratos").select("contratante_id").eq("id", contratoId).maybeSingle();
   if (error) throw new Error(error.message);
@@ -195,7 +195,7 @@ async function cadastrosDoContrato(contratoId: string): Promise<{ fornecedores: 
 export async function rubricasDoContrato(contratoId: string): Promise<OpcaoDeRubrica[]> {
   const supabase = await criarClienteServidor();
   const [rubricas, contrato] = await Promise.all([
-    supabase.from("rubricas").select("id, nome, palavras_chave, pai_id, contratante_id").eq("status", "ativo"),
+    supabase.from("rubricas").select("id, nome, palavras_chave, pai_id, contratante_id, natureza").eq("status", "ativo"),
     supabase.from("contratos").select("contratante_id").eq("id", contratoId).maybeSingle(),
   ]);
   if (rubricas.error) throw new Error(rubricas.error.message);

@@ -398,8 +398,11 @@ custa mais caro.
         rubrica fica para a conferência escolher.
 - [ ] **Quem confere na Marcon** — por ora só o Admin geral tem `alimentacoes`
       (docs/02). Quando se souber, é `insert` em `perfil_permissoes`, não migração.
-- [ ] **Ciclo de vida do lançamento** — estorno, correção, exclusão. Hoje o lançamento
-      não muda depois de criado (sem policy de update/delete).
+- [ ] **Ciclo de vida do lançamento** — estorno, correção, exclusão.
+      **Correção decidida (2026-12-17):** a equipe interna com `alimentacoes:editar`
+      corrige rubrica, fornecedor e conta bancária enquanto o mês não está fechado;
+      valor, data e descrição não mudam; cada correção vai à auditoria com antes e
+      depois (0049). Estorno e exclusão continuam em aberto (sem policy de delete).
 - **Provisório, decidido (2026-11-23): custo zero até a demonstração.** Transcrição
   pelo plano gratuito do Groq (Whisper large-v3; opcional — sem chave, a equipe digita o
   texto). Extração **por regras** no Portal (`src/features/alimentacoes/extracao.ts`),

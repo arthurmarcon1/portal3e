@@ -748,6 +748,18 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
   só quem lê `lancamentos_conecta` (interno com `alimentacoes`) recebe algo. A conferência
   mostra "Costuma ir para … em N dos últimos M" ao digitar o fornecedor, e um clique usa
   a rubrica — nunca preenche sozinha. Sem IA.
+- **Pendências do mês e correção do lançamento** (0049) — `pendencias_do_mes(p_contrato,
+  p_competencia)`: o que impede fechar o mês — movimento da propriedade sem conta
+  bancária, em conta que tem subcontas (sem a subconta) ou sem fornecedor, e alimentação
+  pendente do mês (ou sem mês sugerido). `security invoker`: só o interno recebe. A tela
+  é `/admin/alimentacoes/fechamento`, com link para resolver cada item.
+  `corrigir_lancamento()` troca **só** rubrica, fornecedor e conta bancária de um
+  movimento, com as validações da conferência (folha do plano do cliente, mesma
+  natureza, fornecedor e conta do cliente). Policy `for update` só para interno com
+  `alimentacoes:editar` no escopo; o trigger `lancamento_so_muda_classificacao` recusa
+  qualquer outra coluna para quem tem sessão (script de manutenção sem sessão passa).
+  Cada correção vai à `auditoria` (`corrigir`, com antes e depois). Exclusão e estorno
+  continuam fora.
 - **PDF na alimentação** (0046) — `tipo_alimentacao` ganha `documento`, e o bucket
   privado `alimentacoes` aceita `application/pdf`. O texto do PDF sai no servidor
   (`unpdf`) e vira a `transcricao` (origem `pdf:texto`); o total e a data achados nele

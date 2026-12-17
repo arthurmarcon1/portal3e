@@ -202,3 +202,73 @@ describe("sugestoes_por_fornecedor() (0048)", () => {
     expect((await fiscal.rpc("sugestoes_por_fornecedor", { p_contrato: SANTO_ANGELO })).data).toEqual([]);
   });
 });
+
+describe("pendencias_do_mes() (0049)", () => {
+  it("o interno vê o lançamento sem fornecedor; o completo não aparece", async () => {
+    const doAdmin = exigir(await admin.rpc("pendencias_do_mes", { p_contrato: SANTO_ANGELO, p_competencia: MES }), "pendências pelo admin");
+    const [diesel, boi] = lancamentos;
+    expect(doAdmin.filter((p) => p.id === boi).map((p) => p.tipo)).toEqual(["sem_fornecedor"]);
+    expect(doAdmin.some((p) => p.id === diesel)).toBe(false);
+    // A transferência não tem rubrica nem fornecedor: não é pendência.
+    expect(doAdmin.some((p) => p.id === lancamentos[2])).toBe(false);
+  });
+
+  it("quem não lê lançamento (empresa, contratante) não recebe nada", async () => {
+    expect((await empresa.rpc("pendencias_do_mes", { p_contrato: SANTO_ANGELO, p_competencia: MES })).data).toEqual([]);
+    expect((await fiscal.rpc("pendencias_do_mes", { p_contrato: SANTO_ANGELO, p_competencia: MES })).data).toEqual([]);
+  });
+});
+
+describe("corrigir_lancamento() (0049)", () => {
+  let outraSaida: string;
+
+  beforeAll(async () => {
+    const [{ contratante_id, natureza }] = exigir(
+      await fixture.from("rubricas").select("contratante_id, natureza").eq("id", COMBUSTIVEL),
+      "rubrica combustível",
+    );
+    let irmas = fixture.from("rubricas").select("id").eq("org_id", ORG).eq("status", "ativo").eq("natureza", natureza).neq("id", COMBUSTIVEL);
+    irmas = contratante_id ? irmas.eq("contratante_id", contratante_id) : irmas.is("contratante_id", null);
+    const candidatas = exigir(await irmas, "rubricas da mesma natureza").map((r) => r.id);
+    const comFilhas = new Set(
+      exigir(await fixture.from("rubricas").select("pai_id").in("pai_id", candidatas).eq("status", "ativo"), "subcontas").map((r) => r.pai_id),
+    );
+    const folha = candidatas.find((id) => !comFilhas.has(id));
+    if (!folha) throw new Error("fixture: o plano do seed não tem outra subconta de saída além de Combustível.");
+    outraSaida = folha;
+  });
+
+  afterAll(async () => {
+    // Devolve a classificação original do diesel (sem sessão: o trigger não barra).
+    if (lancamentos[0]) await fixture.from("lancamentos_conecta").update({ rubrica_id: COMBUSTIVEL, fornecedor_id: fornecedor, conta_bancaria_id: banco }).eq("id", lancamentos[0]);
+  });
+
+  it("o interno troca a rubrica por outra da mesma natureza", async () => {
+    const r = await admin.rpc("corrigir_lancamento", { p_lancamento: lancamentos[0], p_rubrica: outraSaida, p_fornecedor: fornecedor, p_conta_bancaria: banco });
+    expect(r.error).toBeNull();
+    const [lido] = exigir(await fixture.from("lancamentos_conecta").select("rubrica_id, valor").eq("id", lancamentos[0]), "lançamento corrigido");
+    expect(lido).toMatchObject({ rubrica_id: outraSaida });
+    expect(Number(lido.valor)).toBe(320);
+  });
+
+  it("saída não vira entrada", async () => {
+    const r = await admin.rpc("corrigir_lancamento", { p_lancamento: lancamentos[0], p_rubrica: VENDA_DE_GADO, p_fornecedor: fornecedor, p_conta_bancaria: banco });
+    expect(r.error?.code).toBe("22023");
+  });
+
+  it("valor não muda, nem por update direto de quem pode corrigir", async () => {
+    const r = await admin.from("lancamentos_conecta").update({ valor: 1 }).eq("id", lancamentos[0]).select("id");
+    expect(r.error?.code).toBe("22023");
+    const [lido] = exigir(await fixture.from("lancamentos_conecta").select("valor").eq("id", lancamentos[0]), "valor");
+    expect(Number(lido.valor)).toBe(320);
+  });
+
+  it("empresa e contratante não corrigem — o Admin geral corrige o mesmo (acima)", async () => {
+    for (const quem of [empresa, fiscal]) {
+      const r = await quem.rpc("corrigir_lancamento", { p_lancamento: lancamentos[0], p_rubrica: COMBUSTIVEL });
+      expect(r.error?.code).toBe("P0002");
+    }
+    const [lido] = exigir(await fixture.from("lancamentos_conecta").select("rubrica_id").eq("id", lancamentos[0]), "rubrica");
+    expect(lido.rubrica_id).toBe(outraSaida);
+  });
+});

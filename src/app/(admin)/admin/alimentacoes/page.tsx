@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, FileText, ImageIcon, MessageCircle, Mic } from "lucide-react";
+import { CalendarCheck, ChevronRight, FileText, ImageIcon, MessageCircle, Mic } from "lucide-react";
 
 import { BadgeStatus } from "@/components/badge-status";
 import { ROTULO_DO_TIPO } from "@/features/alimentacoes/original";
@@ -43,6 +43,14 @@ export default paginaProtegida(
               Áudios, fotos e PDFs que o produtor mandou. Confira a sugestão antes de virar lançamento.
             </p>
           </div>
+          <div className="flex flex-wrap gap-2">
+          <Link
+            href="/admin/alimentacoes/fechamento"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-borda bg-fundo px-4 text-sm font-medium shadow-[var(--sombra-card)] hover:bg-fundo-hover"
+          >
+            <CalendarCheck aria-hidden strokeWidth={1.75} className="size-4" />
+            Fechamento do mês
+          </Link>
           {podeEnviar ? (
             <Link
               href="/admin/alimentacoes/whatsapp"
@@ -52,6 +60,7 @@ export default paginaProtegida(
               WhatsApp (simulador)
             </Link>
           ) : null}
+          </div>
         </div>
 
         {podeEnviar ? (

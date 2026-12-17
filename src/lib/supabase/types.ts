@@ -2231,6 +2231,21 @@ export type Database = {
           vezes: number
         }[]
       }
+      corrigir_lancamento: {
+        Args: { p_lancamento: string; p_rubrica: string; p_fornecedor?: string; p_conta_bancaria?: string }
+        Returns: undefined
+      }
+      pendencias_do_mes: {
+        Args: { p_contrato: string; p_competencia: string }
+        Returns: {
+          descricao: string
+          id: string
+          rubrica: string | null
+          tipo: string
+          unidade: string | null
+          valor: number | null
+        }[]
+      }
       gerar_avisos_de_prazo: {
         Args: never
         Returns: {

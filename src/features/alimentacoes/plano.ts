@@ -18,6 +18,8 @@ export type RubricaDoPlano = {
   palavras_chave: string[];
   pai_id: string | null;
   contratante_id: string | null;
+  /** `receita` ou `despesa` (0038); a subconta herda da pai. */
+  natureza?: string;
 };
 
 export type OpcaoDeRubrica = {
@@ -27,6 +29,7 @@ export type OpcaoDeRubrica = {
   /** Nome da conta pai, para agrupar na tela. Nulo na conta sem subcontas. */
   conta: string | null;
   palavras_chave: string[];
+  natureza?: string;
 };
 
 export function planoDoCliente(rubricas: readonly RubricaDoPlano[], contratanteId: string | null): OpcaoDeRubrica[] {
@@ -46,6 +49,7 @@ export function planoDoCliente(rubricas: readonly RubricaDoPlano[], contratanteI
         id: r.id,
         nome: pai ? `${pai.nome} › ${r.nome}` : r.nome,
         conta: pai ? pai.nome : null,
+        natureza: r.natureza,
         // A palavra da conta pai também aponta para a subconta.
         palavras_chave: pai ? [...new Set([...r.palavras_chave, ...pai.palavras_chave])] : r.palavras_chave,
       };
