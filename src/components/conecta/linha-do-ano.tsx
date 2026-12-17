@@ -20,16 +20,19 @@ const inteiro = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 export function LinhaDoAno({
   lancamentos,
   mes,
+  ano: anoPedido,
   link,
 }: {
   /** O movimento do contrato (sem o custo da empresa para atender). */
   lancamentos: readonly LancamentoDoEscopo[];
-  /** O mês escolhido; o ano mostrado é o dele. */
-  mes: string;
+  /** O mês escolhido; o ano mostrado é o dele. Sem mês, nenhum fica marcado e vale `ano`. */
+  mes?: string;
+  /** O ano mostrado quando não há mês escolhido (a visão de entrada é o ano). */
+  ano?: number;
   /** O endereço da própria tela com outro `?mes=`. */
   link: (mes: string) => string;
 }) {
-  const ano = Number(mes.slice(0, 4));
+  const ano = mes ? Number(mes.slice(0, 4)) : (anoPedido ?? new Date().getFullYear());
   const { meses, ano: total } = linhaDoAno(lancamentos, ano);
   const anos = anosComLancamento(lancamentos);
 
