@@ -8,6 +8,12 @@ const nextConfig: NextConfig = {
   // servidor, com fontes e streams do Node.
   serverExternalPackages: ["exceljs", "@react-pdf/renderer"],
 
+  // O modelo do livro caixa é lido do disco pela rota que o entrega (0052):
+  // sem isto, o arquivo não vai junto para a função na Vercel.
+  outputFileTracingIncludes: {
+    "/api/importacao/modelo": ["./src/features/importacao-livro-caixa/modelo/*.xlsx"],
+  },
+
   experimental: {
     serverActions: {
       // A planilha do quadro chega por Server Action, e o padrão do Next é

@@ -137,6 +137,50 @@ export type Database = {
           },
         ]
       }
+      mapeamentos_de_importacao: {
+        Row: {
+          atualizado_em: string
+          contratante_id: string
+          criado_em: string
+          criado_por: string
+          id: string
+          mapeamento: Json
+          nome: string
+          org_id: string
+          status: Database["public"]["Enums"]["status_generico"]
+        }
+        Insert: {
+          atualizado_em?: string
+          contratante_id: string
+          criado_em?: string
+          criado_por: string
+          id?: string
+          mapeamento: Json
+          nome: string
+          org_id: string
+          status?: Database["public"]["Enums"]["status_generico"]
+        }
+        Update: {
+          atualizado_em?: string
+          contratante_id?: string
+          criado_em?: string
+          criado_por?: string
+          id?: string
+          mapeamento?: Json
+          nome?: string
+          org_id?: string
+          status?: Database["public"]["Enums"]["status_generico"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mapeamentos_de_importacao_contratante_fk"
+            columns: ["contratante_id"]
+            isOneToOne: false
+            referencedRelation: "contratantes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contas_bancarias: {
         Row: {
           atualizado_em: string
@@ -251,6 +295,7 @@ export type Database = {
           origem: string
           responsavel: string | null
           rubrica_id: string | null
+          sentido: string | null
           tipo: string
           unidade_id: string | null
           valor: number
@@ -277,6 +322,7 @@ export type Database = {
           origem?: string
           responsavel?: string | null
           rubrica_id?: string | null
+          sentido?: string | null
           tipo?: string
           unidade_id?: string | null
           valor: number
@@ -303,6 +349,7 @@ export type Database = {
           origem?: string
           responsavel?: string | null
           rubrica_id?: string | null
+          sentido?: string | null
           tipo?: string
           unidade_id?: string | null
           valor?: number
@@ -2360,6 +2407,14 @@ export type Database = {
       corrigir_lancamento: {
         Args: { p_lancamento: string; p_rubrica: string; p_fornecedor?: string; p_conta_bancaria?: string }
         Returns: undefined
+      }
+      estado_para_importacao: {
+        Args: { p_contrato: string }
+        Returns: Json
+      }
+      importar_lancamentos: {
+        Args: { p_contrato: string; p_dados: Json }
+        Returns: Json
       }
       pendencias_do_mes: {
         Args: { p_contrato: string; p_competencia: string }

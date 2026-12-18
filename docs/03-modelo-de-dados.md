@@ -394,6 +394,8 @@ Um teste de integração que roda com o client de cada persona, não com `servic
 | Funcionária confirma a v1, a retificação publicada arquiva a v1 | ela ainda lê a v1 e a ciência dela (versão e hash da v1); terceiro sem `editar` não vê a v1 (0016) |
 | Funcionária lê coletivo arquivado que **não** respondeu | 0 linhas — só a v2 |
 | Suporte/Auditoria (sem `medico`) lê a ciência de divergência de um ASO | 0 linhas — contraponto: RH/DP lê a mesma ciência (0016) |
+| Suporte/Auditoria ou contratante chama `estado_para_importacao()` / `importar_lancamentos()` | `42501` — contraponto: o Admin geral (`importacao:criar`) no mesmo contrato (0052) |
+| Suporte/Auditoria lê `mapeamentos_de_importacao` | 0 linhas — contraponto: o Admin geral lê a mesma linha (0052) |
 
 Implementados em `tests/rls/` (`npm run test:rls`), um arquivo por tema; as da 0023 em
 `src/features/contratante/contratante.integracao.test.ts`, que também varre toda resposta
@@ -734,8 +736,9 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
   (o de sempre) ou `importacao`. Só a importação vem sem `alimentacao_id`, e leva
   `importacao_chave` (conteúdo da linha + ordem entre linhas iguais), única por contrato:
   reimportar não duplica. `data` é o dia, sempre dentro do mês da competência. A escrita
-  pela API continua só pela conferência; a importação é script com `service_role`
-  (`npm run livro-caixa:importar`), fora do navegador, com auditoria.
+  pela API continua só pela conferência; a importação é o script
+  (`npm run livro-caixa:importar`, conexão do banco, só no dev) ou, desde a 0052, a tela
+  de importação pela função `importar_lancamentos()`.
 - **Saldo das contas do contrato** (0047) — `contas_do_contrato(p_contrato)`: por conta
   bancária do cliente e mês, `saldo_abertura` (nulo sem saldo informado), `entradas`,
   `saidas` (pela natureza da rubrica) e `transferencias_entrada`/`_saida`, só do movimento
@@ -781,6 +784,30 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
   É só marcação de tela: a área da empresa tira esses contratos dos números, do
   destaque e da contagem, e mostra as propriedades só em "Exemplos — dados inventados".
   Não muda permissão, escopo, RLS nem cálculo.
+- **Importação pela tela** (0052) — `/admin/importacao`, com a permissão nova
+  `importacao:criar` ("importar lançamentos"; só o Admin geral, docs/02). A planilha é
+  relida no servidor a cada passo (`lerAbasTipadas()`, `prepararImportacao()` em
+  `src/features/importacao-livro-caixa/mapeamento.ts`, puro e testado), e a gravação é
+  uma chamada só a **`importar_lancamentos(p_contrato, p_dados)`** — `security definer`,
+  checa tipo interno, a permissão e o escopo, e grava plano, fornecedores, contas,
+  saldos e lançamentos numa transação, com `on conflict` em tudo (a mesma
+  `importacao_chave` do script: reimportar pela tela o que entrou pelo script não
+  duplica). Plano e cadastros que já existem ficam como estão; o saldo de abertura da
+  planilha sobrescreve o do mês, como no script; mês fechado (0050) fica de fora e volta
+  listado. **`estado_para_importacao(p_contrato)`** devolve à pré-visualização o plano,
+  os cadastros por nome, as chaves já importadas, os meses fechados e as unidades — com
+  a mesma checagem. **`mapeamentos_de_importacao`**: o mapeamento coluna → campo (jsonb,
+  conferido por `esquemaMapeamento`) com nome, por cliente; o mais recente vem escolhido.
+  Leitura, insert e update só para interno com `importacao:criar` no escopo; sem delete
+  (`status`). **Pendente sem conta:** `lancamentos_conecta.sentido` (`entrada`/`saida`)
+  — movimento importado sem rubrica é aceito (check) e o lado vem daqui. Ele aparece em
+  `pendencias_do_mes()` como `sem_conta`, conta no saldo de `contas_do_contrato()` pelo
+  sentido, fica fora dos painéis (`lancamentos_conecta_do_escopo()` só traz o
+  classificado) e é classificado por `corrigir_lancamento()`, que aceita a primeira
+  rubrica desde que do mesmo lado. O fechamento da planilha ("SALDO FINAL") vira a
+  abertura do mês seguinte quando a planilha não a traz, e a pré-visualização confere
+  abertura + movimento = fechamento, avisando o que não fecha. A auditoria registra
+  `importar` com as contagens (sem nomes). O script continua igual.
 - **PDF na alimentação** (0046) — `tipo_alimentacao` ganha `documento`, e o bucket
   privado `alimentacoes` aceita `application/pdf`. O texto do PDF sai no servidor
   (`unpdf`) e vira a `transcricao` (origem `pdf:texto`); o total e a data achados nele

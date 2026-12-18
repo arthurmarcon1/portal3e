@@ -3,7 +3,7 @@
  * `pendencias_do_mes()`; aqui só se agrupa e se diz onde resolver.
  */
 
-export type TipoDePendencia = "sem_conta_bancaria" | "sem_subconta" | "sem_fornecedor" | "alimentacao_pendente";
+export type TipoDePendencia = "sem_conta" | "sem_conta_bancaria" | "sem_subconta" | "sem_fornecedor" | "alimentacao_pendente";
 
 export type Pendencia = {
   tipo: TipoDePendencia;
@@ -20,6 +20,11 @@ export const GRUPOS_DE_PENDENCIA: { tipo: TipoDePendencia; titulo: string; expli
     tipo: "alimentacao_pendente",
     titulo: "Alimentação recebida e não conferida",
     explicacao: "Ainda não virou lançamento. Sem mês sugerido, pode ser deste mês.",
+  },
+  {
+    tipo: "sem_conta",
+    titulo: "Sem conta do plano",
+    explicacao: "Veio da planilha sem conta: escolha a conta para ele entrar nos painéis. Já conta no saldo do banco.",
   },
   {
     tipo: "sem_subconta",

@@ -24,6 +24,8 @@ export const MODULOS = [
   "financeiro",
   // 3e Conecta (0029): áudio e foto do produtor, conferidos pela equipe.
   "alimentacoes",
+  // Importação de lançamentos por planilha (0052): `criar` = importar lançamentos.
+  "importacao",
 ] as const;
 
 export const ACOES = ["ver", "criar", "editar", "excluir", "exportar"] as const;
@@ -44,6 +46,7 @@ export const ROTULOS_MODULO: Record<Modulo, string> = {
   administracao: "Administração",
   financeiro: "Financeiro",
   alimentacoes: "Alimentações (Conecta)",
+  importacao: "Importação de lançamentos",
 };
 
 export const ROTULOS_ACAO: Record<Acao, string> = {

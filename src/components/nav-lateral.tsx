@@ -9,6 +9,7 @@ import {
   Building2,
   CalendarCheck,
   FileText,
+  FileUp,
   HardHat,
   House,
   Inbox,
@@ -41,6 +42,7 @@ const ICONES = {
   acessos: ShieldCheck,
   auditoria: ScrollText,
   alimentacoes: Mic,
+  importacao: FileUp,
 } satisfies Record<string, LucideIcon>;
 
 export type IconeNav = keyof typeof ICONES;

@@ -197,3 +197,85 @@ export async function gerarModeloXlsx(
   const buffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(buffer);
 }
+
+// ---------------------------------------------------------------------
+// Livro caixa (0052): todas as abas, com o tipo da célula
+// ---------------------------------------------------------------------
+
+/** Célula com o tipo preservado: número continua número; data vira `YYYY-MM-DD`. */
+export type CelulaTipada = string | number | boolean | null;
+export type AbaTipada = { nome: string; linhas: CelulaTipada[][] };
+
+/** Limites do livro caixa: um ano inteiro em abas mensais cabe com folga. */
+export const MAX_LINHAS_POR_ABA = 10_000;
+export const MAX_COLUNAS = 40;
+export const EXTENSOES_LIVRO_CAIXA = [".xlsx", ".csv"] as const;
+
+function celulaTipada(valor: unknown): CelulaTipada {
+  if (valor === null || valor === undefined) return null;
+  if (valor instanceof Date) return valor.toISOString().slice(0, 10);
+  if (typeof valor === "number") return Number.isFinite(valor) ? valor : null;
+  if (typeof valor === "boolean") return valor;
+  if (typeof valor === "object") {
+    const o = valor as { result?: unknown; richText?: { text: string }[]; text?: unknown; error?: unknown };
+    if (o.richText) return o.richText.map((p) => p.text).join("").trim() || null;
+    if (o.error !== undefined) return null;
+    if (o.result !== undefined) return celulaTipada(o.result);
+    if (o.text !== undefined) return celulaTipada(o.text);
+    return null;
+  }
+  const t = String(valor).trim();
+  return t === "" ? null : t;
+}
+
+/**
+ * Todas as abas, cada linha na posição dela (linha vazia continua lá): o
+ * relatório da importação diz "Jan, linha 12" e tem de ser a linha 12 do Excel.
+ * CSV vira uma aba só, com o nome do arquivo.
+ */
+export async function lerAbasTipadas(arquivo: File): Promise<AbaTipada[]> {
+  const nome = arquivo.name.toLowerCase();
+  const bytes = await arquivo.arrayBuffer();
+
+  if (ehXlsAntigo(bytes) || nome.endsWith(".xls")) {
+    throw new ErroDePlanilha(
+      "Este arquivo é .xls (Excel 97-2003), que o Portal ainda não lê. Abra no Excel, use Salvar como e escolha .xlsx (ou .csv).",
+    );
+  }
+
+  if (nome.endsWith(".csv")) {
+    const linhas = Papa.parse<string[]>(decodificar(bytes), { skipEmptyLines: false })
+      .data.slice(0, MAX_LINHAS_POR_ABA)
+      .map((l) => l.slice(0, MAX_COLUNAS).map((c) => celulaTipada(c)));
+    return [{ nome: arquivo.name.replace(/\.csv$/i, ""), linhas }];
+  }
+
+  if (!nome.endsWith(".xlsx")) {
+    throw new ErroDePlanilha("Formato não aceito. Envie a planilha em .xlsx ou .csv.");
+  }
+
+  const workbook = new ExcelJS.Workbook();
+  try {
+    await workbook.xlsx.load(bytes);
+  } catch (erro) {
+    console.error("[planilha] falha ao ler o livro caixa", erro);
+    throw new ErroDePlanilha("Não foi possível ler este arquivo .xlsx. Confira se ele abre no Excel e tente de novo.");
+  }
+
+  const abas: AbaTipada[] = [];
+  for (const aba of workbook.worksheets) {
+    const linhas: CelulaTipada[][] = [];
+    const total = Math.min(aba.rowCount, MAX_LINHAS_POR_ABA);
+    const colunas = Math.min(aba.columnCount, MAX_COLUNAS);
+    for (let i = 1; i <= total; i++) {
+      const linha = aba.getRow(i);
+      const celulas: CelulaTipada[] = [];
+      for (let c = 1; c <= colunas; c++) celulas.push(celulaTipada(linha.getCell(c).value));
+      while (celulas.length && celulas[celulas.length - 1] === null) celulas.pop();
+      linhas.push(celulas);
+    }
+    abas.push({ nome: aba.name.trim(), linhas });
+  }
+  if (!abas.length) throw new ErroDePlanilha("A planilha não tem nenhuma aba.");
+  return abas;
+}

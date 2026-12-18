@@ -75,6 +75,7 @@ e do depois). Sem nada marcado, o contrato mostra tudo o que o perfil permite.
 | administracao | V C E X R | — | — | — | — | V |
 | financeiro | V C E X R | — | V | V C E R | — | — |
 | alimentacoes | V C E | — | — | — | — | — |
+| importacao | C | — | — | — | — | — |
 
 Restrições adicionais por categoria de documento (aplicadas em cima da tabela acima).
 
@@ -132,6 +133,17 @@ não migração.
 escrita em `alimentacoes` e `lancamentos_conecta` exige usuário `interno` (0030), então um
 produtor com acesso, quando existir, não confere nem a própria alimentação.
 
+### Importação de lançamentos (0052, decisão do Arthur, 2026-12-18)
+
+`importacao:criar` = **importar lançamentos**: a tela `/admin/importacao` (planilha do
+livro caixa → lançamentos do Conecta, com mapeamento salvo por cliente). Só a equipe 3e
+(o teto do interno; empresa e contratante não têm o módulo no teto) e, na matriz, **só o
+Admin geral** por enquanto — é ele que também vê e corrige os lançamentos no Conecta.
+Dar a outro perfil é `insert` em `perfil_permissoes`. As outras letras do módulo não
+têm uso. A permissão é checada também dentro das funções `estado_para_importacao()` e
+`importar_lancamentos()`, no banco. O script de linha de comando
+(`npm run livro-caixa:importar`) não passa por ela: grava com a conexão do banco, só no dev.
+
 **Cadastros do cliente no Conecta (0039–0042) não criam permissão nova.** Fornecedores,
 contas bancárias, saldos de abertura e o plano de contas do cliente seguem o módulo
 `alimentacoes`: `ver` lê, `editar` cadastra e corrige (a conferência cadastra o
@@ -154,6 +166,7 @@ Sempre limitado ao(s) contrato(s) e unidade(s) do escopo do usuário.
 | administracao | — | — | — | — | — |
 | financeiro | — | — | — | — | — |
 | alimentacoes | — | — | — | — | V |
+| importacao | — | — | — | — | — |
 
 **Produtor rural (0034, decisão do Arthur, 2026-11-27)** — o cliente do Conecta. Vê os
 lançamentos **conferidos** das propriedades do escopo dele (unidades, não o contrato
@@ -211,6 +224,7 @@ enxerga nada** — como o contratante.
 | administracao | — |
 | financeiro | — |
 | alimentacoes | V |
+| importacao | — |
 
 O que cada `V` mostra, e só isso:
 

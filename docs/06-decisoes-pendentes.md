@@ -462,6 +462,20 @@ do gestor, 2026-12-09). Valores e nomes da planilha **não** entram neste reposi
       resto (na simulação, 2 compras de setembro) **fica de fora, listado**, para alguém
       classificar. Por isso o resultado no Portal difere do "resultado limpo" da planilha:
       a diferença é exatamente essas linhas, e o relatório mostra as duas contas.
+- [x] **Importação pela tela (0052) — decidido em 2026-12-18 (Arthur):** `/admin/importacao`,
+      permissão `importacao:criar` só para o Admin geral. **Linha sem conta passa a entrar
+      como lançamento pendente** (substitui "fica de fora" de 2026-12-09, só na tela; o
+      script continua igual) e aparece nas pendências do fechamento. **A tela anonimiza
+      sempre** a mão de obra (contas "mão de obra", "pessoal", "folha de pagamento"), com a
+      regra do script; o mapa nome → rótulo não é guardado.
+- [ ] **Provisório na tela (0052), conferir:** natureza de conta nova sem plano nem banco
+      sai do lado dos lançamentos, e, sem lançamento, do nome ("receita", "venda"…);
+      transferência também pelo par espelhado sem conta (mesmo dia, mesmo valor, caixas
+      diferentes) e pela palavra "transferência"; o "SALDO FINAL" vira abertura do mês
+      seguinte quando a planilha não a traz.
+- [ ] **.xls na tela de importação.** Pedido em 2026-12-18. O leitor seguro (SheetJS 0.20.3)
+      só sai pelo CDN deles, e o npm 12 desta máquina recusa pacote remoto
+      (`allow-remote=none`). Liberar isso é decisão do Arthur; até lá a tela pede .xlsx/.csv.
 - [ ] **Fornecedor com grafia diferente.** O livro caixa tem 227 nomes distintos como
       escritos; 4 pares são o mesmo fornecedor com caixa ou espaço diferente, e o banco os
       une (índice sem diferença de caixa, 0039): ficam 223. Confirmar que é isso.

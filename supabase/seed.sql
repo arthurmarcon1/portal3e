@@ -140,6 +140,8 @@ insert into perfil_permissoes (perfil_id, modulo, acao) values
   ('fe9f7afe-04a3-582c-89c7-12f65d68018b', 'alimentacoes', 'ver'),
   ('fe9f7afe-04a3-582c-89c7-12f65d68018b', 'alimentacoes', 'criar'),
   ('fe9f7afe-04a3-582c-89c7-12f65d68018b', 'alimentacoes', 'editar'),
+  -- Importar lançamentos por planilha: só o Admin geral (decisão do Arthur, 2026-12-18).
+  ('fe9f7afe-04a3-582c-89c7-12f65d68018b', 'importacao', 'criar'),
   ('9d433605-659e-5ba4-a24e-b1c0d498d71c', 'pessoas', 'ver'),
   ('9d433605-659e-5ba4-a24e-b1c0d498d71c', 'pessoas', 'criar'),
   ('9d433605-659e-5ba4-a24e-b1c0d498d71c', 'pessoas', 'editar'),

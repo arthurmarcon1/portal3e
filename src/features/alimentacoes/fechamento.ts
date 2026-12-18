@@ -70,7 +70,7 @@ export async function lancamentoParaCorrigir(id: string): Promise<LancamentoPara
   const { data, error } = await supabase
     .from("lancamentos_conecta")
     .select(
-      "id, contrato_id, tipo, descricao, valor, competencia, data, rubrica_id, conta_bancaria_id, contratos(numero), unidades(nome), rubricas(natureza), fornecedores(nome)",
+      "id, contrato_id, tipo, sentido, descricao, valor, competencia, data, rubrica_id, conta_bancaria_id, contratos(numero), unidades(nome), rubricas(natureza), fornecedores(nome)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -87,7 +87,8 @@ export async function lancamentoParaCorrigir(id: string): Promise<LancamentoPara
     data: data.data,
     unidade: data.unidades?.nome ?? null,
     rubrica_id: data.rubrica_id,
-    natureza: data.rubricas?.natureza ?? null,
+    // O pendente importado sem conta (0052) não tem rubrica: o lado vem do `sentido`.
+    natureza: data.rubricas?.natureza ?? (data.sentido === "entrada" ? "receita" : data.sentido === "saida" ? "despesa" : null),
     fornecedor: data.fornecedores?.nome ?? null,
     conta_bancaria_id: data.conta_bancaria_id,
   };

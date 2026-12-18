@@ -42,6 +42,7 @@ export default async function LayoutAdmin({ children }: { children: ReactNode })
     veAdministracao,
     veFinanceiro,
     veAlimentacoes,
+    importaLancamentos,
   ] = await Promise.all([
     temPermissao("pessoas", "ver"),
     temPermissao("contratos", "ver"),
@@ -55,6 +56,7 @@ export default async function LayoutAdmin({ children }: { children: ReactNode })
     temPermissao("administracao", "ver"),
     temPermissao("financeiro", "ver"),
     temPermissao("alimentacoes", "ver"),
+    temPermissao("importacao", "criar"),
   ]);
 
   // Badges: as mesmas consultas dos contadores do início, com o client do
@@ -98,6 +100,9 @@ export default async function LayoutAdmin({ children }: { children: ReactNode })
   }
   if (veAlimentacoes) {
     diaADia.push({ secao: "/admin/alimentacoes", href: "/admin/alimentacoes", rotulo: "Alimentações", icone: "alimentacoes" });
+  }
+  if (importaLancamentos) {
+    diaADia.push({ secao: "/admin/importacao", href: "/admin/importacao", rotulo: "Importar lançamentos", icone: "importacao" });
   }
 
   const acompanhamento: ItemNav[] = [];
