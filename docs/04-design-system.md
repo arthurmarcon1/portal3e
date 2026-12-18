@@ -34,7 +34,7 @@ abaixo das regras.
 /* superfícies */
 --fundo:            #FFFFFF;   /* card, tabela, navegação, modal, campo */
 --fundo-alt:        #F6F7F8;   /* cabeçalho de tabela e faixas DENTRO de uma superfície */
---fundo-pagina:     #F4F5F7;   /* atrás das superfícies, nas três áreas */
+--fundo-pagina:     #E9EFEB;   /* atrás das superfícies, nas três áreas — verde-acinzentado desde 2026-12-18 */
 --fundo-pagina-funcionario: var(--fundo-pagina);  /* ver "Área do funcionário" */
 --fundo-hover:      #EEF0F2;   /* hover de linha e de item de navegação */
 
@@ -66,7 +66,8 @@ Contraste conferido (WCAG):
 | `--texto-suave` sobre `--fundo` / `--fundo-pagina` / `--fundo-hover` | 5.93 / 5.44 / 5.19:1 |
 | `--acao` sobre `--fundo` / `--fundo-pagina` / `--acao-suave` | 9.11 / 8.35 / 7.85:1 |
 | `--alerta` e `--sucesso` sobre `--fundo` | 5.02:1 |
-| `--alerta` e `--sucesso` sobre `--fundo-pagina` | 4.6:1 — no limite |
+| `--alerta` (#A14A07) e `--sucesso` (#166534) sobre `--fundo-pagina` | 5.15 / 6.12:1 |
+| `--info` / `--erro` / `--alerta` / `--sucesso` sobre o `-suave` de cada um | 5.49 / 5.42 / 5.34 / 6.1:1 |
 | `--borda-campo` sobre `--fundo` / `--fundo-pagina` | 3.64 / 3.34:1 |
 
 Consequência do 4.6:1: **texto em cor de status não fica solto no fundo da página**. Ele
@@ -531,3 +532,19 @@ a negativa deixa a dúvida de para que o Portal serve.
 
 O público inclui gente com baixa escolaridade digital e celular antigo. Isso não é
 detalhe de acabamento: é requisito de funcionamento.
+
+
+## Cor no fundo e nos números (2026-12-18)
+
+Pedido do Arthur: "o que está muito branco no fundo", mais cor. Mudou:
+
+- `--fundo-pagina` #E9EFEB (verde-acinzentado) atrás das superfícies em **todas** as
+  áreas — antes, empresa e cliente ficavam no branco do `body`. Os cards seguem brancos,
+  com borda e sombra: o contraste entre página e card é o que separa os blocos.
+- **Barra da marca** (`--marca`, o verde institucional): cabeçalho de empresa, cliente e
+  funcionário, e o topo do menu lateral da equipe. Texto branco (9.11:1).
+- **Quatro cores que significam** (com o fundo `-suave` de cada uma, para selos e
+  cartões de número): `erro` vencido / saída, `alerta` vence hoje / a pagar,
+  `info` (#1D4ED8) a receber / entrada / previsto, `sucesso` pago / saldo positivo.
+  Cor nunca é a única pista: o selo tem texto e o valor tem sinal (− / +).
+- `--alerta` e `--sucesso` desceram um degrau para passar de 4.5:1 no fundo novo.

@@ -16,12 +16,12 @@
    ------------------------------------------------------------------ */
 :root {
   --fundo: #ffffff; /* superfície: card, tabela, navegação, modal */
-  --fundo-alt: #f6f7f8; /* cabeçalho de tabela e faixas dentro de uma superfície */
-  --fundo-pagina: #f4f5f7; /* fundo da área de conteúdo, atrás das superfícies */
+  --fundo-alt: #f0f5f1; /* cabeçalho de tabela e faixas dentro de uma superfície */
+  --fundo-pagina: #e9efeb; /* fundo da área de conteúdo, atrás das superfícies — verde-acinzentado (2026-12-18: "muito branco") */
   /* Área do funcionário: hoje igual ao da equipe. Se o cinza sumir no celular em luz
      forte, escurece um degrau aqui (#eceef1) — e só aqui. */
   --fundo-pagina-funcionario: var(--fundo-pagina);
-  --fundo-hover: #eef0f2; /* hover de linha e de item de navegação */
+  --fundo-hover: #e3ece6; /* hover de linha e de item de navegação */
   --borda: #dde1e6; /* divisória dentro da superfície */
   --borda-superficie: #c3c9d1; /* contorno do card sobre o fundo da página — visível de longe (2026-12-04) */
   --borda-campo: #7e8792; /* contorno de input, select, textarea: 3:1 no branco e no cinza */
@@ -29,10 +29,19 @@
   --texto-suave: #5b6570;
   --acao: #14532d; /* verde institucional 3e — botão primário, links */
   --acao-hover: #0f3d22;
-  --acao-suave: #e8f0eb; /* item de navegação ativo */
-  --alerta: #b45309; /* pendência, prazo vencendo */
+  --acao-suave: #dcebe1; /* item de navegação ativo */
+  --alerta: #a14a07; /* pendência, prazo vencendo — um degrau mais escuro em 2026-12-18 (5.15:1 no fundo novo) */
   --erro: #b42318;
-  --sucesso: #15803d;
+  --sucesso: #166534;
+  /* Cor que só informa (a receber, previsto, fatia de gráfico) — 2026-12-18. */
+  --info: #1d4ed8;
+  --info-suave: #e0e9fb;
+  --alerta-suave: #fdf0dc;
+  --erro-suave: #fbe4e2;
+  --sucesso-suave: #dcf3e3;
+  /* Barra da marca: cabeçalho das áreas e topo do menu lateral. */
+  --marca: #14532d;
+  --marca-texto: #ffffff;
 
   /* Semânticos do shadcn, mapeados nos tokens acima. */
   --background: var(--fundo);
@@ -103,6 +112,13 @@
   --color-alerta: var(--alerta);
   --color-erro: var(--erro);
   --color-sucesso: var(--sucesso);
+  --color-info: var(--info);
+  --color-info-suave: var(--info-suave);
+  --color-alerta-suave: var(--alerta-suave);
+  --color-erro-suave: var(--erro-suave);
+  --color-sucesso-suave: var(--sucesso-suave);
+  --color-marca: var(--marca);
+  --color-marca-texto: var(--marca-texto);
 
   /* ---- Semânticos do shadcn ---- */
   --color-background: var(--background);
@@ -204,7 +220,7 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-fundo-pagina text-foreground;
   }
 
   /* Número em tabela alinha na coluna: numerais tabulares por padrão.

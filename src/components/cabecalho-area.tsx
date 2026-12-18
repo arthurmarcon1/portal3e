@@ -8,7 +8,7 @@ import { BotaoSair } from "@/components/botao-sair";
  */
 export function CabecalhoArea({ nome, inicio }: { nome: string; inicio?: string }) {
   return (
-    <header className="border-b border-borda bg-fundo">
+    <header className="bg-marca text-marca-texto">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-2">
         {inicio ? (
           <Link href={inicio} className="inline-flex min-h-11 items-center font-medium">
@@ -18,8 +18,8 @@ export function CabecalhoArea({ nome, inicio }: { nome: string; inicio?: string 
           <span className="font-medium">Portal 3e</span>
         )}
         <div className="flex items-center gap-3">
-          <span className="hidden text-sm text-texto-suave sm:inline">{nome}</span>
-          <BotaoSair />
+          <span className="hidden text-sm text-white/80 sm:inline">{nome}</span>
+          <BotaoSair claro />
         </div>
       </div>
     </header>
