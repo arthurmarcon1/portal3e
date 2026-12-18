@@ -10,9 +10,11 @@ import {
   CalendarCheck,
   FileText,
   FileUp,
+  FolderCog,
   HardHat,
   House,
   Inbox,
+  ListOrdered,
   MapPin,
   Menu,
   Mic,
@@ -45,6 +47,8 @@ const ICONES = {
   aPagar: Wallet,
   fechamento: CalendarCheck,
   importacao: FileUp,
+  lancamentos: ListOrdered,
+  cadastros: FolderCog,
 } satisfies Record<string, LucideIcon>;
 
 export type IconeNav = keyof typeof ICONES;

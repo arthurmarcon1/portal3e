@@ -159,7 +159,21 @@ export default paginaProtegida(
                   {formatarDataHora(alimentacao.decidida_em)}
                   {alimentacao.decidida_por_nome ? ` por ${alimentacao.decidida_por_nome}` : ""}
                 </Item>
+                <Link
+                  href={`/admin/alimentacoes/lancamentos/${alimentacao.lancamento.id}`}
+                  className="inline-flex min-h-11 items-center font-medium text-acao hover:underline"
+                >
+                  Abrir o lançamento para editar
+                </Link>
               </dl>
+            ) : alimentacao.status === "conferida" ? (
+              // O lançamento foi excluído depois de conferido (0054): dá para restaurar.
+              <p className="text-sm">
+                Conferida em {formatarDataHora(alimentacao.decidida_em)}, mas o lançamento dela foi excluído depois.{" "}
+                <Link href="/admin/alimentacoes/lancamentos?ver=excluidos" className="font-medium text-acao hover:underline">
+                  Ver os excluídos
+                </Link>
+              </p>
             ) : (
               <dl className="grid gap-3 text-sm">
                 <Item rotulo="Motivo da recusa">{alimentacao.motivo_recusa ?? "—"}</Item>

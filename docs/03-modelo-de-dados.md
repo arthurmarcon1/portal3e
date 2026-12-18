@@ -397,6 +397,9 @@ Um teste de integração que roda com o client de cada persona, não com `servic
 | Suporte/Auditoria ou contratante chama `estado_para_importacao()` / `importar_lancamentos()` | `42501` — contraponto: o Admin geral (`importacao:criar`) no mesmo contrato (0052) |
 | Suporte/Auditoria lê `mapeamentos_de_importacao` | 0 linhas — contraponto: o Admin geral lê a mesma linha (0052) |
 | Suporte/Auditoria chama `lancar_manual()` / `criar_rubrica()` / `cancelar_previsto()` | `42501` — contraponto: o Admin geral faz o mesmo no contrato (0053) |
+| Suporte/Auditoria chama `editar_lancamento()` / `excluir_lancamento()` / `transferir_entre_contas()` / `editar_previsto()` / `desfazer_pagamento()` / `editar_rubrica()` | `42501` — contraponto: o Admin geral faz o mesmo (0054) |
+| Admin geral faz `update` direto no `valor` de um lançamento | `22023` — contraponto: `editar_lancamento()` muda (0054) |
+| Contratante lê `lancamentos_excluidos` / chama `buscar_lancamentos()` | 0 linhas — contraponto: o Admin geral lê os mesmos (0054, 0056) |
 | Contratante chama `previstos_do_contrato()` | 0 linhas — contraponto: o Admin geral lê os mesmos previstos (0053) |
 
 Implementados em `tests/rls/` (`npm run test:rls`), um arquivo por tema; as da 0023 em
@@ -763,8 +766,8 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
   natureza, fornecedor e conta do cliente). Policy `for update` só para interno com
   `alimentacoes:editar` no escopo; o trigger `lancamento_so_muda_classificacao` recusa
   qualquer outra coluna para quem tem sessão (script de manutenção sem sessão passa).
-  Cada correção vai à `auditoria` (`corrigir`, com antes e depois). Exclusão e estorno
-  continuam fora.
+  Cada correção vai à `auditoria` (`corrigir`, com antes e depois). Desde a 0054 a tela
+  usa `editar_lancamento()`, e exclusão existe — ver "Conecta editável", abaixo.
 - **Fechamento do mês** (0050) — `fechamentos_de_mes` (contrato, competência, quem e
   quando fechou; quem, quando e por que reabriu) e `fechamento_saldos` (calculado e
   extrato por conta, no momento do fechamento). Um fechamento vigente por contrato e
@@ -829,6 +832,24 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
   certo). Leitura por `previstos_do_contrato()` (lista explícita; empresa e interno, não o
   contratante). Telas: `/admin/alimentacoes/movimento` e o bloco "A pagar e a receber" na
   página do cliente da empresa. Teste: `tests/rls/previstos.integracao.test.ts`.
+- **Conecta editável** (0054) — tudo por função, com interno + `alimentacoes:editar` no
+  escopo, e o mês fechado (0050) travando:
+  - `editar_lancamento()` muda o lançamento inteiro, menos o lado (entrada/saída) e o
+    contrato. No que veio do produtor ou da planilha, mudar valor, data ou descrição
+    exige motivo. O `update` direto pela API segue só na classificação (trigger da 0049).
+  - `excluir_lancamento()` tira a linha de `lancamentos_conecta` e a guarda inteira em
+    `lancamentos_excluidos` (com motivo e autor); `restaurar_lancamento()` devolve. Não é
+    soft delete: painel nenhum precisa filtrar. Excluir o pagamento de um previsto o
+    reabre. Lançamento de planilha excluído **não volta** ao reimportar (trigger).
+  - `transferir_entre_contas()`; previstos em série (`serie_id`, `parcela`, `parcelas`),
+    `editar_previsto()` e `cancelar_previsto()` só neste ou também nas parcelas seguintes
+    em aberto, `desfazer_pagamento()`, `reabrir_previsto()`; `editar_rubrica()` (nome,
+    ativar e desativar; não desativa conta com subconta ativa).
+  - Contas bancárias, fornecedores e saldos de abertura usam as policies da 0039/0040.
+- **Busca de lançamentos** (0055, 0056) — `buscar_lancamentos()`: lista paginada da equipe,
+  com o total do filtro. `security definer` com a checagem da policy feita uma vez: como
+  `security invoker` a RLS de cada tabela da junção rodava por linha e estourava o tempo
+  com mil lançamentos. Contratante e empresa recebem 0 linhas.
 
 ## Retenção e descarte
 

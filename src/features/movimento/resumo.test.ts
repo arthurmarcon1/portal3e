@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resumirPrevistos, situacaoDoPrevisto, somarDias } from "./resumo";
+import { agruparPorPrazo, previstosPorMes, resumirPrevistos, situacaoDoPrevisto, somarDias } from "./resumo";
 
 const hoje = "2026-12-18";
 
@@ -29,5 +29,27 @@ describe("previstos", () => {
       hoje,
     );
     expect(r).toEqual({ pagarVencido: 100, receberVencido: 40, pagar30: 300, receber30: 500, qtdVencidos: 2, saldo30: 200 });
+  });
+});
+
+describe("por prazo e por mês", () => {
+  const item = (vencimento: string, valor: number, sentido: "entrada" | "saida" = "saida") => ({ vencimento, valor, sentido, status: "previsto" as const });
+
+  it("põe cada item no grupo do prazo e omite grupo vazio", () => {
+    const grupos = agruparPorPrazo([item("2026-12-17", 1), item(hoje, 2), item("2026-12-25", 3), item("2027-02-01", 4)], hoje);
+    expect(grupos.map((g) => [g.grupo, g.itens.map((i) => i.valor)])).toEqual([
+      ["vencidos", [1]],
+      ["semana", [2, 3]],
+      ["depois", [4]],
+    ]);
+  });
+
+  it("soma por mês atravessando o ano, sem o vencido e sem o que passa do fim", () => {
+    const meses = previstosPorMes([item("2026-12-01", 9), item("2026-12-20", 10), item("2027-01-05", 20, "entrada"), item("2027-03-01", 99)], hoje, 3);
+    expect(meses).toEqual([
+      { mes: "2026-12-01", pagar: 10, receber: 0 },
+      { mes: "2027-01-01", pagar: 0, receber: 20 },
+      { mes: "2027-02-01", pagar: 0, receber: 0 },
+    ]);
   });
 });

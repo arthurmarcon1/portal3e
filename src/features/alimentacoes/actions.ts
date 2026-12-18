@@ -17,7 +17,6 @@ import { ErroDeOriginal, validarOriginal } from "./original";
 import { rubricasDoContrato, unidadesDoContrato } from "./queries";
 import {
   esquemaConferencia,
-  esquemaCorrecao,
   esquemaEnvio,
   esquemaFechamento,
   esquemaReabertura,
@@ -308,67 +307,6 @@ async function fornecedorDoCliente(
     detalhes: { contratante_id: contratanteId, ...origem },
   });
   return criado.id;
-}
-
-// ---------------------------------------------------------------------
-// Corrigir a classificação do lançamento (0049)
-// ---------------------------------------------------------------------
-
-/**
- * Rubrica, fornecedor e conta bancária de um lançamento conferido, com o mês
- * aberto. O antes e o depois vão para a auditoria; valor e data não mudam
- * (a função e o trigger do banco recusam).
- */
-export async function corrigirLancamento(entrada: unknown): Promise<Resultado> {
-  const validado = esquemaCorrecao.safeParse(entrada);
-  if (!validado.success) return { ok: false, erro: primeiraMensagem(validado.error) };
-  const v = validado.data;
-
-  try {
-    const usuario = await exigirPermissao("alimentacoes", "editar");
-    const supabase = await criarClienteServidor();
-    const { data: antes, error: erroLeitura } = await supabase
-      .from("lancamentos_conecta")
-      .select("rubrica_id, fornecedor_id, conta_bancaria_id, contrato_id, competencia, contratos(contratante_id)")
-      .eq("id", v.id)
-      .maybeSingle();
-    if (erroLeitura) throw new Error(erroLeitura.message);
-    const contratanteId = antes?.contratos?.contratante_id;
-    if (!antes || !contratanteId) return { ok: false, erro: "Lançamento não encontrado, ou você não pode corrigi-lo." };
-
-    const fornecedorId = v.fornecedor
-      ? await fornecedorDoCliente(contratanteId, v.fornecedor, usuario.orgId, { origem: "correcao", lancamento_id: v.id })
-      : null;
-
-    const { error } = await supabase.rpc("corrigir_lancamento", {
-      p_lancamento: v.id,
-      p_rubrica: v.rubrica_id,
-      p_fornecedor: fornecedorId ?? undefined,
-      p_conta_bancaria: v.conta_bancaria_id ?? undefined,
-    });
-    if (error) {
-      if (error.code === "P0002" || error.code === "22023") return { ok: false, erro: error.message };
-      if (error.code === "42501") return { ok: false, erro: "Você não tem permissão para corrigir lançamentos." };
-      throw new Error(`${error.code} ${error.message}`);
-    }
-
-    await registrarAuditoria({
-      acao: "corrigir",
-      entidade: "lancamentos_conecta",
-      entidadeId: v.id,
-      detalhes: {
-        contrato_id: antes.contrato_id,
-        competencia: antes.competencia,
-        antes: { rubrica_id: antes.rubrica_id, fornecedor_id: antes.fornecedor_id, conta_bancaria_id: antes.conta_bancaria_id },
-        depois: { rubrica_id: v.rubrica_id, fornecedor_id: fornecedorId, conta_bancaria_id: v.conta_bancaria_id },
-      },
-    });
-    revalidatePath("/admin/alimentacoes/fechamento");
-    revalidatePath(`/admin/alimentacoes/lancamentos/${v.id}`);
-    return { ok: true };
-  } catch (erro) {
-    return { ok: false, erro: mensagemDeErro(erro) };
-  }
 }
 
 // ---------------------------------------------------------------------

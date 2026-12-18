@@ -49,51 +49,6 @@ export async function pendenciasDoMes(contrato: string, mes: string): Promise<Pe
   }));
 }
 
-export type LancamentoParaCorrigir = {
-  id: string;
-  contrato_id: string;
-  contrato_numero: string;
-  tipo: string;
-  descricao: string;
-  valor: number;
-  competencia: string;
-  data: string | null;
-  unidade: string | null;
-  rubrica_id: string | null;
-  natureza: string | null;
-  fornecedor: string | null;
-  conta_bancaria_id: string | null;
-};
-
-export async function lancamentoParaCorrigir(id: string): Promise<LancamentoParaCorrigir | null> {
-  const supabase = await criarClienteServidor();
-  const { data, error } = await supabase
-    .from("lancamentos_conecta")
-    .select(
-      "id, contrato_id, tipo, sentido, descricao, valor, competencia, data, rubrica_id, conta_bancaria_id, contratos(numero), unidades(nome), rubricas(natureza), fornecedores(nome)",
-    )
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!data) return null;
-  return {
-    id: data.id,
-    contrato_id: data.contrato_id,
-    contrato_numero: data.contratos?.numero ?? "—",
-    tipo: data.tipo,
-    descricao: data.descricao,
-    valor: Number(data.valor),
-    competencia: data.competencia,
-    data: data.data,
-    unidade: data.unidades?.nome ?? null,
-    rubrica_id: data.rubrica_id,
-    // O pendente importado sem conta (0052) não tem rubrica: o lado vem do `sentido`.
-    natureza: data.rubricas?.natureza ?? (data.sentido === "entrada" ? "receita" : data.sentido === "saida" ? "despesa" : null),
-    fornecedor: data.fornecedores?.nome ?? null,
-    conta_bancaria_id: data.conta_bancaria_id,
-  };
-}
-
 // ---------------------------------------------------------------------
 // Fechamento (0050)
 // ---------------------------------------------------------------------

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, ClipboardList, MapPin, Users } from "lucide-react";
 
 import { CartaoNumero } from "@/components/cartao-numero";
+import { APagarEReceber } from "@/components/conecta/a-pagar-e-receber";
 import { AnoEmBarras } from "@/components/conecta/ano-em-barras";
 import { CartoesDoBalanco, classeDoResultado, notaDoResultado } from "@/components/conecta/balanco-do-mes";
 import { CustosDaEmpresa, FolhaDePagamento } from "@/components/conecta/folha-de-pagamento";
@@ -25,6 +26,8 @@ import {
 import { lancadoPorMes, pedidosPorGrupo, quadroPorFuncao } from "@/features/empresa/painel";
 import { pedidosDaEmpresa, propriedadesDaEmpresa, quadroDaEmpresa, type Propriedade } from "@/features/empresa/queries";
 import { formatarReais } from "@/features/financeiro/painel";
+import { hojeEmBrasilia } from "@/features/documentos/funcionario";
+import { previstosDoContrato, type Previsto } from "@/features/movimento/queries";
 import { temPermissao } from "@/lib/auth/sessao";
 import { paginaProtegida } from "@/lib/auth/pagina-protegida";
 import { cn } from "@/lib/utils";
@@ -78,7 +81,9 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
   const emAndamento = (pedidos ?? []).filter((p) => EM_ANDAMENTO.has(p.situacao)).length;
 
   const destaque = movimento ? contratoEmDestaque(movimento, deDemonstracao) : null;
-  const contasDoDestaque = destaque ? await contasDoContrato(destaque) : [];
+  const [contasDoDestaque, previstosDoDestaque] = destaque
+    ? await Promise.all([contasDoContrato(destaque), previstosDoContrato(destaque)])
+    : [[], []];
   const movimentoDemonstracao = todosLancamentos ? daPropriedade(todosLancamentos.filter((l) => deDemonstracao.has(l.contrato_id))) : [];
 
   return (
@@ -91,6 +96,7 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
           movimento={movimento.filter((l) => l.contrato_id === destaque)}
           propriedades={(propriedades ?? []).filter((p) => p.contrato_id === destaque)}
           contas={contasDoDestaque}
+          previstos={previstosDoDestaque}
         />
       ) : (
         <h1 className="mt-1 text-2xl font-semibold">Olá, {usuario.nome.split(" ")[0]}</h1>
@@ -115,7 +121,7 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
             />
           ) : null}
           {lancamentos ? <CartoesDoBalanco lancamentos={doMesAtual} mes={mes} href="/empresa/lancamentos" /> : null}
-          {quadro ? (
+          {quadro?.length ? (
             <CartaoNumero
               rotulo="Funcionários"
               valor={String(totalDePessoas(quadro))}
@@ -125,7 +131,7 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
               href="/empresa/quadro"
             />
           ) : null}
-          {pedidos ? (
+          {pedidos?.length ? (
             <CartaoNumero
               rotulo="Pedidos em andamento"
               valor={String(emAndamento)}
@@ -144,8 +150,8 @@ export default paginaProtegida({ tipo: "empresa" }, async function PaginaEmpresa
             {movimento ? <RubricasDoMes lancamentos={doMesAtual} mes={mes} natureza="despesa" /> : null}
             {movimento ? <RubricasDoMes lancamentos={doMesAtual} mes={mes} natureza="receita" /> : null}
             {lancamentos && mes ? <CustosDaEmpresa lancamentos={lancamentos} mes={mes} /> : null}
-            {quadro ? <QuadroPorFuncao funcoes={quadroPorFuncao(quadro)} /> : null}
-            {pedidos ? <PedidosPorSituacao grupos={pedidosPorGrupo(pedidos)} /> : null}
+            {quadro?.length ? <QuadroPorFuncao funcoes={quadroPorFuncao(quadro)} /> : null}
+            {pedidos?.length ? <PedidosPorSituacao grupos={pedidosPorGrupo(pedidos)} /> : null}
           </div>
         ) : null}
 
@@ -192,11 +198,13 @@ function Destaque({
   movimento,
   propriedades,
   contas,
+  previstos,
 }: {
   contrato: string;
   movimento: LancamentoDoEscopo[];
   propriedades: Propriedade[];
   contas: MovimentoDaConta[];
+  previstos: Previsto[];
 }) {
   const cliente = propriedades[0]?.cliente ?? movimento[0]?.contrato_numero ?? "o cliente";
   const ano = anosComLancamento(movimento)[0];
@@ -237,6 +245,12 @@ function Destaque({
           </Link>
         </Button>
       </section>
+
+      {previstos.some((p) => p.status === "previsto") ? (
+        <div className="mt-6">
+          <APagarEReceber previstos={previstos} hoje={hojeEmBrasilia()} />
+        </div>
+      ) : null}
 
       {transferido > 0 || naoFecha.length > 0 || nomesDasPropriedades.length >= 2 ? (
         <section aria-labelledby="achados" className="mt-6">

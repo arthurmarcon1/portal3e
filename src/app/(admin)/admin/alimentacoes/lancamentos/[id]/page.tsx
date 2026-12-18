@@ -1,107 +1,102 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Lock } from "lucide-react";
 
-import { lancamentoParaCorrigir } from "@/features/alimentacoes/fechamento";
-import { cadastrosDoContrato, historicoDosFornecedores, rubricasDoContrato } from "@/features/alimentacoes/queries";
+import { BotaoExcluir, FormularioDoLancamento } from "@/components/movimento/acoes-do-lancamento";
+import { mesesFechados } from "@/features/alimentacoes/contas";
 import { rotuloDoMes } from "@/features/alimentacoes/resumo";
-import { formatarData } from "@/features/documentos/formato";
 import { idValido } from "@/features/documentos/entrega";
+import { formatarData, formatarDataHora } from "@/features/documentos/formato";
 import { formatarReais } from "@/features/financeiro/painel";
-import { temPermissao } from "@/lib/auth/sessao";
+import { carregarOpcoesDoContrato, lancamentoCompleto } from "@/features/movimento/queries";
 import { paginaProtegida } from "@/lib/auth/pagina-protegida";
+import { temPermissao } from "@/lib/auth/sessao";
+import { cn } from "@/lib/utils";
 
-import { FormularioCorrecao } from "./formulario-correcao";
+export const metadata: Metadata = { title: "Lançamento · Portal 3e" };
 
-export const metadata: Metadata = { title: "Corrigir lançamento · Portal 3e" };
+const ORIGEM: Record<string, string> = {
+  manual: "Lançado na tela",
+  importacao: "Veio da planilha",
+  alimentacao: "Veio do produtor",
+};
+const LISTA = "/admin/alimentacoes/lancamentos";
 
 /**
- * Corrigir a classificação de um lançamento conferido (0049): rubrica,
- * fornecedor e conta. Valor, data e descrição aparecem, mas não mudam.
- * `?volta=` é a lista de pendências de onde a pessoa veio.
+ * Um lançamento: ver, editar e excluir (0054). Mês fechado trava tudo.
+ * `?volta=` é a tela de onde a pessoa veio, com os filtros dela.
  */
 export default paginaProtegida(
   { tipo: "interno", modulo: "alimentacoes", acao: "ver" },
-  async function PaginaCorrigirLancamento({
-    params,
-    searchParams,
-  }: {
-    params: Promise<{ id: string }>;
-    searchParams: Promise<{ volta?: string }>;
-  }) {
+  async function PaginaDoLancamento({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ volta?: string }> }) {
     const [{ id }, { volta }] = await Promise.all([params, searchParams]);
     if (!idValido(id)) notFound();
-    const lancamento = await lancamentoParaCorrigir(id);
-    if (!lancamento) notFound();
-    // Só caminho interno da própria tela de fechamento: nada de redirecionar para fora.
-    const voltar =
-      volta?.startsWith("/admin/alimentacoes/fechamento") || volta?.startsWith("/admin/alimentacoes/movimento")
-        ? volta
-        : "/admin/alimentacoes/fechamento";
-
-    const [podeEditar, rubricas, cadastros, historico] = await Promise.all([
+    const l = await lancamentoCompleto(id);
+    if (!l) notFound();
+    // Só telas do próprio módulo: nada de redirecionar para fora.
+    const voltar = volta && /^\/admin\/alimentacoes\/(lancamentos|fechamento|movimento)(\?|$)/.test(volta) ? volta : LISTA;
+    const [podeEditar, opcoes, fechados] = await Promise.all([
       temPermissao("alimentacoes", "editar"),
-      rubricasDoContrato(lancamento.contrato_id),
-      cadastrosDoContrato(lancamento.contrato_id),
-      historicoDosFornecedores(lancamento.contrato_id),
+      carregarOpcoesDoContrato(l.contrato_id),
+      mesesFechados(l.contrato_id),
     ]);
-    // Correção não troca entrada por saída: só rubricas da mesma natureza.
-    const mesmaNatureza = rubricas.filter((r) => !lancamento.natureza || r.natureza === lancamento.natureza);
+    const fechado = fechados.has(l.competencia);
 
     return (
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 lg:px-8 lg:py-8">
-        <Link href={voltar} className="mb-4 inline-flex min-h-11 items-center gap-1 text-sm text-texto-suave hover:text-texto">
+        <Link href={voltar} className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm text-texto-suave hover:text-texto">
           <ChevronLeft aria-hidden strokeWidth={1.5} className="size-4" />
-          Fechamento do mês
+          {voltar.startsWith("/admin/alimentacoes/fechamento") ? "Fechamento do mês" : voltar.startsWith("/admin/alimentacoes/movimento") ? "A pagar e a receber" : "Lançamentos"}
         </Link>
-        <h1 className="text-xl font-semibold">Corrigir lançamento</h1>
-        <dl className="superficie mt-4 grid gap-3 p-5 text-sm sm:grid-cols-2">
-          <Item rotulo="Descrição">{lancamento.descricao}</Item>
-          <Item rotulo="Valor">
-            <span className="tabular-nums">{formatarReais(lancamento.valor)}</span>
-            {lancamento.natureza ? <span className="text-texto-suave"> · {lancamento.natureza === "receita" ? "entrada" : "saída"}</span> : null}
-          </Item>
-          <Item rotulo="Competência">
-            <span className="first-letter:uppercase">{rotuloDoMes(lancamento.competencia)}</span>
-            {lancamento.data ? <span className="text-texto-suave"> · dia {formatarData(lancamento.data)}</span> : null}
-          </Item>
-          <Item rotulo="Contrato e propriedade">
-            {lancamento.contrato_numero}
-            {lancamento.unidade ? ` · ${lancamento.unidade}` : ""}
-          </Item>
-        </dl>
-        <p className="mt-2 text-xs text-texto-suave">Valor, data e descrição não mudam na correção. Cada correção fica na auditoria, com o antes e o depois.</p>
+        <div className="superficie mb-4 flex flex-wrap items-start justify-between gap-4 p-5">
+          <div className="min-w-0 flex-1 basis-60">
+            <h1 className="text-lg font-semibold break-words">{l.descricao}</h1>
+            <p className="mt-1 text-sm text-texto-suave">
+              {l.cliente} · {l.data ? formatarData(l.data) : rotuloDoMes(l.competencia)}
+            </p>
+            <p className="mt-1 text-xs text-texto-suave">
+              {ORIGEM[l.origem] ?? l.origem}, por {l.criado_por} em {formatarDataHora(l.criado_em)}
+              {l.alimentacao_id ? (
+                <>
+                  {" · "}
+                  <Link href={`/admin/alimentacoes/${l.alimentacao_id}`} className="text-acao hover:underline">
+                    ver o original
+                  </Link>
+                </>
+              ) : null}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className={cn("text-xl font-semibold tabular-nums", l.sentido === "entrada" && "text-info")}>{formatarReais(l.valor)}</p>
+            <p className="text-sm text-texto-suave">{l.tipo === "transferencia" ? "transferência" : l.sentido === "entrada" ? "entrada" : "saída"}</p>
+          </div>
+        </div>
 
-        <section className="superficie mt-6 p-5">
-          {lancamento.tipo !== "movimento" ? (
-            <p className="text-sm text-texto-suave">Transferência entre contas não tem rubrica nem fornecedor para corrigir.</p>
-          ) : podeEditar ? (
-            <FormularioCorrecao
-              id={lancamento.id}
-              rubricaId={lancamento.rubrica_id}
-              fornecedor={lancamento.fornecedor}
-              contaBancariaId={lancamento.conta_bancaria_id}
-              rubricas={mesmaNatureza}
-              fornecedores={cadastros.fornecedores}
-              contas={cadastros.contas}
-              historico={historico}
-              voltar={voltar}
-            />
-          ) : (
-            <p className="text-sm text-texto-suave">Você não tem permissão para corrigir lançamentos. Peça a quem confere as alimentações.</p>
-          )}
-        </section>
+        {fechado ? (
+          <div className="superficie flex items-start gap-3 p-5 text-sm">
+            <Lock aria-hidden strokeWidth={1.5} className="mt-0.5 size-4 shrink-0" />
+            <p>
+              O mês de {rotuloDoMes(l.competencia)} está fechado, e o lançamento não muda.{" "}
+              <Link href={`/admin/alimentacoes/fechamento?contrato=${l.contrato_id}&mes=${l.competencia}`} className="font-medium text-acao hover:underline">
+                Ir para o fechamento
+              </Link>
+            </p>
+          </div>
+        ) : podeEditar ? (
+          <section aria-labelledby="editar" className="superficie p-5">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 id="editar" className="text-base font-semibold">
+                Editar
+              </h2>
+              <BotaoExcluir lancamento={l} voltar={voltar} />
+            </div>
+            <FormularioDoLancamento lancamento={l} opcoes={opcoes} voltar={voltar} />
+          </section>
+        ) : (
+          <p className="superficie p-5 text-sm text-texto-suave">Você pode ver, mas não editar lançamentos. Peça ao Admin geral.</p>
+        )}
       </main>
     );
   },
 );
-
-function Item({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs text-texto-suave">{rotulo}</dt>
-      <dd className="mt-0.5">{children}</dd>
-    </div>
-  );
-}

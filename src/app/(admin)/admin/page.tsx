@@ -12,6 +12,7 @@ import {
   FileSignature,
   HardHat,
   Inbox,
+  ListOrdered,
   Mic,
   PieChart,
   ScrollText,
@@ -38,6 +39,9 @@ import {
   type ProgressoDeCampanha,
 } from "@/features/inicio/queries";
 import { dataPorExtenso, plural, saudacao } from "@/features/inicio/saudacao";
+import { formatarReais } from "@/features/financeiro/painel";
+import { previstosDaEquipe, type PrevistoDaEquipe } from "@/features/movimento/queries";
+import { resumirPrevistos } from "@/features/movimento/resumo";
 import { painelDeConformidade } from "@/features/sst/queries";
 import { temPermissao } from "@/lib/auth/sessao";
 import { paginaProtegida } from "@/lib/auth/pagina-protegida";
@@ -120,6 +124,7 @@ export default paginaProtegida(
       publicaEspelhos ? ultimoFechamento() : null,
       veAlimentacoes ? contarAlimentacoesPendentes() : null,
     ]);
+    const previstos = veAlimentacoes ? await previstosDaEquipe("previsto") : null;
     const sstVencidos = sst ? sst.filter((l) => l.situacao === "vencido").length : 0;
     const sstAVencer = sst ? sst.filter((l) => l.situacao === "a_vencer").length : 0;
 
@@ -227,6 +232,17 @@ export default paginaProtegida(
         tom: "vermelho",
       });
     }
+    const vencidas = previstos?.filter((p) => p.vencimento < hoje).length ?? 0;
+    if (vencidas > 0) {
+      atencao.push({
+        chave: "contas-vencidas",
+        titulo: `${vencidas} ${plural(vencidas, ["conta vencida", "contas vencidas"])}`,
+        detalhe: "Dos clientes, sem pagamento registrado",
+        href: "/admin/alimentacoes/movimento",
+        icone: Wallet,
+        tom: "vermelho",
+      });
+    }
     if (solicitacoes && solicitacoes.semResponsavel > 0) {
       atencao.push({
         chave: "sem-responsavel",
@@ -270,6 +286,12 @@ export default paginaProtegida(
 
     // ---- Atalhos ----
     const atalhos: Atalho[] = [];
+    if (veAlimentacoes) {
+      atalhos.push(
+        { href: "/admin/alimentacoes/movimento", titulo: "A pagar e a receber", descricao: "Contas dos clientes, por vencimento", icone: Wallet, tom: "verde" },
+        { href: "/admin/alimentacoes/lancamentos", titulo: "Lançamentos", descricao: "Procurar, lançar e editar", icone: ListOrdered, tom: "azul" },
+      );
+    }
     if (criaDocumentos) {
       atalhos.push({ href: "/admin/documentos/novo", titulo: "Novo documento", descricao: "Comunicado, norma ou treinamento", icone: FilePlus2, tom: "verde" });
     }
@@ -284,9 +306,6 @@ export default paginaProtegida(
     }
     if (veFinanceiro) {
       atalhos.push({ href: "/admin/financeiro", titulo: "Financeiro", descricao: "Previsto × lançado por contrato", icone: Wallet, tom: "verde" });
-    }
-    if (veAlimentacoes) {
-      atalhos.push({ href: "/admin/alimentacoes/whatsapp", titulo: "WhatsApp do Conecta", descricao: "Simulador de áudio e foto", icone: Mic, tom: "ambar" });
     }
     if (criaPessoas) {
       atalhos.push({ href: "/admin/pessoas/importar", titulo: "Importar pessoas", descricao: "Planilha do quadro, com conferência", icone: Upload, tom: "roxo" });
@@ -350,7 +369,14 @@ export default paginaProtegida(
           </section>
         ) : null}
 
-        {campanhas ? (
+        {previstos ? <FinanceiroDosClientes previstos={previstos} hoje={hoje} /> : null}
+
+        {/* Com um documento só, a rosca repetiria a barra ao lado. */}
+        {campanhas && campanhas.length < 2 ? (
+          <div className="mb-4">
+            <CienciaEmAndamento campanhas={campanhas} />
+          </div>
+        ) : campanhas ? (
           <div className="mb-4 grid gap-4 lg:grid-cols-5">
             <div className="lg:col-span-3">
               <CienciaEmAndamento campanhas={campanhas} />
@@ -369,6 +395,69 @@ export default paginaProtegida(
     );
   },
 );
+
+/** Os pagamentos pendentes e o que vem, somando todos os clientes, com as próximas contas. */
+function FinanceiroDosClientes({ previstos, hoje }: { previstos: PrevistoDaEquipe[]; hoje: string }) {
+  const r = resumirPrevistos(previstos, hoje);
+  const destino = "/admin/alimentacoes/movimento";
+  const proximas = previstos.slice(0, 4);
+  return (
+    <section aria-labelledby="financeiro-clientes" className="superficie mb-4 overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
+        <div>
+          <h2 id="financeiro-clientes" className="font-semibold">
+            Financeiro dos clientes
+          </h2>
+          <p className="text-sm text-texto-suave">Contas a pagar e a receber, de todos</p>
+        </div>
+        <Link href={destino} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-acao hover:underline">
+          Ver todas
+          <ChevronRight aria-hidden strokeWidth={1.75} className="size-4" />
+        </Link>
+      </div>
+      <dl className="grid gap-px border-y border-borda bg-borda sm:grid-cols-3">
+        {(
+          [
+            ["Pagamentos pendentes", r.pagarVencido, r.pagarVencido ? "text-erro" : ""],
+            ["A pagar em 30 dias", r.pagar30, ""],
+            ["A receber em 30 dias", r.receber30, r.receber30 ? "text-info" : ""],
+          ] as const
+        ).map(([rotulo, valor, cor]) => (
+          <div key={rotulo} className="bg-fundo px-5 py-3">
+            <dt className="text-sm text-texto-suave">{rotulo}</dt>
+            <dd className={cn("text-lg font-semibold tabular-nums", cor)}>{formatarReais(valor)}</dd>
+          </div>
+        ))}
+      </dl>
+      {proximas.length === 0 ? (
+        <p className="px-5 py-4 text-sm text-texto-suave">
+          Nenhuma conta em aberto.{" "}
+          <Link href={destino} className="font-medium text-acao hover:underline">
+            Cadastrar a primeira
+          </Link>
+        </p>
+      ) : (
+        <ul className="divide-y divide-borda">
+          {proximas.map((p) => (
+            <li key={p.id}>
+              <Link href={`${destino}?contrato=${p.contrato_id}`} className="flex items-center justify-between gap-3 px-5 py-2.5 text-sm hover:bg-fundo-hover">
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{p.descricao}</span>
+                  <span className={cn("block truncate text-xs", p.vencimento < hoje ? "text-erro" : "text-texto-suave")}>
+                    {p.vencimento < hoje ? "venceu" : "vence"} {formatarData(p.vencimento)} · {p.cliente}
+                  </span>
+                </span>
+                <span className={cn("shrink-0 font-medium tabular-nums", p.sentido === "entrada" && "text-info")}>
+                  {p.sentido === "saida" ? "−" : "+"} {formatarReais(p.valor)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 function CartaoDeNumero({ cartao: c }: { cartao: Cartao }) {
   const atencao = c.alerta && c.valor > 0;
@@ -554,7 +643,7 @@ function Atalhos({ atalhos }: { atalhos: Atalho[] }) {
               <IconeEmQuadro icone={a.icone} tom={a.tom} tamanho="sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{a.titulo}</span>
-                <span className="block truncate text-sm text-texto-suave">{a.descricao}</span>
+                <span className="block text-xs text-texto-suave">{a.descricao}</span>
               </span>
             </Link>
           </li>

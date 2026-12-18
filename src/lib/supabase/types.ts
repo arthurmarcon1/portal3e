@@ -137,6 +137,64 @@ export type Database = {
           },
         ]
       }
+      lancamentos_excluidos: {
+        Row: {
+          competencia: string
+          contrato_id: string
+          dados: Json
+          data: string | null
+          descricao: string
+          excluido_em: string
+          excluido_por: string
+          id: string
+          importacao_chave: string | null
+          lancamento_id: string
+          motivo: string
+          org_id: string
+          previsto_id: string | null
+          restaurado_em: string | null
+          restaurado_por: string | null
+          valor: number
+        }
+        Insert: {
+          competencia: string
+          contrato_id: string
+          dados: Json
+          data?: string | null
+          descricao: string
+          excluido_em?: string
+          excluido_por: string
+          id?: string
+          importacao_chave?: string | null
+          lancamento_id: string
+          motivo: string
+          org_id: string
+          previsto_id?: string | null
+          restaurado_em?: string | null
+          restaurado_por?: string | null
+          valor: number
+        }
+        Update: {
+          restaurado_em?: string | null
+          restaurado_por?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lancamentos_excluidos_excluido_por_fk"
+            columns: ["excluido_por"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lancamentos_excluidos_contrato_fk"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "contratos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       previstos_conecta: {
         Row: {
           atualizado_em: string
@@ -152,8 +210,11 @@ export type Database = {
           motivo_cancelamento: string | null
           org_id: string
           pago_em: string | null
+          parcela: number | null
+          parcelas: number | null
           rubrica_id: string | null
           sentido: string
+          serie_id: string | null
           status: string
           unidade_id: string | null
           valor: number
@@ -173,8 +234,11 @@ export type Database = {
           motivo_cancelamento?: string | null
           org_id: string
           pago_em?: string | null
+          parcela?: number | null
+          parcelas?: number | null
           rubrica_id?: string | null
           sentido: string
+          serie_id?: string | null
           status?: string
           unidade_id?: string | null
           valor: number
@@ -194,14 +258,53 @@ export type Database = {
           motivo_cancelamento?: string | null
           org_id?: string
           pago_em?: string | null
+          parcela?: number | null
+          parcelas?: number | null
           rubrica_id?: string | null
           sentido?: string
+          serie_id?: string | null
           status?: string
           unidade_id?: string | null
           valor?: number
           vencimento?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "previstos_conecta_contrato_fk"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "contratos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "previstos_conecta_unidade_fk"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "unidades"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "previstos_conecta_rubrica_fk"
+            columns: ["rubrica_id"]
+            isOneToOne: false
+            referencedRelation: "rubricas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "previstos_conecta_fornecedor_fk"
+            columns: ["fornecedor_id"]
+            isOneToOne: false
+            referencedRelation: "fornecedores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "previstos_conecta_conta_fk"
+            columns: ["conta_bancaria_id"]
+            isOneToOne: false
+            referencedRelation: "contas_bancarias"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       mapeamentos_de_importacao: {
         Row: {
@@ -2514,7 +2617,93 @@ export type Database = {
         Returns: string
       }
       cancelar_previsto: {
-        Args: { p_previsto: string; p_motivo: string }
+        Args: { p_previsto: string; p_motivo: string; p_seguintes?: boolean }
+        Returns: number
+      }
+      editar_previsto: {
+        Args: {
+          p_previsto: string
+          p_vencimento: string
+          p_valor: number
+          p_descricao: string
+          p_rubrica?: string
+          p_fornecedor?: string
+          p_conta_bancaria?: string
+          p_unidade?: string
+          p_forma?: Database["public"]["Enums"]["forma_pagamento"]
+          p_seguintes?: boolean
+        }
+        Returns: number
+      }
+      reabrir_previsto: {
+        Args: { p_previsto: string }
+        Returns: undefined
+      }
+      desfazer_pagamento: {
+        Args: { p_previsto: string }
+        Returns: string
+      }
+      editar_lancamento: {
+        Args: {
+          p_lancamento: string
+          p_valor: number
+          p_descricao: string
+          p_data?: string
+          p_rubrica?: string
+          p_fornecedor?: string
+          p_conta_bancaria?: string
+          p_conta_destino?: string
+          p_unidade?: string
+          p_forma?: Database["public"]["Enums"]["forma_pagamento"]
+          p_motivo?: string
+        }
+        Returns: undefined
+      }
+      excluir_lancamento: {
+        Args: { p_lancamento: string; p_motivo: string }
+        Returns: string
+      }
+      restaurar_lancamento: {
+        Args: { p_excluido: string }
+        Returns: string
+      }
+      transferir_entre_contas: {
+        Args: {
+          p_contrato: string
+          p_data: string
+          p_valor: number
+          p_origem: string
+          p_destino: string
+          p_descricao?: string
+        }
+        Returns: string
+      }
+      buscar_lancamentos: {
+        Args: { p_contrato?: string; p_mes?: string; p_lado?: string; p_busca?: string; p_limite?: number; p_pular?: number }
+        Returns: {
+          id: string
+          contrato_id: string
+          cliente: string
+          data: string | null
+          competencia: string
+          descricao: string
+          valor: number
+          tipo: string
+          lado: string | null
+          origem: string
+          custo_de: string
+          rubrica: string | null
+          fornecedor: string | null
+          unidade: string | null
+          conta: string | null
+          conta_destino: string | null
+          total_linhas: number
+          total_entradas: number
+          total_saidas: number
+        }[]
+      }
+      editar_rubrica: {
+        Args: { p_rubrica: string; p_nome: string; p_ativa: boolean }
         Returns: undefined
       }
       criar_rubrica: {

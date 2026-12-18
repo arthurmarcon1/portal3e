@@ -4,7 +4,7 @@ import { AvatarPessoa } from "@/components/avatar-pessoa";
 import { BotaoSair } from "@/components/botao-sair";
 import { NavLateral, type GrupoNav, type ItemNav } from "@/components/nav-lateral";
 import { hojeEmBrasilia } from "@/features/documentos/funcionario";
-import { contarRascunhos, filaDeSolicitacoes } from "@/features/inicio/queries";
+import { contarAlimentacoesPendentes, contarContasVencidas, contarRascunhos, filaDeSolicitacoes } from "@/features/inicio/queries";
 import { painelDeConformidade } from "@/features/sst/queries";
 import { exigirTipo, temPermissao } from "@/lib/auth/sessao";
 
@@ -62,7 +62,7 @@ export default async function LayoutAdmin({ children }: { children: ReactNode })
   // Badges: as mesmas consultas dos contadores do início, com o client do
   // usuário (a RLS decide o número). São adorno de menu: se uma falhar, o
   // item aparece sem badge — a navegação nunca cai por causa de um número.
-  const [comVoce, rascunhos, sstVencidos] = await Promise.all([
+  const [comVoce, rascunhos, sstVencidos, contasVencidas, aConferir] = await Promise.all([
     veSolicitacoes && editaSolicitacoes
       ? semFalhar(filaDeSolicitacoes(usuario.id, hojeEmBrasilia()).then((f) => f.comVoce))
       : null,
@@ -70,6 +70,8 @@ export default async function LayoutAdmin({ children }: { children: ReactNode })
     veSst
       ? semFalhar(painelDeConformidade().then((l) => l.filter((x) => x.situacao === "vencido").length))
       : null,
+    veAlimentacoes ? semFalhar(contarContasVencidas(hojeEmBrasilia())) : null,
+    veAlimentacoes ? semFalhar(contarAlimentacoesPendentes()) : null,
   ]);
 
   // Link que a pessoa não pode abrir não é mostrado. Filtro de UI apenas:
@@ -98,13 +100,33 @@ export default async function LayoutAdmin({ children }: { children: ReactNode })
   if (publicaEspelhos) {
     diaADia.push({ secao: "/admin/jornada", href: "/admin/jornada/publicar", rotulo: "Espelhos", icone: "espelhos" });
   }
+
+  // O financeiro dos clientes (3e Conecta) tem grupo próprio: são seis telas
+  // do mesmo trabalho, na ordem em que ele acontece.
+  const conecta: ItemNav[] = [];
   if (veAlimentacoes) {
-    diaADia.push({ secao: "/admin/alimentacoes", href: "/admin/alimentacoes", rotulo: "Alimentações", icone: "alimentacoes" });
-    diaADia.push({ secao: "/admin/alimentacoes/movimento", href: "/admin/alimentacoes/movimento", rotulo: "A pagar e a receber", icone: "aPagar" });
-    diaADia.push({ secao: "/admin/alimentacoes/fechamento", href: "/admin/alimentacoes/fechamento", rotulo: "Fechamento do mês", icone: "fechamento" });
+    conecta.push(
+      {
+        secao: "/admin/alimentacoes/movimento",
+        href: "/admin/alimentacoes/movimento",
+        rotulo: "A pagar e a receber",
+        icone: "aPagar",
+        contagem: contasVencidas ? { valor: contasVencidas, descricao: "contas vencidas", alerta: true } : undefined,
+      },
+      { secao: "/admin/alimentacoes/lancamentos", href: "/admin/alimentacoes/lancamentos", rotulo: "Lançamentos", icone: "lancamentos" },
+      {
+        secao: "/admin/alimentacoes",
+        href: "/admin/alimentacoes",
+        rotulo: "Alimentações",
+        icone: "alimentacoes",
+        contagem: aConferir ? { valor: aConferir, descricao: "a conferir" } : undefined,
+      },
+      { secao: "/admin/alimentacoes/fechamento", href: "/admin/alimentacoes/fechamento", rotulo: "Fechamento do mês", icone: "fechamento" },
+      { secao: "/admin/alimentacoes/cadastros", href: "/admin/alimentacoes/cadastros", rotulo: "Cadastros do cliente", icone: "cadastros" },
+    );
   }
   if (importaLancamentos) {
-    diaADia.push({ secao: "/admin/importacao", href: "/admin/importacao", rotulo: "Importar lançamentos", icone: "importacao" });
+    conecta.push({ secao: "/admin/importacao", href: "/admin/importacao", rotulo: "Importar planilha", icone: "importacao" });
   }
 
   const acompanhamento: ItemNav[] = [];
@@ -148,6 +170,7 @@ export default async function LayoutAdmin({ children }: { children: ReactNode })
 
   const todos: GrupoNav[] = [
     { titulo: null, itens: [{ secao: "/admin", href: "/admin", rotulo: "Início", icone: "inicio" }] },
+    { titulo: "Financeiro dos clientes", itens: conecta },
     { titulo: "Dia a dia", itens: diaADia },
     { titulo: "Acompanhamento", itens: acompanhamento },
     { titulo: "Cadastro", itens: cadastro },

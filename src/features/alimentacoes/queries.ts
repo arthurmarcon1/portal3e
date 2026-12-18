@@ -27,24 +27,47 @@ export type AlimentacaoLinha = {
   canal: string;
 };
 
-export async function listarAlimentacoes(): Promise<AlimentacaoLinha[]> {
+export const ALIMENTACOES_POR_PAGINA = 30;
+
+/** A fila, filtrada e paginada, mais a contagem de pendentes para a aba. Da mais recente à mais antiga. */
+export async function listarAlimentacoes(filtro: {
+  status?: StatusAlimentacao;
+  contrato?: string;
+  busca?: string;
+  pagina: number;
+}): Promise<{ linhas: AlimentacaoLinha[]; total: number; pendentes: number }> {
   const supabase = await criarClienteServidor();
-  const { data, error } = await supabase
+  const de = (filtro.pagina - 1) * ALIMENTACOES_POR_PAGINA;
+  let q = supabase
     .from("alimentacoes")
-    .select("id, tipo, status, criado_em, transcricao, extracao, canal, contratos(numero)")
-    .order("criado_em", { ascending: false })
-    .limit(200);
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((a) => ({
-    id: a.id,
-    tipo: a.tipo,
-    status: a.status,
-    criado_em: a.criado_em,
-    contrato_numero: a.contratos?.numero ?? "—",
-    transcricao: a.transcricao,
-    extracao: a.extracao as Extracao | null,
-    canal: a.canal,
-  }));
+    .select("id, tipo, status, criado_em, transcricao, extracao, canal, contratos(numero, contratantes(nome))", { count: "exact" });
+  if (filtro.status) q = q.eq("status", filtro.status);
+  if (filtro.contrato) q = q.eq("contrato_id", filtro.contrato);
+  // "%", "_" e "\\" digitados são texto, não curinga.
+  if (filtro.busca) q = q.ilike("transcricao", `%${filtro.busca.replace(/[\\%_]/g, "\\$&")}%`);
+  let p = supabase.from("alimentacoes").select("id", { count: "exact", head: true }).eq("status", "pendente");
+  if (filtro.contrato) p = p.eq("contrato_id", filtro.contrato);
+  const [{ data, error, count }, pendentes] = await Promise.all([
+    q.order("criado_em", { ascending: false }).order("id").range(de, de + ALIMENTACOES_POR_PAGINA - 1),
+    p,
+  ]);
+  // Página além do fim (link antigo): lista vazia, não erro.
+  if (error && error.code !== "PGRST103") throw new Error(error.message);
+  if (pendentes.error) throw new Error(pendentes.error.message);
+  return {
+    total: count ?? 0,
+    pendentes: pendentes.count ?? 0,
+    linhas: (data ?? []).map((a) => ({
+      id: a.id,
+      tipo: a.tipo,
+      status: a.status,
+      criado_em: a.criado_em,
+      contrato_numero: a.contratos?.contratantes?.nome ?? a.contratos?.numero ?? "—",
+      transcricao: a.transcricao,
+      extracao: a.extracao as Extracao | null,
+      canal: a.canal,
+    })),
+  };
 }
 
 export type Lancamento = {

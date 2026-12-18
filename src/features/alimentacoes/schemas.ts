@@ -99,24 +99,6 @@ export const esquemaRecusa = z.object({
 
 export type EntradaConferencia = z.input<typeof esquemaConferencia>;
 
-/**
- * Correção do lançamento conferido (0049): só a classificação. Valor, data e
- * descrição não vêm — não mudam.
- */
-export const esquemaCorrecao = z.object({
-  id: id("Lançamento"),
-  rubrica_id: id("Rubrica"),
-  fornecedor: z
-    .string()
-    .trim()
-    .max(200, "O nome do fornecedor passa de 200 caracteres.")
-    .optional()
-    .transform((v) => v || null),
-  conta_bancaria_id: idOpcional("Conta"),
-});
-
-export type EntradaCorrecao = z.input<typeof esquemaCorrecao>;
-
 const competencia = z.string().regex(/^\d{4}-\d{2}-01$/, "Mês inválido. Recarregue a página e tente de novo.");
 
 export const esquemaFechamento = z.object({

@@ -398,11 +398,17 @@ custa mais caro.
         rubrica fica para a conferência escolher.
 - [ ] **Quem confere na Marcon** — por ora só o Admin geral tem `alimentacoes`
       (docs/02). Quando se souber, é `insert` em `perfil_permissoes`, não migração.
-- [ ] **Ciclo de vida do lançamento** — estorno, correção, exclusão.
+- [x] **Ciclo de vida do lançamento** — **decidido (2026-12-18, Arthur: "tudo editável"):**
+      edita-se valor, data, descrição e classificação, e exclui-se com motivo e com volta
+      (0054), sempre com o mês aberto. Não há estorno separado: excluir é o estorno.
+      **Escolhido por mim, conferir:** motivo obrigatório para mudar valor, data ou
+      descrição do que veio do produtor ou da planilha; entrada não vira saída (exclui e
+      lança de novo); quem exclui é quem edita (`alimentacoes:editar`, hoje o Admin geral).
+      Histórico da decisão anterior, substituída:
       **Correção decidida (2026-12-17):** a equipe interna com `alimentacoes:editar`
       corrige rubrica, fornecedor e conta bancária enquanto o mês não está fechado;
-      valor, data e descrição não mudam; cada correção vai à auditoria com antes e
-      depois (0049). Estorno e exclusão continuam em aberto (sem policy de delete).
+      valor, data e descrição não mudavam; cada correção vai à auditoria com antes e
+      depois (0049).
 - **Fechamento do mês do Conecta, decidido (2026-12-17):** fecha a equipe interna, em
   /admin, sem pendência e com o extrato de cada conta igual ao calculado; o extrato é
   digitado no fechamento (a abertura importada do mês seguinte vem como sugestão).

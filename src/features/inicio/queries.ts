@@ -47,6 +47,12 @@ export async function contarAlimentacoesPendentes() {
   return contar(supabase.from("alimentacoes").select("id", { count: "exact", head: true }).eq("status", "pendente"));
 }
 
+/** Contas a pagar e a receber que venceram sem pagamento registrado (0053). */
+export async function contarContasVencidas(hoje: string) {
+  const supabase = await criarClienteServidor();
+  return contar(supabase.from("previstos_conecta").select("id", { count: "exact", head: true }).eq("status", "previsto").lt("vencimento", hoje));
+}
+
 export async function contarRascunhos() {
   const supabase = await criarClienteServidor();
   return contar(supabase.from("documentos").select("id", { count: "exact", head: true }).eq("status", "rascunho"));

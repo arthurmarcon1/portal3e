@@ -548,3 +548,17 @@ Pedido do Arthur: "o que está muito branco no fundo", mais cor. Mudou:
   `info` (#1D4ED8) a receber / entrada / previsto, `sucesso` pago / saldo positivo.
   Cor nunca é a única pista: o selo tem texto e o valor tem sinal (− / +).
 - `--alerta` e `--sucesso` desceram um degrau para passar de 4.5:1 no fundo novo.
+
+## Listas e formulários do financeiro dos clientes (2026-12-18)
+
+- **Filtro mora na URL** (`FiltrosNaUrl`): vai no link, volta com o "voltar" e quem filtra é
+  o servidor. Lista longa tem `Paginacao`; situação é `Abas`.
+- **Lista longa para escolher é `CampoBusca`** (digita e acha, sem acento), não select: o
+  plano de contas de um cliente passa de cem linhas.
+- **Formulário de criar e editar abre em diálogo** (`DialogoFormulario`), com o botão de
+  salvar sempre à vista. Erro **nunca apaga o que foi digitado**: envio por `onSubmit`, não
+  por `action` (o React limpa o form quando a action termina).
+- **Valor em reais se digita como se escreve** ("1.234,56"), por `CampoValor`.
+- **Ação que tira algo dos números tem volta**: excluir, pagar e cancelar se desfazem na tela.
+- O menu da equipe tem o grupo **Financeiro dos clientes** no topo, na ordem do trabalho: a
+  pagar e a receber, lançamentos, alimentações, fechamento, cadastros, importar planilha.
