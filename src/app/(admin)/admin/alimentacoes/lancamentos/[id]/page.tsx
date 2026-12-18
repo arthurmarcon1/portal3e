@@ -35,7 +35,10 @@ export default paginaProtegida(
     const lancamento = await lancamentoParaCorrigir(id);
     if (!lancamento) notFound();
     // Só caminho interno da própria tela de fechamento: nada de redirecionar para fora.
-    const voltar = volta?.startsWith("/admin/alimentacoes/fechamento") ? volta : "/admin/alimentacoes/fechamento";
+    const voltar =
+      volta?.startsWith("/admin/alimentacoes/fechamento") || volta?.startsWith("/admin/alimentacoes/movimento")
+        ? volta
+        : "/admin/alimentacoes/fechamento";
 
     const [podeEditar, rubricas, cadastros, historico] = await Promise.all([
       temPermissao("alimentacoes", "editar"),

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft, Lock } from "lucide-react";
 
 import { AbrirConta } from "@/components/conecta/abrir-conta";
+import { APagarEReceber } from "@/components/conecta/a-pagar-e-receber";
 import { CartoesDoBalanco } from "@/components/conecta/balanco-do-mes";
 import { LinhaDoAno } from "@/components/conecta/linha-do-ano";
 import { linksDaVisao } from "@/components/conecta/link-da-visao";
@@ -20,6 +21,8 @@ import { formatarData } from "@/features/documentos/formato";
 import { fraseDaDiferenca, mesesQueNaoFecham, oAnoEmTresNumeros } from "@/features/empresa/entrada";
 import { formatarReais } from "@/features/financeiro/painel";
 import { propriedadesDaEmpresa } from "@/features/empresa/queries";
+import { previstosDoContrato } from "@/features/movimento/queries";
+import { hojeEmBrasilia } from "@/features/documentos/funcionario";
 import { temPermissao } from "@/lib/auth/sessao";
 import { paginaProtegida } from "@/lib/auth/pagina-protegida";
 
@@ -47,11 +50,12 @@ export default paginaProtegida(
   }) {
     const [{ id }, busca] = await Promise.all([params, searchParams]);
     if (!idValido(id)) notFound();
-    const [todos, propriedades, contas, fechados] = await Promise.all([
+    const [todos, propriedades, contas, fechados, previstos] = await Promise.all([
       lancamentosDoEscopo(),
       (await temPermissao("contratos", "ver")) ? propriedadesDaEmpresa() : [],
       contasDoContrato(id),
       mesesFechados(id),
+      previstosDoContrato(id),
     ]);
     const lancamentos = daPropriedade(todos.filter((l) => l.contrato_id === id));
     const doContrato = propriedades.filter((p) => p.contrato_id === id);
@@ -150,6 +154,10 @@ export default paginaProtegida(
                   ))}
               </div>
             ) : null}
+
+            <div className="mt-8">
+              <APagarEReceber previstos={previstos} hoje={hojeEmBrasilia()} />
+            </div>
 
             <div id="contas" className="mt-8 grid scroll-mt-4 gap-8 lg:grid-cols-2">
               <AbrirConta

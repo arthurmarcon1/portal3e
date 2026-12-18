@@ -473,6 +473,11 @@ do gestor, 2026-12-09). Valores e nomes da planilha **não** entram neste reposi
       transferência também pelo par espelhado sem conta (mesmo dia, mesmo valor, caixas
       diferentes) e pela palavra "transferência"; o "SALDO FINAL" vira abertura do mês
       seguinte quando a planilha não a traz.
+- [ ] **Previstos (0053), decidido por mim para o Wesley revisar (2026-12-18):** quem lança,
+      prevê, paga e cria conta no plano é a equipe interna com `alimentacoes:editar` (hoje o
+      Admin geral); a empresa só lê "a pagar e a receber"; o contratante (produtor) não vê
+      previsto. Lançamento manual entra direto, sem conferência. Conferir se a empresa
+      (Marcon) deve poder lançar e se o produtor deve ver o que tem a pagar.
 - [ ] **.xls na tela de importação.** Pedido em 2026-12-18. O leitor seguro (SheetJS 0.20.3)
       só sai pelo CDN deles, e o npm 12 desta máquina recusa pacote remoto
       (`allow-remote=none`). Liberar isso é decisão do Arthur; até lá a tela pede .xlsx/.csv.

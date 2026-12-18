@@ -42,6 +42,8 @@ const ICONES = {
   acessos: ShieldCheck,
   auditoria: ScrollText,
   alimentacoes: Mic,
+  aPagar: Wallet,
+  fechamento: CalendarCheck,
   importacao: FileUp,
 } satisfies Record<string, LucideIcon>;
 
@@ -78,6 +80,13 @@ export function NavLateral({ grupos, rodape }: { grupos: GrupoNav[]; rodape: Rea
   const [abertoEm, setAbertoEm] = useState<string | null>(null);
   const aberto = abertoEm === caminho;
 
+  // Só o item de seção mais específica fica ativo: /admin/alimentacoes/movimento
+  // acende "A pagar e a receber", não também "Alimentações".
+  const maisEspecifica = grupos
+    .flatMap((g) => g.itens.map((i) => i.secao))
+    .filter((secao) => ativoEm(caminho, secao))
+    .sort((a, b) => b.length - a.length)[0];
+
   const lista = (
     <nav aria-label="Seções da administração" className="grid gap-5 px-3 py-4">
       {grupos.map((grupo) => (
@@ -88,7 +97,7 @@ export function NavLateral({ grupos, rodape }: { grupos: GrupoNav[]; rodape: Rea
           <ul className="grid gap-0.5">
             {grupo.itens.map((item) => (
               <li key={item.secao}>
-                <ItemLink item={item} ativo={ativoEm(caminho, item.secao)} />
+                <ItemLink item={item} ativo={item.secao === maisEspecifica} />
               </li>
             ))}
           </ul>
@@ -129,8 +138,8 @@ export function NavLateral({ grupos, rodape }: { grupos: GrupoNav[]; rodape: Rea
       </div>
 
       {/* Desktop: barra fixa. */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-borda bg-fundo lg:flex">
-        <Link href="/admin" className="flex h-16 shrink-0 items-center px-6 text-lg font-semibold">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-borda-superficie bg-fundo lg:flex">
+        <Link href="/admin" className="flex h-16 shrink-0 items-center bg-marca px-6 text-lg font-semibold text-marca-texto">
           Portal 3e
         </Link>
         <div className="min-h-0 flex-1 overflow-y-auto">{lista}</div>

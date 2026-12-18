@@ -100,6 +100,8 @@ export default async function LayoutAdmin({ children }: { children: ReactNode })
   }
   if (veAlimentacoes) {
     diaADia.push({ secao: "/admin/alimentacoes", href: "/admin/alimentacoes", rotulo: "Alimentações", icone: "alimentacoes" });
+    diaADia.push({ secao: "/admin/alimentacoes/movimento", href: "/admin/alimentacoes/movimento", rotulo: "A pagar e a receber", icone: "aPagar" });
+    diaADia.push({ secao: "/admin/alimentacoes/fechamento", href: "/admin/alimentacoes/fechamento", rotulo: "Fechamento do mês", icone: "fechamento" });
   }
   if (importaLancamentos) {
     diaADia.push({ secao: "/admin/importacao", href: "/admin/importacao", rotulo: "Importar lançamentos", icone: "importacao" });

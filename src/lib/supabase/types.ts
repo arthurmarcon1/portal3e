@@ -137,6 +137,72 @@ export type Database = {
           },
         ]
       }
+      previstos_conecta: {
+        Row: {
+          atualizado_em: string
+          conta_bancaria_id: string | null
+          contrato_id: string
+          criado_em: string
+          criado_por: string
+          descricao: string
+          forma_pagamento: Database["public"]["Enums"]["forma_pagamento"] | null
+          fornecedor_id: string | null
+          id: string
+          lancamento_id: string | null
+          motivo_cancelamento: string | null
+          org_id: string
+          pago_em: string | null
+          rubrica_id: string | null
+          sentido: string
+          status: string
+          unidade_id: string | null
+          valor: number
+          vencimento: string
+        }
+        Insert: {
+          atualizado_em?: string
+          conta_bancaria_id?: string | null
+          contrato_id: string
+          criado_em?: string
+          criado_por: string
+          descricao: string
+          forma_pagamento?: Database["public"]["Enums"]["forma_pagamento"] | null
+          fornecedor_id?: string | null
+          id?: string
+          lancamento_id?: string | null
+          motivo_cancelamento?: string | null
+          org_id: string
+          pago_em?: string | null
+          rubrica_id?: string | null
+          sentido: string
+          status?: string
+          unidade_id?: string | null
+          valor: number
+          vencimento: string
+        }
+        Update: {
+          atualizado_em?: string
+          conta_bancaria_id?: string | null
+          contrato_id?: string
+          criado_em?: string
+          criado_por?: string
+          descricao?: string
+          forma_pagamento?: Database["public"]["Enums"]["forma_pagamento"] | null
+          fornecedor_id?: string | null
+          id?: string
+          lancamento_id?: string | null
+          motivo_cancelamento?: string | null
+          org_id?: string
+          pago_em?: string | null
+          rubrica_id?: string | null
+          sentido?: string
+          status?: string
+          unidade_id?: string | null
+          valor?: number
+          vencimento?: string
+        }
+        Relationships: []
+      }
       mapeamentos_de_importacao: {
         Row: {
           atualizado_em: string
@@ -2411,6 +2477,65 @@ export type Database = {
       estado_para_importacao: {
         Args: { p_contrato: string }
         Returns: Json
+      }
+      lancar_manual: {
+        Args: {
+          p_contrato: string
+          p_sentido: string
+          p_data: string
+          p_valor: number
+          p_descricao: string
+          p_rubrica: string
+          p_fornecedor?: string
+          p_conta_bancaria?: string
+          p_unidade?: string
+          p_forma?: Database["public"]["Enums"]["forma_pagamento"]
+        }
+        Returns: string
+      }
+      prever: {
+        Args: {
+          p_contrato: string
+          p_sentido: string
+          p_vencimento: string
+          p_valor: number
+          p_descricao: string
+          p_rubrica?: string
+          p_fornecedor?: string
+          p_conta_bancaria?: string
+          p_unidade?: string
+          p_forma?: Database["public"]["Enums"]["forma_pagamento"]
+          p_vezes?: number
+        }
+        Returns: number
+      }
+      pagar_previsto: {
+        Args: { p_previsto: string; p_data: string; p_valor?: number; p_rubrica?: string; p_conta_bancaria?: string }
+        Returns: string
+      }
+      cancelar_previsto: {
+        Args: { p_previsto: string; p_motivo: string }
+        Returns: undefined
+      }
+      criar_rubrica: {
+        Args: { p_contratante: string; p_nome: string; p_natureza?: string; p_pai?: string }
+        Returns: string
+      }
+      previstos_do_contrato: {
+        Args: { p_contrato: string }
+        Returns: {
+          id: string
+          vencimento: string
+          descricao: string
+          valor: number
+          sentido: string
+          status: string
+          pago_em: string | null
+          rubrica: string | null
+          fornecedor: string | null
+          unidade: string | null
+          conta_bancaria: string | null
+        }[]
       }
       importar_lancamentos: {
         Args: { p_contrato: string; p_dados: Json }

@@ -76,8 +76,8 @@ describe("teto por tipo", () => {
       expect(doContratante, proibida).not.toContain(proibida);
     }
     expect(teto.filter((t) => t.tipo === "funcionario")).toEqual([]);
-    // Interno: tudo (11 módulos × 5 ações).
-    expect(teto.filter((t) => t.tipo === "interno")).toHaveLength(55);
+    // Interno: tudo (12 módulos × 5 ações; `importacao` desde a 0052).
+    expect(teto.filter((t) => t.tipo === "interno")).toHaveLength(60);
   });
 
   it("contratos:editar no perfil de fiscal é recusado; pessoas:exportar, dentro do teto, passa", async () => {

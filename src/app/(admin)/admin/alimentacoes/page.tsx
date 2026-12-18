@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarCheck, ChevronRight, FileText, ImageIcon, MessageCircle, Mic } from "lucide-react";
+import { CalendarCheck, Wallet, ChevronRight, FileText, ImageIcon, MessageCircle, Mic } from "lucide-react";
 
 import { BadgeStatus } from "@/components/badge-status";
 import { ROTULO_DO_TIPO } from "@/features/alimentacoes/original";
@@ -44,6 +44,13 @@ export default paginaProtegida(
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+          <Link
+            href="/admin/alimentacoes/movimento"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-acao px-4 text-sm font-medium text-white shadow-[var(--sombra-card)] hover:bg-acao-hover"
+          >
+            <Wallet aria-hidden strokeWidth={1.75} className="size-4" />
+            A pagar e a receber
+          </Link>
           <Link
             href="/admin/alimentacoes/fechamento"
             className="inline-flex min-h-11 items-center gap-2 rounded-md border border-borda bg-fundo px-4 text-sm font-medium shadow-[var(--sombra-card)] hover:bg-fundo-hover"

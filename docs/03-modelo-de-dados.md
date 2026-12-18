@@ -396,6 +396,8 @@ Um teste de integração que roda com o client de cada persona, não com `servic
 | Suporte/Auditoria (sem `medico`) lê a ciência de divergência de um ASO | 0 linhas — contraponto: RH/DP lê a mesma ciência (0016) |
 | Suporte/Auditoria ou contratante chama `estado_para_importacao()` / `importar_lancamentos()` | `42501` — contraponto: o Admin geral (`importacao:criar`) no mesmo contrato (0052) |
 | Suporte/Auditoria lê `mapeamentos_de_importacao` | 0 linhas — contraponto: o Admin geral lê a mesma linha (0052) |
+| Suporte/Auditoria chama `lancar_manual()` / `criar_rubrica()` / `cancelar_previsto()` | `42501` — contraponto: o Admin geral faz o mesmo no contrato (0053) |
+| Contratante chama `previstos_do_contrato()` | 0 linhas — contraponto: o Admin geral lê os mesmos previstos (0053) |
 
 Implementados em `tests/rls/` (`npm run test:rls`), um arquivo por tema; as da 0023 em
 `src/features/contratante/contratante.integracao.test.ts`, que também varre toda resposta
@@ -817,6 +819,16 @@ ninguém lê essas tabelas direto (invariante 10). Sem delete: deixa de usar →
   preenchem a conferência; nada vira lançamento sem alguém conferir. Teto de 7 MB por
   arquivo também no WhatsApp, pelo tamanho que a Meta informa, antes de baixar.
   Planilha não entra pelo WhatsApp (vai pela importação).
+- **Previstos e lançamento pela tela** (0053) — `previstos_conecta`: entrada ou saída
+  prevista numa data (contas a pagar e a receber), `previsto` → `pago` (vira lançamento
+  `origem = 'manual'` na data do pagamento; o valor pago pode diferir) ou `cancelado`
+  (com motivo). Previsto não entra em painel nem saldo; "pagamento pendente" é previsto
+  vencido. Escrita só por função (`lancar_manual`, `prever` — até 36 parcelas mensais —,
+  `pagar_previsto`, `cancelar_previsto`, `criar_rubrica`), todas exigindo interno com
+  `alimentacoes:editar` no escopo e as regras do plano (folha do plano do cliente, do lado
+  certo). Leitura por `previstos_do_contrato()` (lista explícita; empresa e interno, não o
+  contratante). Telas: `/admin/alimentacoes/movimento` e o bloco "A pagar e a receber" na
+  página do cliente da empresa. Teste: `tests/rls/previstos.integracao.test.ts`.
 
 ## Retenção e descarte
 
